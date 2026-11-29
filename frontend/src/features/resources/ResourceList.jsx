@@ -1,5 +1,5 @@
 import { PageHeading } from "@/components/layout/PageHeading";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
     flexRender,
@@ -43,13 +43,20 @@ import {
 import { downloadCsv } from "@/lib/downloadCsv";
 
 
-function SearchField({ value, onSearch, limit }) {
-    const [draft, setDraft] = useState(value);
+function SearchField({ value, onSearch, limit, resetVersion }) {
+    const [search, setSearch] = useState({ value, resetVersion, draft: value });
+    if (search.value !== value || search.resetVersion !== resetVersion) {
+        const preserveDraft = search.resetVersion === resetVersion && search.draft.trim() === value;
+        setSearch({ value, resetVersion, draft: preserveDraft ? search.draft : value });
+    }
+    const { draft } = search;
+    const submitSearch = useEffectEvent(onSearch);
     useEffect(() => {
-        if (draft === value) return;
-        const timer = setTimeout(() => onSearch(draft.trim()), 300);
+        const term = draft.trim();
+        if (term === value) return;
+        const timer = setTimeout(() => submitSearch(term), 300);
         return () => clearTimeout(timer);
-    }, [draft, value, onSearch]);
+    }, [draft, value]);
     return (
         <FilterField
             id="resource-search"
@@ -61,7 +68,10 @@ function SearchField({ value, onSearch, limit }) {
                 type="search"
                 value={draft}
                 maxLength={limit}
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => {
+                    const draft = event.target.value;
+                    setSearch((current) => ({ ...current, draft }));
+                }}
             />
         </FilterField>
     );
@@ -295,6 +305,7 @@ export function ResourceList({ kind }) {
     const [params, setParams] = useSearchParams();
     const [exporting, setExporting] = useState(false);
     const [exportError, setExportError] = useState("");
+    const [searchResetVersion, setSearchResetVersion] = useState(0);
     const filters = Object.fromEntries(
         ["search", ...config.filters.map(([name]) => name)]
             .filter((name) => params.get(name))
@@ -367,8 +378,8 @@ export function ResourceList({ kind }) {
             </div>
             <div className="flex flex-wrap items-end gap-3">
                 <SearchField
-                    key={filters.search ?? ""}
                     value={filters.search ?? ""}
+                    resetVersion={searchResetVersion}
                     limit={config.searchLimit ?? 100}
                     onSearch={(value) => change("search", value)}
                 />
@@ -386,6 +397,7 @@ export function ResourceList({ kind }) {
                     variant="ghost"
                     onClick={() => {
                         setParams(size === 15 ? {} : { size: String(size) });
+                        setSearchResetVersion((version) => version + 1);
                         setExportError("");
                     }}
                 >
