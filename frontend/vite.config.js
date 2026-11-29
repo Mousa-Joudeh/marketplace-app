@@ -1,17 +1,31 @@
+import { fileURLToPath } from 'node:url'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
 
-const backend = 'http://127.0.0.1:8000'
+const frontendDir = fileURLToPath(new URL('.', import.meta.url))
+const backendRoutes = ['/api', '/sanctum', '/login', '/logout', '/two-factor-challenge']
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: {
-      '^/sanctum/csrf-cookie$': backend,
-      '^/login$': backend,
-      '^/logout$': backend,
-      '^/two-factor-challenge$': backend,
-      '^/api(?:/|$)': backend,
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, frontendDir)
+  const backend = new URL(env.VITE_BACKEND_URL || 'http://127.0.0.1:8000')
+  const basePath = backend.pathname.replace(/\/+$/, '')
+
+  return {
+    plugins: [react(), tailwindcss()],
+    server: {
+      proxy: Object.fromEntries(backendRoutes.map(path => [
+        '^' + path + '(?:/|\\?|$)',
+        {
+          target: backend.origin,
+          changeOrigin: true,
+          rewrite: requestPath => basePath + requestPath,
+          bypass: request => request.headers.accept?.includes('text/html') ? '/index.html' : undefined,
+        },
+      ])),
     },
-  },
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    },
+  }
 })
