@@ -11,6 +11,8 @@ use App\Models\Service;
 use App\Models\Space;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CatalogController extends Controller
 {
@@ -23,6 +25,8 @@ class CatalogController extends Controller
     private const LIST_FIELDS = ['id', 'title', 'slug', 'status', 'provider_profile_id', 'category_id', 'created_at'];
 
     private const RELATIONS = ['providerProfile:id,display_name', 'category:id,name,slug'];
+
+    private const PREVIEW_TYPES = ['image/avif', 'image/gif', 'image/jpeg', 'image/png', 'image/webp'];
 
     public function index(ListCatalogRequest $request, string $type): JsonResponse
     {
@@ -86,6 +90,26 @@ class CatalogController extends Controller
 
         return response()->json([
             'data' => $listing->only(['id', 'status']),
+        ]);
+    }
+
+    public function image(string $type, string $item, string $image): StreamedResponse
+    {
+        $model = self::MODELS[$type];
+        $listing = $model::query()->findOrFail($item, ['id']);
+        $record = $listing->catalogImages()->findOrFail($image, ['id', 'storage_key']);
+        $path = $record->storage_key;
+        $disk = Storage::disk();
+
+        abort_unless($path && $disk->fileExists($path), 404);
+
+        $mediaType = $disk->mimeType($path);
+        abort_unless(in_array($mediaType, self::PREVIEW_TYPES, true), 404);
+
+        return $disk->response($path, headers: [
+            'Content-Type' => $mediaType,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

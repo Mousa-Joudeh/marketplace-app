@@ -49,6 +49,10 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
         ->whereIn('type', array_keys(CatalogController::MODELS))
         ->whereNumber('item')
         ->name('admin.catalog.show');
+    Route::get('/catalog/{type}/{item}/images/{image}', [CatalogController::class, 'image'])
+        ->whereIn('type', array_keys(CatalogController::MODELS))
+        ->whereNumber(['item', 'image'])
+        ->name('admin.catalog.image');
     Route::patch('/catalog/{type}/{item}/status', [CatalogController::class, 'updateStatus'])
         ->whereIn('type', array_keys(CatalogController::MODELS))
         ->whereNumber('item')
