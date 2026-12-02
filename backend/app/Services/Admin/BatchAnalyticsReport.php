@@ -27,9 +27,9 @@ class BatchAnalyticsReport
         private AiPerformanceQuery $ai,
     ) {}
 
-    public function build(array $filters): array
+    public function build(array $filters, ?ReportingPeriod $period = null): array
     {
-        $this->period = new ReportingPeriod($filters);
+        $this->period = $period ?? new ReportingPeriod($filters);
         $this->resolved = [];
         $compare = ($filters['compare'] ?? '1') === '1';
         $explorer = $filters['explorer_chart_id'] ?? null;
@@ -208,6 +208,7 @@ class BatchAnalyticsReport
     private function points(string $chart, array $metric, bool $previous): ?array
     {
         $id = $metric['id'];
+
         return match ($chart) {
             'new_bookings_trend' => $this->dailyPoints($metric, $this->bookingDaily($previous), $previous, true),
             'customer_growth_trend', 'provider_growth_trend' => $this->dailyPoints(

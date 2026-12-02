@@ -95,6 +95,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
     Route::get('/analytics', AnalyticsController::class)->name('admin.analytics');
     Route::get('/analytics/batch', BatchAnalyticsController::class)->name('admin.analytics.batch');
     Route::get('/analytics/marketplace', MarketplaceAnalyticsController::class)->name('admin.analytics.marketplace');
+    Route::get('/ai/insights', [AdminInsightsController::class, 'show'])->name('admin.ai.insights.show');
     Route::post('/ai/insights', AdminInsightsController::class)
         ->middleware('throttle:5,1')
         ->name('admin.ai.insights');
