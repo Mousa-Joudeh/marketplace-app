@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class AnalyticsReport
 {
+    public function __construct(private KpiRegistry $kpis) {}
+
     public function build(array $filters, bool $compareNewBookings = false): array
     {
         $timezone = BookingCreationWindow::TIMEZONE;
@@ -74,10 +76,11 @@ class AnalyticsReport
             $previous = $previousWindow->apply(Booking::query())->count();
             $change = $current - $previous;
 
+            $metric = $this->kpis->definition(KpiRegistry::NEW_BOOKINGS);
             $report['new_bookings_comparison'] = [
-                'metric_id' => 'new_bookings',
-                'unit' => 'bookings',
-                'date_basis' => 'created_at',
+                'metric_id' => $metric['id'],
+                'unit' => $metric['unit'],
+                'date_basis' => $metric['date_basis'],
                 'timezone' => $timezone,
                 'as_of' => $asOf->utc()->format(BookingCreationWindow::FILTER_FORMAT),
                 'availability' => 'available',

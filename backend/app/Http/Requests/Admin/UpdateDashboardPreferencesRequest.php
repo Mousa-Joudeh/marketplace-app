@@ -9,7 +9,7 @@ use Illuminate\Validation\Validator;
 
 class UpdateDashboardPreferencesRequest extends FormRequest
 {
-    public function rules(): array
+    public function rules(DashboardPreferenceOptions $preferences): array
     {
         $reset = $this->boolean('reset_to_default');
         $rules = [
@@ -17,13 +17,14 @@ class UpdateDashboardPreferencesRequest extends FormRequest
             'reset_to_default' => ['sometimes', 'boolean:strict'],
         ];
 
+        $options = $preferences->options();
         foreach (DashboardPreferenceOptions::LIMITS as $field => $limit) {
             $rules[$field] = $reset
                 ? ['missing']
                 : ['present', 'array', 'list', 'min:'.$limit['min'], 'max:'.$limit['max']];
             $rules[$field.'.*'] = [
                 'bail', 'required', 'string', 'distinct:strict',
-                Rule::in(array_keys(DashboardPreferenceOptions::LABELS[$field])),
+                Rule::in(array_column($options[$field], 'id')),
             ];
         }
 

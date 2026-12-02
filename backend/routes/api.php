@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CurrentAdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardPreferencesController;
+use App\Http\Controllers\Admin\DashboardRegistryController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\ReviewController;
@@ -27,6 +28,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
     Route::get('/dashboard', DashboardController::class)->name('admin.dashboard');
     Route::get('/dashboard/preferences', [DashboardPreferencesController::class, 'show'])->name('admin.dashboard.preferences.show');
     Route::put('/dashboard/preferences', [DashboardPreferencesController::class, 'update'])->name('admin.dashboard.preferences.update');
+    Route::get('/dashboard/registry', DashboardRegistryController::class)->name('admin.dashboard.registry');
     Route::get('/providers', [ProviderController::class, 'index'])->name('admin.providers.index');
     Route::get('/providers/{provider}', [ProviderController::class, 'show'])
         ->whereNumber('provider')
