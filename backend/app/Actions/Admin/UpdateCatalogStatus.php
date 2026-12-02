@@ -62,6 +62,7 @@ class UpdateCatalogStatus
 
         $account = $provider->user()->sharedLock()->first();
         abort_unless($account?->status === 'active', 409, 'The provider account must be active before publishing.');
+        abort_unless($account->role === 'provider', 409, 'The linked account must have the provider role before publishing.');
 
         $category = $listing->category()->sharedLock()->first();
         abort_unless($category?->is_active, 409, 'The category must be active before publishing.');
