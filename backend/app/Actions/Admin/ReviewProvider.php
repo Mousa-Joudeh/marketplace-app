@@ -16,6 +16,14 @@ class ReviewProvider
 
             abort_if($profile->approval_status !== 'pending', 409, 'Only pending providers can be reviewed.');
 
+            $account = $profile->user()->sharedLock()->first(['id', 'role', 'status']);
+            abort_unless(
+                $account?->role === 'provider'
+                    && ($account->status === 'active' || ($status === 'rejected' && $account->status === 'suspended')),
+                409,
+                'This provider account is not eligible for the requested decision.',
+            );
+
             $profile->approval_status = $status;
             $profile->save();
 
