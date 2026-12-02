@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListBookingsRequest;
 use App\Models\Booking;
+use App\Services\Admin\BookingCreationWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
@@ -44,6 +45,13 @@ class BookingController extends Controller
         if (isset($filters['date_to'])) {
             $end = CarbonImmutable::parse($filters['date_to'], 'Asia/Amman')->addDay()->utc();
             $query->where('starts_at', '<', $end);
+        }
+
+        if (isset($filters['created_from'], $filters['created_before'])) {
+            (new BookingCreationWindow(
+                CarbonImmutable::parse($filters['created_from']),
+                CarbonImmutable::parse($filters['created_before']),
+            ))->apply($query);
         }
 
         $bookings = $query->orderByDesc('created_at')->orderByDesc('id')
