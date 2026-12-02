@@ -42,6 +42,51 @@ class ChartRegistry
                 'aggregation' => 'reported',
                 'drill_down_filters_field' => 'filters',
             ],
+            $this->growthChart('customer_growth_trend', 'Customer growth trend', 'new_customer_accounts'),
+            $this->growthChart('provider_growth_trend', 'Provider growth trend', 'new_provider_profiles'),
+            [
+                'id' => 'marketplace_supply_distribution',
+                'label' => 'Marketplace supply distribution',
+                'metric_ids' => array_values(MarketplacePerformanceQuery::SUPPLY_METRICS),
+                'scope' => 'snapshot',
+                'compatible_chart_types' => ['horizontal_bar'],
+                'source' => ['endpoint' => KpiRegistry::MARKETPLACE_ENDPOINT],
+                'data_path' => 'snapshot',
+                'group_by' => 'metric_id',
+                'value_field' => 'value',
+                'aggregation' => 'reported',
+                'drill_down_filters_field' => 'filters',
+            ],
+            [
+                'id' => 'marketplace_participation',
+                'label' => 'Marketplace participation',
+                'metric_ids' => ['booking_customers', 'providers_receiving_bookings'],
+                'scope' => 'period',
+                'compatible_chart_types' => ['bar'],
+                'source' => ['endpoint' => KpiRegistry::MARKETPLACE_ENDPOINT],
+                'data_path' => 'period',
+                'group_by' => 'metric_id',
+                'value_field' => 'current.value',
+                'aggregation' => 'reported',
+                'drill_down_filters_field' => 'current.filters',
+            ],
+        ];
+    }
+
+    private function growthChart(string $id, string $label, string $metricId): array
+    {
+        return [
+            'id' => $id,
+            'label' => $label,
+            'metric_id' => $metricId,
+            'scope' => 'period',
+            'compatible_chart_types' => ['line', 'column'],
+            'source' => ['endpoint' => KpiRegistry::MARKETPLACE_ENDPOINT],
+            'data_path' => 'daily',
+            'group_by' => 'date',
+            'value_field' => $metricId.'.value',
+            'aggregation' => 'reported',
+            'drill_down_filters_field' => $metricId.'.filters',
         ];
     }
 }

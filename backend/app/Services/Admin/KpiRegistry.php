@@ -13,6 +13,51 @@ class KpiRegistry
         'query' => ['include' => BookingPerformanceQuery::INCLUDE],
     ];
 
+    public const MARKETPLACE_ENDPOINT = '/api/admin/analytics/marketplace';
+
+    private const MARKETPLACE_DEFINITIONS = [
+        'new_customer_accounts' => [
+            'New customer accounts', 'Count of current, non-deleted customer accounts created within the period.',
+            'customers', 'period', 'users.created_at', '/users',
+        ],
+        'booking_customers' => [
+            'Booking customers', 'Distinct current, non-deleted customer accounts with a booking created within the period, across all booking statuses.',
+            'customers', 'period', 'bookings.created_at', '/users',
+        ],
+        'returning_customers' => [
+            'Returning customers', 'Booking customers with at least one booking created before the start of the period.',
+            'customers', 'period', 'bookings.created_at', '/users',
+        ],
+        'new_provider_profiles' => [
+            'New provider profiles', 'Count of non-deleted provider profiles created within the period, across all approval statuses.',
+            'providers', 'period', 'provider_profiles.created_at', '/providers',
+        ],
+        'approved_active_providers' => [
+            'Approved and active providers', 'Count of non-deleted approved provider profiles with a non-deleted, active provider account.',
+            'providers', 'snapshot', null, '/providers',
+        ],
+        'providers_receiving_bookings' => [
+            'Providers receiving bookings', 'Distinct non-deleted provider profiles with a booking created within the period, across all booking and provider statuses.',
+            'providers', 'period', 'bookings.created_at', '/providers',
+        ],
+        'providers_without_published_listings' => [
+            'Providers without published listings', 'Approved and active providers without a non-deleted published space, service, or package, regardless of category eligibility.',
+            'providers', 'snapshot', null, '/providers',
+        ],
+        'eligible_published_spaces' => [
+            'Eligible published spaces', 'Non-deleted published spaces with an approved active provider and a non-deleted active category.',
+            'spaces', 'snapshot', null, '/spaces',
+        ],
+        'eligible_published_services' => [
+            'Eligible published services', 'Non-deleted published services with an approved active provider and a non-deleted active category.',
+            'services', 'snapshot', null, '/services',
+        ],
+        'eligible_published_packages' => [
+            'Eligible published packages', 'Non-deleted published packages with an approved active provider and a non-deleted active category.',
+            'packages', 'snapshot', null, '/packages',
+        ],
+    ];
+
     private const DEFINITIONS = [
         self::NEW_BOOKINGS => [
             'label' => 'New bookings',
@@ -113,11 +158,28 @@ class KpiRegistry
 
     public function all(): array
     {
-        return array_map($this->definition(...), array_keys(self::DEFINITIONS));
+        return array_map($this->definition(...), array_keys(self::DEFINITIONS + self::MARKETPLACE_DEFINITIONS));
     }
 
     public function definition(string $id): array
     {
-        return ['id' => $id, ...self::DEFINITIONS[$id]];
+        if (isset(self::DEFINITIONS[$id])) {
+            return ['id' => $id, ...self::DEFINITIONS[$id]];
+        }
+
+        [$label, $definition, $unit, $scope, $dateBasis, $path] = self::MARKETPLACE_DEFINITIONS[$id];
+        $data = $scope === 'period' ? "period.{$id}.current" : "snapshot.{$id}";
+
+        return [
+            'id' => $id,
+            'label' => $label,
+            'category' => 'marketplace',
+            'definition' => $definition,
+            'unit' => $unit,
+            'scope' => $scope,
+            'date_basis' => $dateBasis,
+            'source' => ['endpoint' => self::MARKETPLACE_ENDPOINT, 'value_path' => $data.'.value'],
+            'drill_down' => ['path' => $path, 'filters_path' => $data.'.filters'],
+        ];
     }
 }

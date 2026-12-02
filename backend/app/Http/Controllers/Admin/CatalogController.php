@@ -6,9 +6,7 @@ use App\Actions\Admin\UpdateCatalogStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListCatalogRequest;
 use App\Http\Requests\Admin\UpdateCatalogStatusRequest;
-use App\Models\Package;
-use App\Models\Service;
-use App\Models\Space;
+use App\Services\Admin\MarketplacePerformanceQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
@@ -16,11 +14,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CatalogController extends Controller
 {
-    public const MODELS = [
-        'spaces' => Space::class,
-        'services' => Service::class,
-        'packages' => Package::class,
-    ];
+    public const MODELS = MarketplacePerformanceQuery::CATALOG_MODELS;
 
     private const LIST_FIELDS = ['id', 'title', 'slug', 'status', 'provider_profile_id', 'category_id', 'created_at'];
 
@@ -28,11 +22,14 @@ class CatalogController extends Controller
 
     private const PREVIEW_TYPES = ['image/avif', 'image/gif', 'image/jpeg', 'image/png', 'image/webp'];
 
-    public function index(ListCatalogRequest $request, string $type): JsonResponse
+    public function index(ListCatalogRequest $request, MarketplacePerformanceQuery $performance, string $type): JsonResponse
     {
         $model = self::MODELS[$type];
         $filters = $request->validated();
         $query = $model::query()->with(self::RELATIONS);
+        if (isset($filters['eligibility'])) {
+            $performance->eligibleListings($query);
+        }
 
         foreach (['status' => 'status', 'provider_id' => 'provider_profile_id', 'category_id' => 'category_id'] as $filter => $column) {
             if (isset($filters[$filter])) {

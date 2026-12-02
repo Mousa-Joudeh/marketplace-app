@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\CurrentAdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardPreferencesController;
 use App\Http\Controllers\Admin\DashboardRegistryController;
+use App\Http\Controllers\Admin\MarketplaceAnalyticsController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\ReviewController;
@@ -86,6 +87,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
         ->name('admin.reviews.update-status');
     Route::get('/work-queue', WorkQueueController::class)->name('admin.work-queue');
     Route::get('/analytics', AnalyticsController::class)->name('admin.analytics');
+    Route::get('/analytics/marketplace', MarketplaceAnalyticsController::class)->name('admin.analytics.marketplace');
     Route::post('/ai/insights', AdminInsightsController::class)
         ->middleware('throttle:5,1')
         ->name('admin.ai.insights');

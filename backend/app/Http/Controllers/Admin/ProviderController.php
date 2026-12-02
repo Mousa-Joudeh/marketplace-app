@@ -5,21 +5,28 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Admin\ReviewProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListProvidersRequest;
+use App\Http\Requests\Admin\MarketplacePopulationFilters;
 use App\Http\Requests\Admin\ReviewProviderRequest;
 use App\Models\ProviderProfile;
+use App\Services\Admin\MarketplacePerformanceQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 
 class ProviderController extends Controller
 {
-    public function index(ListProvidersRequest $request): JsonResponse
+    public function index(ListProvidersRequest $request, MarketplacePerformanceQuery $performance): JsonResponse
     {
         $filters = $request->validated();
-        $approvalStatus = $filters['status'] ?? 'pending';
+        $metric = $filters['marketplace_metric'] ?? null;
+        $approvalStatus = $filters['status'] ?? ($metric === null ? 'pending' : 'all');
         $accountStatus = $filters['account_status'] ?? null;
         $search = $filters['search'] ?? null;
 
         $query = ProviderProfile::query();
+        if ($metric !== null) {
+            $window = isset($filters['period_from']) ? MarketplacePopulationFilters::window($filters) : null;
+            $performance->providers($query, $metric, $window);
+        }
 
         if ($approvalStatus !== 'all') {
             $query->where('approval_status', $approvalStatus);

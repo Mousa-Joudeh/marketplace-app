@@ -34,8 +34,8 @@ class AdminDashboardRegistryTest extends TestCase
         try {
             $registry = $this->getJson(self::REGISTRY)->assertOk()
                 ->assertHeader('Cache-Control', 'no-store, private')
-                ->assertJsonCount(9, 'kpis')
-                ->assertJsonCount(3, 'charts')
+                ->assertJsonCount(19, 'kpis')
+                ->assertJsonCount(7, 'charts')
                 ->json();
             $this->assertSame([], DB::getQueryLog());
         } finally {
@@ -54,7 +54,11 @@ class AdminDashboardRegistryTest extends TestCase
         }
 
         foreach ($charts as $chart) {
-            $this->assertArrayHasKey($chart['metric_id'], $kpis);
+            $references = isset($chart['metric_id']) ? [$chart['metric_id']] : $chart['metric_ids'];
+            $this->assertNotEmpty($references);
+            foreach ($references as $metricId) {
+                $this->assertArrayHasKey($metricId, $kpis);
+            }
             $this->assertNotEmpty($chart['compatible_chart_types']);
         }
 

@@ -17,27 +17,14 @@ class AnalyticsReport
     public function build(array $filters, bool $compareNewBookings = false, bool $includeBookingPerformance = false): array
     {
         $timezone = BookingCreationWindow::TIMEZONE;
-        $asOf = CarbonImmutable::now($timezone)->setMicrosecond(0);
-        // Use UTC for calendar arithmetic. Resolve each date in the reporting timezone separately.
-        $today = CarbonImmutable::parse($asOf->toDateString(), 'UTC');
-        $start = isset($filters['date_from'])
-            ? CarbonImmutable::parse($filters['date_from'], 'UTC')
-            : $today->subDays(29);
-        $end = isset($filters['date_to'])
-            ? CarbonImmutable::parse($filters['date_to'], 'UTC')
-            : $today;
-
-        $days = [];
-        for ($day = $start; $day->lessThanOrEqualTo($end); $day = $day->addDay()) {
-            $days[] = $day;
-        }
-
-        $isPartial = $compareNewBookings && $end->equalTo($today);
-        $periodStart = $this->localBoundary($start);
-        $periodEnd = $this->localBoundary($end->addDay());
-        $currentWindow = new BookingCreationWindow($periodStart, $isPartial ? $asOf : $periodEnd);
+        $period = new ReportingPeriod($filters, $compareNewBookings);
+        $asOf = $period->asOf;
+        $days = $period->days();
+        $currentWindow = $period->currentWindow();
         $visits = $this->dailyCounts(
-            DB::table('page_visits')->where('visited_at', '>=', $periodStart->utc())->where('visited_at', '<', $periodEnd->utc()),
+            DB::table('page_visits')
+                ->where('visited_at', '>=', $currentWindow->from->utc())
+                ->where('visited_at', '<', ReportingPeriod::localBoundary($period->end->addDay())->utc()),
             'visited_at',
             $days,
         );
@@ -52,16 +39,15 @@ class AnalyticsReport
                 'new_bookings' => (int) ($bookings[$date] ?? 0),
             ];
             if ($compareNewBookings) {
-                $dayEnd = $isPartial && $day->equalTo($end) ? $asOf : $this->localBoundary($day->addDay());
-                $row['new_bookings_filters'] = (new BookingCreationWindow($this->localBoundary($day), $dayEnd))->filters();
+                $row['new_bookings_filters'] = $period->dayWindow($day)->filters();
             }
 
             $daily[] = $row;
         }
 
         $report = [
-            'date_from' => $start->toDateString(),
-            'date_to' => $end->toDateString(),
+            'date_from' => $period->start->toDateString(),
+            'date_to' => $period->end->toDateString(),
             'timezone' => $timezone,
             'totals' => [
                 'page_visits' => array_sum(array_column($daily, 'page_visits')),
@@ -71,10 +57,7 @@ class AnalyticsReport
         ];
 
         if ($compareNewBookings) {
-            $previousWindow = new BookingCreationWindow(
-                $this->localBoundary($start->subDays(count($days))),
-                $isPartial ? $this->localBoundary($start->subDay(), $asOf->format('H:i:s')) : $periodStart,
-            );
+            $previousWindow = $period->previousWindow();
             $current = $report['totals']['new_bookings'];
             $previous = $previousWindow->apply(Booking::query())->count();
             $change = $current - $previous;
@@ -87,8 +70,8 @@ class AnalyticsReport
                 'timezone' => $timezone,
                 'as_of' => $asOf->utc()->format(BookingCreationWindow::FILTER_FORMAT),
                 'availability' => 'available',
-                'current' => ['value' => $current, 'is_partial' => $isPartial, 'filters' => $currentWindow->filters()],
-                'previous' => ['value' => $previous, 'is_partial' => $isPartial, 'filters' => $previousWindow->filters()],
+                'current' => ['value' => $current, 'is_partial' => $period->isPartial, 'filters' => $currentWindow->filters()],
+                'previous' => ['value' => $previous, 'is_partial' => $period->isPartial, 'filters' => $previousWindow->filters()],
                 'absolute_change' => $change,
                 'percent_change' => $previous === 0 ? null : round(100 * $change / $previous, 2),
                 'comparison_state' => $previous === 0 ? 'zero_baseline' : 'comparable',
@@ -102,24 +85,6 @@ class AnalyticsReport
         return $report;
     }
 
-    private function localBoundary(CarbonImmutable $date, string $time = '00:00:00'): CarbonImmutable
-    {
-        $timezone = BookingCreationWindow::TIMEZONE;
-        $wallTime = $date->toDateString().' '.$time;
-        $boundary = CarbonImmutable::parse($wallTime, $timezone);
-        $previousOffset = $boundary->utc()->subDay()->setTimezone($timezone)->offset;
-
-        if ($previousOffset > $boundary->offset) {
-            // During a fall-back overlap, the first occurrence starts the reporting window.
-            $earlier = $boundary->utc()->subSeconds($previousOffset - $boundary->offset)->setTimezone($timezone);
-            if ($earlier->toDateTimeString() === $wallTime) {
-                return $earlier;
-            }
-        }
-
-        return $boundary;
-    }
-
     /** @param list<CarbonImmutable> $days */
     private function dailyCounts(Builder $query, string $timestamp, array $days): array
     {
@@ -129,7 +94,7 @@ class AnalyticsReport
         // Use UTC cutoffs for local midnights without relying on MySQL timezone tables.
         foreach ($days as $day) {
             $cases[] = "WHEN {$timestamp} < ? THEN ?";
-            $bindings[] = $this->localBoundary($day->addDay())->utc()->toDateTimeString();
+            $bindings[] = ReportingPeriod::localBoundary($day->addDay())->utc()->toDateTimeString();
             $bindings[] = $day->toDateString();
         }
 
