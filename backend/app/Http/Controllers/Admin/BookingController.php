@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListBookingsRequest;
 use App\Models\Booking;
 use App\Services\Admin\BookingCreationWindow;
+use App\Services\Admin\BookingPerformanceQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ class BookingController extends Controller
 
     private const PARTICIPANTS = ['customer:id,name', 'providerProfile:id,display_name'];
 
-    public function index(ListBookingsRequest $request): JsonResponse
+    public function index(ListBookingsRequest $request, BookingPerformanceQuery $performance): JsonResponse
     {
         $filters = $request->validated();
         $query = Booking::query()->with(self::PARTICIPANTS);
@@ -52,6 +53,10 @@ class BookingController extends Controller
                 CarbonImmutable::parse($filters['created_from']),
                 CarbonImmutable::parse($filters['created_before']),
             ))->apply($query);
+        }
+
+        if (isset($filters['pending_scope'], $filters['pending_as_of'])) {
+            $performance->pendingInScope($query, $filters['pending_scope'], CarbonImmutable::parse($filters['pending_as_of']));
         }
 
         $bookings = $query->orderByDesc('created_at')->orderByDesc('id')

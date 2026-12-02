@@ -29,6 +29,19 @@ class ChartRegistry
                 'aggregation' => 'sum',
                 'drill_down_filters_field' => null,
             ],
+            [
+                'id' => 'booking_status_distribution',
+                'label' => 'Booking status distribution',
+                'metric_id' => 'bookings_total',
+                'scope' => 'snapshot',
+                'compatible_chart_types' => ['horizontal_bar'],
+                'source' => KpiRegistry::BOOKING_PERFORMANCE_SOURCE,
+                'data_path' => 'booking_performance.status_distribution',
+                'group_by' => 'status',
+                'value_field' => 'value',
+                'aggregation' => 'reported',
+                'drill_down_filters_field' => 'filters',
+            ],
         ];
     }
 }

@@ -6,19 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListWorkQueueRequest;
 use App\Models\Booking;
 use App\Models\ProviderProfile;
+use App\Services\Admin\BookingPerformanceQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
 class WorkQueueController extends Controller
 {
-    public function __invoke(ListWorkQueueRequest $request): JsonResponse
+    public function __invoke(ListWorkQueueRequest $request, BookingPerformanceQuery $performance): JsonResponse
     {
         $type = $request->validated('type', ListWorkQueueRequest::PENDING_PROVIDERS);
         $now = CarbonImmutable::now('UTC');
 
         $providers = ProviderProfile::query()->where('approval_status', 'pending');
-        $bookings = Booking::query()->where('status', 'pending')
-            ->whereBetween('starts_at', [$now, $now->addHours(24)]);
+        $bookings = $performance->pendingInScope(Booking::query(), BookingPerformanceQuery::UPCOMING, $now);
 
         $counts = [
             ListWorkQueueRequest::PENDING_PROVIDERS => $providers->count(),

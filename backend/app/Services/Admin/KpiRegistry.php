@@ -8,6 +8,11 @@ class KpiRegistry
 
     public const AI_SESSIONS = 'ai_sessions';
 
+    public const BOOKING_PERFORMANCE_SOURCE = [
+        'endpoint' => '/api/admin/analytics',
+        'query' => ['include' => BookingPerformanceQuery::INCLUDE],
+    ];
+
     private const DEFINITIONS = [
         self::NEW_BOOKINGS => [
             'label' => 'New bookings',
@@ -73,6 +78,36 @@ class KpiRegistry
             'source' => ['endpoint' => '/api/admin/ai/operations', 'value_path' => 'sessions.count'],
             'drill_down' => null,
             'report_path' => '/ai-operations',
+        ],
+        'pending_bookings' => [
+            'label' => 'Pending bookings',
+            'category' => 'bookings',
+            'definition' => 'Count of bookings currently pending, including those without a scheduled start.',
+            'unit' => 'bookings',
+            'scope' => 'snapshot',
+            'date_basis' => null,
+            'source' => [...self::BOOKING_PERFORMANCE_SOURCE, 'value_path' => 'booking_performance.pending_bookings.value'],
+            'drill_down' => ['path' => '/bookings', 'filters_path' => 'booking_performance.pending_bookings.filters'],
+        ],
+        'upcoming_pending_bookings' => [
+            'label' => 'Upcoming pending bookings',
+            'category' => 'bookings',
+            'definition' => 'Count of pending bookings scheduled to start from the snapshot time through 24 hours later, inclusive.',
+            'unit' => 'bookings',
+            'scope' => 'snapshot',
+            'date_basis' => 'starts_at',
+            'source' => [...self::BOOKING_PERFORMANCE_SOURCE, 'value_path' => 'booking_performance.upcoming_pending_bookings.value'],
+            'drill_down' => ['path' => '/bookings', 'filters_path' => 'booking_performance.upcoming_pending_bookings.filters'],
+        ],
+        'past_start_pending_bookings' => [
+            'label' => 'Past-start pending bookings',
+            'category' => 'bookings',
+            'definition' => 'Count of pending bookings whose scheduled start is before the snapshot time.',
+            'unit' => 'bookings',
+            'scope' => 'snapshot',
+            'date_basis' => 'starts_at',
+            'source' => [...self::BOOKING_PERFORMANCE_SOURCE, 'value_path' => 'booking_performance.past_start_pending_bookings.value'],
+            'drill_down' => ['path' => '/bookings', 'filters_path' => 'booking_performance.past_start_pending_bookings.filters'],
         ],
     ];
 

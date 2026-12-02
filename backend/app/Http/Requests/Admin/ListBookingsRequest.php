@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Services\Admin\BookingCreationWindow;
+use App\Services\Admin\BookingPerformanceQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,6 +17,7 @@ class ListBookingsRequest extends FormRequest
             Rule::requiredIf($this->hasAny(['created_from', 'created_before'])),
             'date_format:'.BookingCreationWindow::FILTER_FORMAT,
         ];
+        $pendingBound = Rule::requiredIf($this->hasAny(['pending_scope', 'pending_as_of']));
 
         return [
             'search' => ['nullable', 'string', 'max:32'],
@@ -30,6 +32,8 @@ class ListBookingsRequest extends FormRequest
             ],
             'created_from' => $creationBound,
             'created_before' => $creationBound,
+            'pending_scope' => [$pendingBound, 'string', Rule::in([BookingPerformanceQuery::UPCOMING, BookingPerformanceQuery::PAST_START])],
+            'pending_as_of' => [$pendingBound, 'date_format:'.BookingCreationWindow::FILTER_FORMAT],
         ];
     }
 

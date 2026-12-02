@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Admin;
 
 use App\Services\Admin\BookingCreationWindow;
+use App\Services\Admin\BookingPerformanceQuery;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class ShowBookingAnalyticsRequest extends ShowAnalyticsRequest
@@ -13,7 +15,7 @@ class ShowBookingAnalyticsRequest extends ShowAnalyticsRequest
     {
         return [
             ...parent::rules(),
-            'include' => ['sometimes', 'required', 'string', 'in:'.self::COMPARISON],
+            'include' => ['sometimes', 'required', 'string', Rule::in([self::COMPARISON, BookingPerformanceQuery::INCLUDE])],
         ];
     }
 
@@ -23,7 +25,7 @@ class ShowBookingAnalyticsRequest extends ShowAnalyticsRequest
             ...parent::after(),
             function (Validator $validator): void {
                 if ($validator->errors()->isEmpty()
-                    && $this->input('include') === self::COMPARISON
+                    && $this->filled('include')
                     && $this->filled('date_to')
                     && $this->input('date_to') > now(BookingCreationWindow::TIMEZONE)->toDateString()) {
                     $validator->errors()->add('date_to', 'The comparison period may not end in the future.');

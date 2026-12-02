@@ -9,9 +9,12 @@ use Illuminate\Support\Facades\DB;
 
 class AnalyticsReport
 {
-    public function __construct(private KpiRegistry $kpis) {}
+    public function __construct(
+        private KpiRegistry $kpis,
+        private BookingPerformanceQuery $performance,
+    ) {}
 
-    public function build(array $filters, bool $compareNewBookings = false): array
+    public function build(array $filters, bool $compareNewBookings = false, bool $includeBookingPerformance = false): array
     {
         $timezone = BookingCreationWindow::TIMEZONE;
         $asOf = CarbonImmutable::now($timezone)->setMicrosecond(0);
@@ -90,6 +93,10 @@ class AnalyticsReport
                 'percent_change' => $previous === 0 ? null : round(100 * $change / $previous, 2),
                 'comparison_state' => $previous === 0 ? 'zero_baseline' : 'comparable',
             ];
+        }
+
+        if ($includeBookingPerformance) {
+            $report[BookingPerformanceQuery::INCLUDE] = $this->performance->snapshot($asOf);
         }
 
         return $report;
