@@ -59,6 +59,11 @@ class User extends Authenticatable
         return $this->hasOne(ProviderProfile::class);
     }
 
+    public function adminDashboardPreference(): HasOne
+    {
+        return $this->hasOne(AdminDashboardPreference::class);
+    }
+
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class, 'customer_id');
