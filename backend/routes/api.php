@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CurrentAdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardPreferencesController;
 use App\Http\Controllers\Admin\DashboardRegistryController;
+use App\Http\Controllers\Admin\MarketplaceActivityController;
 use App\Http\Controllers\Admin\MarketplaceAnalyticsController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ProviderController;
@@ -27,6 +28,8 @@ Route::get('/user', function (Request $request) {
 })->middleware(['auth:sanctum', EnsureAccountIsActive::class]);
 
 Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class, 'can:access-admin'])->group(function () {
+    Route::get('/activity', MarketplaceActivityController::class)->name('admin.activity');
+    Route::get('/audit-log', MarketplaceActivityController::class)->name('admin.audit-log');
     Route::get('/search', SearchController::class)->name('admin.search');
     Route::get('/me', CurrentAdminController::class)->name('admin.me');
     Route::get('/dashboard', DashboardController::class)->name('admin.dashboard');

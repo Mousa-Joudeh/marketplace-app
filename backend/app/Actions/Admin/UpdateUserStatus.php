@@ -3,15 +3,18 @@
 namespace App\Actions\Admin;
 
 use App\Models\User;
+use App\Services\Admin\RecordMarketplaceActivity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class UpdateUserStatus
 {
+    public function __construct(private RecordMarketplaceActivity $activity) {}
+
     public function execute(string $userId, int $adminId, string $status, string $reason): User
     {
-        [$account, $previousStatus] = DB::transaction(function () use ($userId, $status): array {
+        [$account, $previousStatus] = DB::transaction(function () use ($userId, $adminId, $status): array {
             $account = User::query()->lockForUpdate()->findOrFail($userId);
 
             abort_unless(in_array($account->role, ['customer', 'provider'], true), 409, 'Only customer and provider accounts can be managed here.');
@@ -20,7 +23,8 @@ class UpdateUserStatus
             abort_if($previousStatus === $status, 409, 'The account already has this status.');
 
             $account->status = $status;
-            $account->save();
+            abort_unless($account->save(), 500, 'The account status could not be saved.');
+            $this->activity->record($status === 'suspended' ? 'account.suspended' : 'account.reactivated', 'users', $account, $adminId, $previousStatus, $status);
 
             return [$account, $previousStatus];
         }, 3);

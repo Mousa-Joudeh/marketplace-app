@@ -3,8 +3,10 @@
 namespace App\Actions\Admin;
 
 use App\Models\Category;
+use App\Services\Admin\RecordMarketplaceActivity;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -12,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class ManageCategory
 {
+    public function __construct(private RecordMarketplaceActivity $activity) {}
+
     public function save(array $attributes, ?string $categoryId = null): Category
     {
         try {
@@ -20,6 +24,7 @@ class ManageCategory
                     ? new Category
                     : Category::query()->lockForUpdate()->findOrFail($categoryId);
 
+                $previousStatus = $category->is_active;
                 $this->validateUniqueFields($category, $attributes);
                 $category->fill(Arr::except($attributes, ['parent_id']));
 
@@ -34,7 +39,13 @@ class ManageCategory
                     $this->ensureUnused($category);
                 }
 
-                $category->save();
+                abort_unless($category->save(), 500, 'The category could not be saved.');
+                if ($category->wasRecentlyCreated) {
+                    $this->activity->record('category.created', 'categories', $category, Auth::id());
+                } elseif ($category->wasChanged('is_active')) {
+                    $this->activity->record('category.status_changed', 'categories', $category, Auth::id(),
+                        $previousStatus ? 'active' : 'inactive', $category->is_active ? 'active' : 'inactive');
+                }
 
                 return $category->refresh();
             }, 3);
@@ -49,7 +60,8 @@ class ManageCategory
             $category = Category::query()->lockForUpdate()->findOrFail($categoryId);
 
             $this->ensureUnused($category);
-            $category->delete();
+            abort_unless($category->delete(), 500, 'The category could not be deleted.');
+            $this->activity->record('category.deleted', 'categories', $category, Auth::id());
         }, 3);
     }
 

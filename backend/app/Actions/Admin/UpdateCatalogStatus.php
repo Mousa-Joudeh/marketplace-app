@@ -5,16 +5,19 @@ namespace App\Actions\Admin;
 use App\Models\Package;
 use App\Models\Service;
 use App\Models\Space;
+use App\Services\Admin\RecordMarketplaceActivity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class UpdateCatalogStatus
 {
+    public function __construct(private RecordMarketplaceActivity $activity) {}
+
     /** @param class-string<Space|Service|Package> $model */
     public function execute(string $model, string $itemId, int $adminId, string $status, ?string $reason): Space|Service|Package
     {
-        [$listing, $previousStatus] = DB::transaction(function () use ($model, $itemId, $status): array {
+        [$listing, $previousStatus] = DB::transaction(function () use ($model, $itemId, $adminId, $status): array {
             $listing = $model::query()->lockForUpdate()->findOrFail($itemId);
             $previousStatus = $listing->status;
             $allowed = match ($status) {
@@ -30,7 +33,8 @@ class UpdateCatalogStatus
             }
 
             $listing->status = $status;
-            $listing->save();
+            abort_unless($listing->save(), 500, 'The catalog status could not be saved.');
+            $this->activity->record('catalog.'.$status, $listing->getTable(), $listing, $adminId, $previousStatus, $status);
 
             return [$listing, $previousStatus];
         }, 3);
