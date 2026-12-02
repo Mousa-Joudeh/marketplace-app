@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Admin\UpdateCatalogStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListCatalogRequest;
+use App\Http\Requests\Admin\ShowAdminRecordRequest;
 use App\Http\Requests\Admin\UpdateCatalogStatusRequest;
+use App\Services\Admin\AdminNavigation;
 use App\Services\Admin\MarketplacePerformanceQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -52,9 +54,26 @@ class CatalogController extends Controller
         return response()->json($listings);
     }
 
-    public function show(string $type, string $item): JsonResponse
+    public function show(ShowAdminRecordRequest $request, string $type, string $item): JsonResponse
     {
         $model = self::MODELS[$type];
+        if ($request->isPreview()) {
+            $listing = $model::query()->with(['providerProfile:id,display_name', 'category:id,name'])->findOrFail($item, [
+                'id', 'title', 'status', 'provider_profile_id', 'category_id',
+            ]);
+            $provider = $listing->providerProfile;
+            $category = $listing->category;
+
+            return response()->json(['data' => [
+                ...AdminNavigation::related($type, $listing, $listing->title),
+                'status' => $listing->status,
+                'related' => [
+                    'provider' => $provider ? AdminNavigation::related('providers', $provider, $provider->display_name) : null,
+                    'category' => $category ? AdminNavigation::related('categories', $category, $category->name) : null,
+                ],
+            ]])->header('Cache-Control', 'private, no-store');
+        }
+
         $fields = [...self::LIST_FIELDS, ...$this->priceFields($type), 'description', 'updated_at', ...$this->detailFields($type)];
         $listing = $model::query()->with(self::RELATIONS)->findOrFail($item, $fields);
         $images = $listing->catalogImages()

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListBookingsRequest;
+use App\Http\Requests\Admin\ShowAdminRecordRequest;
 use App\Models\Booking;
+use App\Services\Admin\AdminNavigation;
 use App\Services\Admin\BookingCreationWindow;
 use App\Services\Admin\BookingPerformanceQuery;
 use Carbon\CarbonImmutable;
@@ -66,8 +68,25 @@ class BookingController extends Controller
         return response()->json($bookings);
     }
 
-    public function show(string $booking): JsonResponse
+    public function show(ShowAdminRecordRequest $request, string $booking): JsonResponse
     {
+        if ($request->isPreview()) {
+            $record = Booking::query()->with(['customer:id', 'providerProfile:id,display_name'])->findOrFail($booking, [
+                'id', 'reference', 'status', 'starts_at', 'ends_at', 'customer_id', 'provider_profile_id',
+            ]);
+            $provider = $record->providerProfile;
+            $customer = $record->customer;
+
+            return response()->json(['data' => [
+                ...AdminNavigation::related('bookings', $record, $record->reference),
+                ...$record->only(['status', 'starts_at', 'ends_at']),
+                'related' => [
+                    'customer' => $customer ? AdminNavigation::related('users', $customer, 'Customer account') : null,
+                    'provider' => $provider ? AdminNavigation::related('providers', $provider, $provider->display_name) : null,
+                ],
+            ]])->header('Cache-Control', 'private, no-store');
+        }
+
         $record = Booking::query()->with([
             ...self::PARTICIPANTS,
             'items' => fn (HasMany $items) => $items->select([

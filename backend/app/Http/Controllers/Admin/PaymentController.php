@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListPaymentsRequest;
+use App\Http\Requests\Admin\ShowAdminRecordRequest;
 use App\Models\Payment;
+use App\Services\Admin\AdminNavigation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 
@@ -38,8 +40,21 @@ class PaymentController extends Controller
         return response()->json($payments);
     }
 
-    public function show(string $payment): JsonResponse
+    public function show(ShowAdminRecordRequest $request, string $payment): JsonResponse
     {
+        if ($request->isPreview()) {
+            $record = Payment::query()->with('booking:id,reference')->findOrFail($payment, [
+                'id', 'reference', 'status', 'transaction_type', 'booking_id',
+            ]);
+            $booking = $record->booking;
+
+            return response()->json(['data' => [
+                ...AdminNavigation::related('payments', $record, $record->reference),
+                ...$record->only(['status', 'transaction_type']),
+                'related' => ['booking' => $booking ? AdminNavigation::related('bookings', $booking, $booking->reference) : null],
+            ]])->header('Cache-Control', 'private, no-store');
+        }
+
         $record = Payment::query()
             ->with(['booking:id,reference', 'parentPayment:id,reference'])
             ->findOrFail($payment, [

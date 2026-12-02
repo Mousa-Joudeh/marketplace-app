@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListProvidersRequest;
 use App\Http\Requests\Admin\MarketplacePopulationFilters;
 use App\Http\Requests\Admin\ReviewProviderRequest;
+use App\Http\Requests\Admin\ShowAdminRecordRequest;
 use App\Models\ProviderProfile;
+use App\Services\Admin\AdminNavigation;
 use App\Services\Admin\MarketplacePerformanceQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -54,8 +56,23 @@ class ProviderController extends Controller
         return response()->json($providers);
     }
 
-    public function show(string $provider): JsonResponse
+    public function show(ShowAdminRecordRequest $request, string $provider): JsonResponse
     {
+        if ($request->isPreview()) {
+            $profile = ProviderProfile::query()->with('user:id,status')->findOrFail($provider, [
+                'id', 'user_id', 'display_name', 'city', 'approval_status',
+            ]);
+            $account = $profile->user;
+
+            return response()->json(['data' => [
+                ...AdminNavigation::related('providers', $profile, $profile->display_name),
+                'status' => $profile->approval_status,
+                'city' => $profile->city,
+                'account_status' => $account?->status,
+                'related' => ['account' => $account ? AdminNavigation::related('users', $account, 'Provider account') : null],
+            ]])->header('Cache-Control', 'private, no-store');
+        }
+
         $profile = ProviderProfile::query()->findOrFail($provider);
 
         return response()->json([
