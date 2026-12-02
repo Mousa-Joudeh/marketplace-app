@@ -3,14 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Booking;
-use App\Models\ProviderProfile;
-use App\Models\Service;
-use App\Models\Space;
+use App\Services\Admin\DashboardMetricsQuery;
 use Illuminate\Http\JsonResponse;
 
 class DashboardController
 {
-    public function __invoke(): JsonResponse
+    public function __invoke(DashboardMetricsQuery $metrics): JsonResponse
     {
         $recentBookings = Booking::query()
             ->latest()
@@ -20,10 +18,10 @@ class DashboardController
 
         return response()->json([
             'metrics' => [
-                'bookings' => Booking::query()->count(),
-                'spaces' => Space::query()->count(),
-                'services' => Service::query()->count(),
-                'pending_providers' => ProviderProfile::query()->where('approval_status', 'pending')->count(),
+                'bookings' => $metrics->count('bookings_total'),
+                'spaces' => $metrics->count('spaces_total'),
+                'services' => $metrics->count('services_total'),
+                'pending_providers' => $metrics->count('pending_providers'),
             ],
             'recent_bookings' => $recentBookings,
         ])->header('Cache-Control', 'no-store');

@@ -14,6 +14,8 @@ class BookingPerformanceQuery
 
     public const PAST_START = 'past_start';
 
+    public const PENDING_METRICS = ['pending_bookings', 'upcoming_pending_bookings', 'past_start_pending_bookings'];
+
     private const PENDING_STATUS = 'pending';
 
     public function pendingInScope(Builder $bookings, string $scope, CarbonImmutable $asOf): Builder
@@ -23,26 +25,33 @@ class BookingPerformanceQuery
         return $bookings->where('bookings.status', self::PENDING_STATUS)->whereRaw($condition, $bindings);
     }
 
-    public function snapshot(CarbonImmutable $asOf): array
+    public function snapshot(CarbonImmutable $asOf, bool $includeDistribution = true, ?array $metricIds = null): array
     {
-        [$upcomingCondition, $upcomingBindings] = $this->startCondition(self::UPCOMING, $asOf);
-        [$pastStartCondition, $pastStartBindings] = $this->startCondition(self::PAST_START, $asOf);
-        $groups = Booking::query()
-            ->select('status')
-            ->selectRaw('status = ? AS is_pending, COUNT(*) AS total', [self::PENDING_STATUS])
-            ->selectRaw("SUM(CASE WHEN {$upcomingCondition} THEN 1 ELSE 0 END) AS upcoming", $upcomingBindings)
-            ->selectRaw("SUM(CASE WHEN {$pastStartCondition} THEN 1 ELSE 0 END) AS past_start", $pastStartBindings)
-            ->selectRaw('SUM(CASE WHEN starts_at IS NULL THEN 1 ELSE 0 END) AS without_start')
-            ->groupBy('status')
-            ->orderBy('status')
-            ->toBase()
-            ->get();
+        $query = Booking::query()->select('status')
+            ->selectRaw('status = ? AS is_pending', [self::PENDING_STATUS])
+            ->groupBy('status');
+        if ($includeDistribution || $metricIds === null || in_array('pending_bookings', $metricIds, true)) {
+            $query->selectRaw('COUNT(*) AS total');
+        }
+        if (! $includeDistribution) {
+            $query->where('status', self::PENDING_STATUS);
+        }
+        foreach (['upcoming_pending_bookings' => self::UPCOMING, 'past_start_pending_bookings' => self::PAST_START] as $metric => $scope) {
+            if ($metricIds === null || in_array($metric, $metricIds, true)) {
+                [$condition, $bindings] = $this->startCondition($scope, $asOf);
+                $query->selectRaw("SUM(CASE WHEN {$condition} THEN 1 ELSE 0 END) AS {$scope}", $bindings);
+            }
+        }
+        if ($metricIds === null) {
+            $query->selectRaw('SUM(CASE WHEN starts_at IS NULL THEN 1 ELSE 0 END) AS without_start');
+        }
+        $groups = $query->orderBy('status')->toBase()->get();
 
         $timestamp = $asOf->utc()->format(BookingCreationWindow::FILTER_FORMAT);
         $pending = $groups->first(fn (object $group): bool => (bool) $group->is_pending);
         $distribution = [];
         $unknown = 0;
-        foreach ($groups as $group) {
+        foreach ($includeDistribution ? $groups : [] as $group) {
             $status = trim($group->status);
             if ($status === '') {
                 $unknown += (int) $group->total;

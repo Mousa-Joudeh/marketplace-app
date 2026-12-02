@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminInsightsController;
 use App\Http\Controllers\Admin\AiOperationsController;
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\BatchAnalyticsController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -87,6 +88,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
         ->name('admin.reviews.update-status');
     Route::get('/work-queue', WorkQueueController::class)->name('admin.work-queue');
     Route::get('/analytics', AnalyticsController::class)->name('admin.analytics');
+    Route::get('/analytics/batch', BatchAnalyticsController::class)->name('admin.analytics.batch');
     Route::get('/analytics/marketplace', MarketplaceAnalyticsController::class)->name('admin.analytics.marketplace');
     Route::post('/ai/insights', AdminInsightsController::class)
         ->middleware('throttle:5,1')

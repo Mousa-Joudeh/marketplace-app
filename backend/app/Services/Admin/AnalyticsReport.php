@@ -28,7 +28,7 @@ class AnalyticsReport
             'visited_at',
             $days,
         );
-        $bookings = $this->dailyCounts($currentWindow->apply(Booking::query())->toBase(), 'bookings.created_at', $days);
+        $bookings = $this->bookingCounts($currentWindow, $days);
         $daily = [];
 
         foreach ($days as $day) {
@@ -59,7 +59,7 @@ class AnalyticsReport
         if ($compareNewBookings) {
             $previousWindow = $period->previousWindow();
             $current = $report['totals']['new_bookings'];
-            $previous = $previousWindow->apply(Booking::query())->count();
+            $previous = $this->bookingCount($previousWindow);
             $change = $current - $previous;
 
             $metric = $this->kpis->definition(KpiRegistry::NEW_BOOKINGS);
@@ -83,6 +83,17 @@ class AnalyticsReport
         }
 
         return $report;
+    }
+
+    public function bookingCount(BookingCreationWindow $window): int
+    {
+        return $window->apply(Booking::query())->count();
+    }
+
+    /** @param list<CarbonImmutable> $days */
+    public function bookingCounts(BookingCreationWindow $window, array $days): array
+    {
+        return $this->dailyCounts($window->apply(Booking::query())->toBase(), 'bookings.created_at', $days);
     }
 
     /** @param list<CarbonImmutable> $days */

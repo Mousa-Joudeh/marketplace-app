@@ -80,23 +80,16 @@ class AiPerformanceQuery
     {
         $previous = $period->previousWindow();
         $days = $period->days();
-        $sessionsByDay = $this->dailyCounts($this->sessions($current), 'created_at', $days);
-        $firstRecordedByDay = $this->dailyCounts($this->firstRecordedSessions($current), 'first_created_at', $days, $current->from);
-
-        // The first-session query emits one row per distinct user in the period.
-        $uniqueUsers = array_sum($firstRecordedByDay);
-        $returningUsers = (int) ($firstRecordedByDay[self::RETURNING_BUCKET] ?? 0);
-        $previousUsers = $this->firstRecordedSessions($previous)
-            ->selectRaw('COUNT(*) AS unique_users, COUNT(CASE WHEN first_created_at < ? THEN 1 END) AS returning_users', [$previous->from->utc()])
-            ->first();
-
-        $previousSessionCount = $this->sessions($previous)->count();
-        $currentMetrics = $this->periodMetrics($sessionCount, $uniqueUsers, $returningUsers, $subscriptionCount);
+        $sessionsByDay = $this->sessionCountsByDay($current, $days);
+        $firstRecordedByDay = $this->firstRecordedCountsByDay($current, $days);
+        $currentUsers = $this->userCountsFromDaily($firstRecordedByDay);
+        $previousUsers = $this->userCounts($previous);
+        $currentMetrics = $this->periodMetrics($sessionCount, $currentUsers['unique'], $currentUsers['returning'], $subscriptionCount);
         $previousMetrics = $this->periodMetrics(
-            $previousSessionCount,
-            (int) $previousUsers->unique_users,
-            (int) $previousUsers->returning_users,
-            $this->subscriptions($previous)->count(),
+            $this->sessionCount($previous),
+            $previousUsers['unique'],
+            $previousUsers['returning'],
+            $this->subscriptionCount($previous),
         );
 
         $metrics = [];
@@ -134,11 +127,67 @@ class AiPerformanceQuery
         return [
             KpiRegistry::AI_SESSIONS => $sessions,
             'unique_ai_users' => $unique,
-            'average_ai_sessions_per_user' => $unique === 0 ? null : $sessions / $unique,
+            'average_ai_sessions_per_user' => $this->sessionsPerUser($sessions, $unique),
             'new_ai_users' => $unique - $returning,
             'returning_ai_users' => $returning,
             'new_ai_subscriptions' => $subscriptions,
         ];
+    }
+
+    public function sessionCount(BookingCreationWindow $window): int
+    {
+        return $this->sessions($window)->count();
+    }
+
+    public function subscriptionCount(BookingCreationWindow $window): int
+    {
+        return $this->subscriptions($window)->count();
+    }
+
+    public function distinctUsers(BookingCreationWindow $window): int
+    {
+        return $this->sessions($window)->distinct()->count('user_id');
+    }
+
+    public function sessionsPerUser(int $sessions, int $unique): int|float|null
+    {
+        return $unique === 0 ? null : $sessions / $unique;
+    }
+
+    public function countsByTool(BookingCreationWindow $window): array
+    {
+        return $this->sessions($window)->select('tool_key')->selectRaw('COUNT(*) AS total')
+            ->groupBy('tool_key')->orderByDesc('total')->orderBy('tool_key')->get()
+            ->map(fn (object $row): array => ['tool_key' => $row->tool_key, 'count' => (int) $row->total])->all();
+    }
+
+    public function sessionCountsByDay(BookingCreationWindow $window, array $days): array
+    {
+        return $this->dailyCounts($this->sessions($window), 'created_at', $days);
+    }
+
+    public function firstRecordedCountsByDay(BookingCreationWindow $window, array $days): array
+    {
+        return $this->dailyCounts($this->firstRecordedSessions($window), 'first_created_at', $days, $window->from);
+    }
+
+    public function userCountsFromDaily(array $counts): array
+    {
+        return $this->classifyUsers(array_sum($counts), (int) ($counts[self::RETURNING_BUCKET] ?? 0));
+    }
+
+    public function userCounts(BookingCreationWindow $window): array
+    {
+        $users = $this->firstRecordedSessions($window)
+            ->selectRaw('COUNT(*) AS unique_users, COUNT(CASE WHEN first_created_at < ? THEN 1 END) AS returning_users', [$window->from->utc()])
+            ->first();
+
+        return $this->classifyUsers((int) $users->unique_users, (int) $users->returning_users);
+    }
+
+    private function classifyUsers(int $unique, int $returning): array
+    {
+        return ['unique' => $unique, 'new' => $unique - $returning, 'returning' => $returning];
     }
 
     private function firstRecordedSessions(BookingCreationWindow $window): Builder

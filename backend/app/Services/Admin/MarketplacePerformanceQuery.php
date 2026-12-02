@@ -84,19 +84,8 @@ class MarketplacePerformanceQuery
         }
 
         $snapshot = [];
-        foreach (self::PROVIDER_SNAPSHOT_METRICS as $id) {
-            $snapshot[$id] = [
-                'availability' => 'available',
-                'value' => $this->providers(ProviderProfile::query(), $id, null)->count(),
-                'filters' => ['marketplace_metric' => $id],
-            ];
-        }
-        foreach (self::SUPPLY_METRICS as $type => $id) {
-            $snapshot[$id] = [
-                'availability' => 'available',
-                'value' => $this->eligibleListings(self::CATALOG_MODELS[$type]::query())->count(),
-                'filters' => ['eligibility' => self::ELIGIBLE_PUBLISHED],
-            ];
+        foreach ([...self::PROVIDER_SNAPSHOT_METRICS, ...array_values(self::SUPPLY_METRICS)] as $id) {
+            $snapshot[$id] = $this->snapshotMetric($id);
         }
 
         return [
@@ -112,7 +101,25 @@ class MarketplacePerformanceQuery
         ];
     }
 
-    private function periodCount(string $id, BookingCreationWindow $window): int
+    public function snapshotMetric(string $id): array
+    {
+        $type = array_search($id, self::SUPPLY_METRICS, true);
+        if ($type !== false) {
+            return [
+                'availability' => 'available',
+                'value' => $this->eligibleListings(self::CATALOG_MODELS[$type]::query())->count(),
+                'filters' => ['eligibility' => self::ELIGIBLE_PUBLISHED],
+            ];
+        }
+
+        return [
+            'availability' => 'available',
+            'value' => $this->providers(ProviderProfile::query(), $id, null)->count(),
+            'filters' => ['marketplace_metric' => $id],
+        ];
+    }
+
+    public function periodCount(string $id, BookingCreationWindow $window): int
     {
         return in_array($id, self::CUSTOMER_METRICS, true)
             ? $this->customers(User::query(), $id, $window)->count()
@@ -123,12 +130,8 @@ class MarketplacePerformanceQuery
     {
         $days = $period->days();
         $current = $period->currentWindow();
-        $customers = $this->dailyCreationCounts(
-            $this->customers(User::query(), 'new_customer_accounts', $current), 'users.created_at', $days,
-        );
-        $providers = $this->dailyCreationCounts(
-            $this->providers(ProviderProfile::query(), 'new_provider_profiles', $current), 'provider_profiles.created_at', $days,
-        );
+        $customers = $this->growthCounts('new_customer_accounts', $current, $days);
+        $providers = $this->growthCounts('new_provider_profiles', $current, $days);
 
         return array_map(function (CarbonImmutable $day) use ($customers, $providers, $period): array {
             $date = $day->toDateString();
@@ -140,6 +143,13 @@ class MarketplacePerformanceQuery
                 'new_provider_profiles' => ['value' => (int) ($providers[$date] ?? 0), 'filters' => $this->filters('new_provider_profiles', $window)],
             ];
         }, $days);
+    }
+
+    public function growthCounts(string $id, BookingCreationWindow $window, array $days): array
+    {
+        return $id === 'new_customer_accounts'
+            ? $this->dailyCreationCounts($this->customers(User::query(), $id, $window), 'users.created_at', $days)
+            : $this->dailyCreationCounts($this->providers(ProviderProfile::query(), $id, $window), 'provider_profiles.created_at', $days);
     }
 
     /** @param list<CarbonImmutable> $days */
@@ -207,7 +217,7 @@ class MarketplacePerformanceQuery
         return $listings->where('status', 'published');
     }
 
-    private function filters(string $id, BookingCreationWindow $window): array
+    public function filters(string $id, BookingCreationWindow $window): array
     {
         return [
             'marketplace_metric' => $id,
