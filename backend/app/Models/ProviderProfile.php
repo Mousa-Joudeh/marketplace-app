@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +34,12 @@ class ProviderProfile extends Model
             'latitude' => 'decimal:6',
             'longitude' => 'decimal:6',
         ];
+    }
+
+    #[Scope]
+    protected function pendingApproval(Builder $query): void
+    {
+        $query->where('provider_profiles.approval_status', 'pending');
     }
 
     public function user(): BelongsTo

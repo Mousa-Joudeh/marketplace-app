@@ -17,7 +17,7 @@ class DashboardMetricsQuery
             'bookings_total' => Booking::query()->count(),
             'spaces_total' => Space::query()->count(),
             'services_total' => Service::query()->count(),
-            'pending_providers' => ProviderProfile::query()->where('approval_status', 'pending')->count(),
+            'pending_providers' => ProviderProfile::query()->pendingApproval()->count(),
         };
     }
 }
