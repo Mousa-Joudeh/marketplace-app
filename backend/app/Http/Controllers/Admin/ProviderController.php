@@ -5,21 +5,30 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Admin\ReviewProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListProvidersRequest;
+use App\Http\Requests\Admin\MarketplacePopulationFilters;
 use App\Http\Requests\Admin\ReviewProviderRequest;
+use App\Http\Requests\Admin\ShowAdminRecordRequest;
 use App\Models\ProviderProfile;
+use App\Services\Admin\AdminNavigation;
+use App\Services\Admin\MarketplacePerformanceQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 
 class ProviderController extends Controller
 {
-    public function index(ListProvidersRequest $request): JsonResponse
+    public function index(ListProvidersRequest $request, MarketplacePerformanceQuery $performance): JsonResponse
     {
         $filters = $request->validated();
-        $approvalStatus = $filters['status'] ?? 'pending';
+        $metric = $filters['marketplace_metric'] ?? null;
+        $approvalStatus = $filters['status'] ?? ($metric === null ? 'pending' : 'all');
         $accountStatus = $filters['account_status'] ?? null;
         $search = $filters['search'] ?? null;
 
         $query = ProviderProfile::query();
+        if ($metric !== null) {
+            $window = isset($filters['period_from']) ? MarketplacePopulationFilters::window($filters) : null;
+            $performance->providers($query, $metric, $window);
+        }
 
         if ($approvalStatus !== 'all') {
             $query->where('approval_status', $approvalStatus);
@@ -47,8 +56,23 @@ class ProviderController extends Controller
         return response()->json($providers);
     }
 
-    public function show(string $provider): JsonResponse
+    public function show(ShowAdminRecordRequest $request, string $provider): JsonResponse
     {
+        if ($request->isPreview()) {
+            $profile = ProviderProfile::query()->with('user:id,status')->findOrFail($provider, [
+                'id', 'user_id', 'display_name', 'city', 'approval_status',
+            ]);
+            $account = $profile->user;
+
+            return response()->json(['data' => [
+                ...AdminNavigation::related('providers', $profile, $profile->display_name),
+                'status' => $profile->approval_status,
+                'city' => $profile->city,
+                'account_status' => $account?->status,
+                'related' => ['account' => $account ? AdminNavigation::related('users', $account, 'Provider account') : null],
+            ]])->header('Cache-Control', 'private, no-store');
+        }
+
         $profile = ProviderProfile::query()->findOrFail($provider);
 
         return response()->json([

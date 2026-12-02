@@ -3,12 +3,15 @@
 namespace App\Actions\Admin;
 
 use App\Models\Review;
+use App\Services\Admin\RecordMarketplaceActivity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class UpdateReviewStatus
 {
+    public function __construct(private RecordMarketplaceActivity $activity) {}
+
     public function execute(string $reviewId, int $adminId, string $status, string $reason): Review
     {
         [$review, $previousStatus] = DB::transaction(function () use ($reviewId, $adminId, $status, $reason): array {
@@ -21,7 +24,8 @@ class UpdateReviewStatus
             $review->moderation_reason = $reason;
             $review->moderated_by_user_id = $adminId;
             $review->moderated_at = now();
-            $review->save();
+            abort_unless($review->save(), 500, 'The review status could not be saved.');
+            $this->activity->record('review.status_changed', 'reviews', $review, $adminId, $previousStatus, $status);
 
             return [$review, $previousStatus];
         }, 3);

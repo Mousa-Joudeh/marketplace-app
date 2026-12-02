@@ -3,14 +3,20 @@
 use App\Http\Controllers\Admin\AdminInsightsController;
 use App\Http\Controllers\Admin\AiOperationsController;
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\BatchAnalyticsController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CurrentAdminController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DashboardPreferencesController;
+use App\Http\Controllers\Admin\DashboardRegistryController;
+use App\Http\Controllers\Admin\MarketplaceActivityController;
+use App\Http\Controllers\Admin\MarketplaceAnalyticsController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorkQueueController;
 use App\Http\Middleware\EnsureAccountIsActive;
@@ -22,8 +28,14 @@ Route::get('/user', function (Request $request) {
 })->middleware(['auth:sanctum', EnsureAccountIsActive::class]);
 
 Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class, 'can:access-admin'])->group(function () {
+    Route::get('/activity', MarketplaceActivityController::class)->name('admin.activity');
+    Route::get('/audit-log', MarketplaceActivityController::class)->name('admin.audit-log');
+    Route::get('/search', SearchController::class)->name('admin.search');
     Route::get('/me', CurrentAdminController::class)->name('admin.me');
     Route::get('/dashboard', DashboardController::class)->name('admin.dashboard');
+    Route::get('/dashboard/preferences', [DashboardPreferencesController::class, 'show'])->name('admin.dashboard.preferences.show');
+    Route::put('/dashboard/preferences', [DashboardPreferencesController::class, 'update'])->name('admin.dashboard.preferences.update');
+    Route::get('/dashboard/registry', DashboardRegistryController::class)->name('admin.dashboard.registry');
     Route::get('/providers', [ProviderController::class, 'index'])->name('admin.providers.index');
     Route::get('/providers/{provider}', [ProviderController::class, 'show'])
         ->whereNumber('provider')
@@ -81,6 +93,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
         ->name('admin.reviews.update-status');
     Route::get('/work-queue', WorkQueueController::class)->name('admin.work-queue');
     Route::get('/analytics', AnalyticsController::class)->name('admin.analytics');
+    Route::get('/analytics/batch', BatchAnalyticsController::class)->name('admin.analytics.batch');
+    Route::get('/analytics/marketplace', MarketplaceAnalyticsController::class)->name('admin.analytics.marketplace');
+    Route::get('/ai/insights', [AdminInsightsController::class, 'show'])->name('admin.ai.insights.show');
     Route::post('/ai/insights', AdminInsightsController::class)
         ->middleware('throttle:5,1')
         ->name('admin.ai.insights');

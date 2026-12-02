@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListBookingsRequest;
+use App\Http\Requests\Admin\ShowAdminRecordRequest;
 use App\Models\Booking;
+use App\Services\Admin\AdminNavigation;
+use App\Services\Admin\BookingCreationWindow;
+use App\Services\Admin\BookingPerformanceQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +22,7 @@ class BookingController extends Controller
 
     private const PARTICIPANTS = ['customer:id,name', 'providerProfile:id,display_name'];
 
-    public function index(ListBookingsRequest $request): JsonResponse
+    public function index(ListBookingsRequest $request, BookingPerformanceQuery $performance): JsonResponse
     {
         $filters = $request->validated();
         $query = Booking::query()->with(self::PARTICIPANTS);
@@ -46,6 +50,17 @@ class BookingController extends Controller
             $query->where('starts_at', '<', $end);
         }
 
+        if (isset($filters['created_from'], $filters['created_before'])) {
+            (new BookingCreationWindow(
+                CarbonImmutable::parse($filters['created_from']),
+                CarbonImmutable::parse($filters['created_before']),
+            ))->apply($query);
+        }
+
+        if (isset($filters['pending_scope'], $filters['pending_as_of'])) {
+            $performance->pendingInScope($query, $filters['pending_scope'], CarbonImmutable::parse($filters['pending_as_of']));
+        }
+
         $bookings = $query->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(15, self::LIST_FIELDS)
             ->appends($filters);
@@ -53,8 +68,25 @@ class BookingController extends Controller
         return response()->json($bookings);
     }
 
-    public function show(string $booking): JsonResponse
+    public function show(ShowAdminRecordRequest $request, string $booking): JsonResponse
     {
+        if ($request->isPreview()) {
+            $record = Booking::query()->with(['customer:id', 'providerProfile:id,display_name'])->findOrFail($booking, [
+                'id', 'reference', 'status', 'starts_at', 'ends_at', 'customer_id', 'provider_profile_id',
+            ]);
+            $provider = $record->providerProfile;
+            $customer = $record->customer;
+
+            return response()->json(['data' => [
+                ...AdminNavigation::related('bookings', $record, $record->reference),
+                ...$record->only(['status', 'starts_at', 'ends_at']),
+                'related' => [
+                    'customer' => $customer ? AdminNavigation::related('users', $customer, 'Customer account') : null,
+                    'provider' => $provider ? AdminNavigation::related('providers', $provider, $provider->display_name) : null,
+                ],
+            ]])->header('Cache-Control', 'private, no-store');
+        }
+
         $record = Booking::query()->with([
             ...self::PARTICIPANTS,
             'items' => fn (HasMany $items) => $items->select([
