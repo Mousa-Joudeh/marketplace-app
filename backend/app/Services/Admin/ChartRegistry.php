@@ -70,6 +70,25 @@ class ChartRegistry
                 'aggregation' => 'reported',
                 'drill_down_filters_field' => 'current.filters',
             ],
+            $this->aiTrend('ai_sessions_trend', 'AI sessions trend', KpiRegistry::AI_SESSIONS),
+            $this->aiTrend('ai_user_adoption_trend', 'AI user adoption trend', 'new_ai_users'),
+        ];
+    }
+
+    private function aiTrend(string $id, string $label, string $metricId): array
+    {
+        return [
+            'id' => $id,
+            'label' => $label,
+            'metric_id' => $metricId,
+            'scope' => 'period',
+            'compatible_chart_types' => ['line', 'column'],
+            'source' => KpiRegistry::AI_PERFORMANCE_SOURCE,
+            'data_path' => 'ai_performance.daily',
+            'group_by' => 'date',
+            'value_field' => $metricId,
+            'aggregation' => 'reported',
+            'drill_down_filters_field' => null,
         ];
     }
 

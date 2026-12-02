@@ -8,6 +8,34 @@ class KpiRegistry
 
     public const AI_SESSIONS = 'ai_sessions';
 
+    public const AI_PERFORMANCE_SOURCE = [
+        'endpoint' => '/api/admin/ai/operations',
+        'query' => ['include' => AiPerformanceQuery::INCLUDE],
+    ];
+
+    private const AI_DEFINITIONS = [
+        'unique_ai_users' => [
+            'Unique AI users', 'Distinct users with at least one recorded AI session created in the period, across all tools and statuses.',
+            'users', 'created_at',
+        ],
+        'average_ai_sessions_per_user' => [
+            'Average AI sessions per user', 'Recorded sessions divided by distinct users with a session created in the same period. Undefined when there are no users.',
+            'sessions_per_user', 'created_at',
+        ],
+        'new_ai_users' => [
+            'First-recorded AI Users', 'Distinct users whose earliest retained AI session was created in the period.',
+            'users', 'first_session.created_at',
+        ],
+        'returning_ai_users' => [
+            'Returning AI users', 'Distinct users with a recorded session created in the period and an earlier session created before it.',
+            'users', 'created_at',
+        ],
+        'new_ai_subscriptions' => [
+            'AI Subscription Periods Started', 'Count of subscription periods with a start date in the period, across all recorded statuses.',
+            'subscription_periods', 'starts_at',
+        ],
+    ];
+
     public const BOOKING_PERFORMANCE_SOURCE = [
         'endpoint' => '/api/admin/analytics',
         'query' => ['include' => BookingPerformanceQuery::INCLUDE],
@@ -158,13 +186,30 @@ class KpiRegistry
 
     public function all(): array
     {
-        return array_map($this->definition(...), array_keys(self::DEFINITIONS + self::MARKETPLACE_DEFINITIONS));
+        return array_map($this->definition(...), array_keys(self::DEFINITIONS + self::MARKETPLACE_DEFINITIONS + self::AI_DEFINITIONS));
     }
 
     public function definition(string $id): array
     {
         if (isset(self::DEFINITIONS[$id])) {
             return ['id' => $id, ...self::DEFINITIONS[$id]];
+        }
+
+        if (isset(self::AI_DEFINITIONS[$id])) {
+            [$label, $definition, $unit, $dateBasis] = self::AI_DEFINITIONS[$id];
+
+            return [
+                'id' => $id,
+                'label' => $label,
+                'category' => 'ai',
+                'definition' => $definition,
+                'unit' => $unit,
+                'scope' => 'period',
+                'date_basis' => $dateBasis,
+                'source' => [...self::AI_PERFORMANCE_SOURCE, 'value_path' => "ai_performance.metrics.{$id}.current.value"],
+                'drill_down' => null,
+                'report_path' => '/ai-operations',
+            ];
         }
 
         [$label, $definition, $unit, $scope, $dateBasis, $path] = self::MARKETPLACE_DEFINITIONS[$id];

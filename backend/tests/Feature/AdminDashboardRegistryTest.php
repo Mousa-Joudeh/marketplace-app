@@ -34,8 +34,8 @@ class AdminDashboardRegistryTest extends TestCase
         try {
             $registry = $this->getJson(self::REGISTRY)->assertOk()
                 ->assertHeader('Cache-Control', 'no-store, private')
-                ->assertJsonCount(19, 'kpis')
-                ->assertJsonCount(7, 'charts')
+                ->assertJsonCount(24, 'kpis')
+                ->assertJsonCount(9, 'charts')
                 ->json();
             $this->assertSame([], DB::getQueryLog());
         } finally {
