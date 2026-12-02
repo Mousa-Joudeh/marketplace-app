@@ -79,6 +79,9 @@ class AdminDashboardRegistryTest extends TestCase
 
         $this->assertSame(array_map($option, $registry['kpis']), $preferences['options']['kpi_ids']);
         $this->assertSame(array_map($option, $registry['charts']), $preferences['options']['chart_widget_ids']);
+        $this->assertSame(array_map($option, $registry['quick_actions']), $preferences['options']['quick_action_ids']);
+        $this->assertSame(['manage_users', 'provider_approval_queue', 'manage_providers', 'browse_spaces'],
+            $preferences['defaults']['quick_action_ids']);
 
         $layout = array_map(array_reverse(...), $preferences['defaults']);
         $this->putJson(self::PREFERENCES, ['revision' => 0] + $layout)
@@ -91,6 +94,24 @@ class AdminDashboardRegistryTest extends TestCase
             'kpi_ids' => ['platform_revenue'],
             'chart_widget_ids' => ['payments_trend'],
         ]))->assertUnprocessable()->assertJsonValidationErrors(['kpi_ids.0', 'chart_widget_ids.0']);
+    }
+
+    public function test_quick_actions_keep_stable_destinations_and_reuse_the_existing_queue_count(): void
+    {
+        $this->actingAs((new User)->forceFill(['id' => 1, 'role' => 'admin', 'status' => 'active']));
+        $actions = $this->getJson(self::REGISTRY)->assertOk()->assertJsonCount(4, 'quick_actions')->json('quick_actions');
+        $this->assertSame([
+            ['/users', []],
+            ['/work-queue', ['type' => 'pending_providers']],
+            ['/providers', ['status' => 'all']],
+            ['/spaces', []],
+        ], array_map(fn (array $action): array => [$action['destination']['path'], $action['destination']['filters']], $actions));
+        $metric = $actions[1]['count_metric_id'];
+        $batch = $this->getJson('/api/admin/analytics/batch?'.http_build_query(['kpi_ids' => [$metric]]))
+            ->assertOk()->assertJsonPath("kpis.{$metric}.value", 0);
+        $filters = $actions[1]['destination']['filters'];
+        $queue = $this->getJson('/api/admin/work-queue?'.http_build_query($filters))->assertOk();
+        $this->assertSame($batch->json("kpis.{$metric}.value"), $queue->json('counts.pending_providers'));
     }
 
     public function test_new_bookings_metadata_matches_the_existing_analytics_contract(): void
