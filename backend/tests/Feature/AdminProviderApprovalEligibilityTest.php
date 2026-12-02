@@ -139,11 +139,15 @@ class AdminProviderApprovalEligibilityTest extends TestCase
 
     public static function executionOrders(): array
     {
-        return ['approval first' => [true], 'suspension first' => [false]];
+        return [
+            'approval first' => [true],
+            'suspension first' => [false],
+            'failure after first commit' => [true, true],
+        ];
     }
 
     #[DataProvider('executionOrders')]
-    public function test_concurrent_approval_and_suspension_serialize_on_the_account(bool $approvalFirst): void
+    public function test_concurrent_approval_and_suspension_serialize_on_the_account(bool $approvalFirst, bool $simulateFailure = false): void
     {
         $connection = DB::connection();
         $server = $connection->selectOne('SELECT VERSION() AS version, @@port AS port, DATABASE() AS database_name, CONNECTION_ID() AS connection_id');
@@ -161,6 +165,12 @@ class AdminProviderApprovalEligibilityTest extends TestCase
         $worker = $this->raceWorker($second, $admin->id, $account->id, $profile->id);
         $workerConnection = null;
         $firstTable = $approvalFirst ? 'provider_profiles' : 'users';
+        $events = $connection->table('marketplace_activity_events')->where('actor_id', $admin->id)
+            ->where(fn ($subjects) => $subjects
+                ->where(['subject_type' => 'users', 'subject_id' => $account->id, 'event_type' => 'account.suspended'])
+                ->orWhere(fn ($profileEvents) => $profileEvents->where([
+                    'subject_type' => 'providers', 'subject_id' => $profile->id, 'event_type' => 'provider.approved',
+                ])));
 
         try {
             $connection->beforeExecuting(function (string $sql) use ($firstTable, $worker, &$workerConnection, $server, $connection): void {
@@ -206,19 +216,31 @@ class AdminProviderApprovalEligibilityTest extends TestCase
             }
 
             $this->assertNotNull($workerConnection);
+            if ($simulateFailure) {
+                throw new \RuntimeException('Simulated verification failure after the first commit.');
+            }
             $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
             $this->assertStringContainsString($approvalFirst ? 'RESULT=suspended' : 'RESULT=409', $worker->getOutput());
             $this->assertSame('suspended', $account->fresh()->status);
             $this->assertSame($approvalFirst ? 'approved' : 'pending', $profile->fresh()->approval_status);
+        } catch (\RuntimeException $error) {
+            if (! $simulateFailure || $error->getMessage() !== 'Simulated verification failure after the first commit.') {
+                throw $error;
+            }
         } finally {
-            if ($worker->isStarted() && $worker->isRunning()) {
-                $worker->stop(1);
+            if ($worker->isStarted()) {
+                if ($worker->isRunning()) {
+                    $worker->stop(1);
+                }
+                $worker->wait();
             }
             $workerConnection = 0;
+            (clone $events)->delete();
             $profile->forceDelete();
             $account->forceDelete();
             $admin->forceDelete();
         }
+        $this->assertFalse($events->exists());
     }
 
     private function raceWorker(string $operation, int $adminId, int $accountId, int $providerId): Process
