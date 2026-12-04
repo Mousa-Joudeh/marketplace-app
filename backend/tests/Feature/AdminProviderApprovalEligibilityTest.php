@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Actions\Admin\ReviewProvider;
 use App\Actions\Admin\UpdateUserStatus;
+use App\Models\MarketplaceActivityEvent;
 use App\Models\ProviderProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
@@ -66,24 +69,17 @@ class AdminProviderApprovalEligibilityTest extends TestCase
         }
         $accountBefore = $account->fresh()->getRawOriginal();
         $profileBefore = $profile->fresh()->getRawOriginal();
-        if ($allowed) {
-            $audit = Mockery::mock(LoggerInterface::class);
-            Log::shouldReceive('channel')->once()->with('single')->andReturn($audit);
-            $audit->shouldReceive('info')->once()->with('Provider approval decision', [
-                'admin_id' => $admin->id,
-                'provider_id' => $profile->id,
-                'previous_status' => 'pending',
-                'new_status' => $decision,
-                'reason' => self::REASON,
-            ]);
-        } else {
-            Log::shouldReceive('channel')->with('single')->never();
-        }
+        Log::shouldReceive('channel')->with('single')->never();
 
         $response = $this->patchJson($this->approvalUrl($profile->id), ['status' => $decision, 'reason' => self::REASON]);
         if ($allowed) {
             $response->assertOk()->assertExactJson(['data' => ['id' => $profile->id, 'approval_status' => $decision]]);
             $this->assertSame($decision, $profile->fresh()->approval_status);
+            $this->assertNotNull($profile->fresh()->reviewed_at);
+            $event = MarketplaceActivityEvent::where('subject_id', $profile->id)->where('event_type', 'provider.'.$decision)->sole();
+            $this->assertSame($admin->id, $event->actor_id);
+            $this->assertSame(['revision' => 0, 'reason' => self::REASON, 'evidence' => []], $event->provider_review_context);
+            $this->assertStringNotContainsString(self::REASON, $event->getRawOriginal('provider_review_context'));
         } else {
             $response->assertConflict()->assertExactJson(['message' => self::INELIGIBLE]);
             $this->assertSame($profileBefore, $profile->fresh()->getRawOriginal());
@@ -122,9 +118,8 @@ class AdminProviderApprovalEligibilityTest extends TestCase
         $url = $this->approvalUrl($profile->id);
         $decision = ['status' => 'approved', 'reason' => self::REASON];
         $audit = Mockery::mock(LoggerInterface::class);
-        Log::shouldReceive('channel')->twice()->with('single')->andReturn($audit);
+        Log::shouldReceive('channel')->once()->with('single')->andReturn($audit);
         $audit->shouldReceive('info')->once()->with('User account status changed', Mockery::type('array'));
-        $audit->shouldReceive('info')->once()->with('Provider approval decision', Mockery::type('array'));
 
         $this->patchJson($url, $decision)->assertConflict();
         $this->getJson('/api/admin/work-queue?view=smart')->assertOk()
@@ -206,8 +201,19 @@ class AdminProviderApprovalEligibilityTest extends TestCase
         $this->assertTrue($hasSchemaGrant, 'The test account lacks an approved schema grant.');
         $this->assertSame(0, $connection->transactionLevel());
 
-        Log::shouldReceive('channel')->once()->with('single')->andReturn(new NullLogger);
+        Log::shouldReceive('channel')->with('single')->times($approvalFirst ? 0 : 1)->andReturn(new NullLogger);
         [$account, $profile] = $this->provider();
+        $account->forceFill(['email_verified_at' => now()])->saveOrFail();
+        $disk = Storage::fake('provider-evidence');
+        $key = $profile->id.'/'.Str::lower((string) Str::ulid()).'.png';
+        $image = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD14AAAAASUVORK5CYII=');
+        $disk->put($key, $image);
+        $profile->forceFill(['application_revision' => 1, 'provider_type' => 'individual', 'legal_name' => 'Synthetic identity']);
+        $profile->setApplicationEvidence(null, ['identity' => [
+            'key' => $key, 'mime_type' => 'image/png', 'size_bytes' => strlen($image),
+            'sha256' => hash('sha256', $image), 'uploaded_at' => now()->toISOString(),
+        ]]);
+        $profile->saveOrFail();
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
         $second = $approvalFirst ? 'suspend' : 'approve';
         $workerEnvironment = [
@@ -269,7 +275,7 @@ class AdminProviderApprovalEligibilityTest extends TestCase
             });
 
             if ($approvalFirst) {
-                $review = app(ReviewProvider::class)->execute((string) $profile->id, $admin->id, 'approved', self::REASON);
+                $review = app(ReviewProvider::class)->execute((string) $profile->id, $admin->id, 'approved', self::REASON, 1);
                 $this->assertSame('approved', $review->approval_status);
             } else {
                 $suspended = app(UpdateUserStatus::class)->execute((string) $account->id, $admin->id, 'suspended', self::REASON);
@@ -297,6 +303,7 @@ class AdminProviderApprovalEligibilityTest extends TestCase
             }
             $workerConnection = 0;
             (clone $events)->delete();
+            $disk->delete($key);
             $profile->forceDelete();
             $account->forceDelete();
             $admin->forceDelete();
@@ -329,7 +336,7 @@ class AdminProviderApprovalEligibilityTest extends TestCase
             [, $operation, $adminId, $accountId, $providerId] = $argv;
             try {
                 $result = $operation === 'approve'
-                    ? $app->make(App\Actions\Admin\ReviewProvider::class)->execute($providerId, (int) $adminId, 'approved', 'Concurrent review')
+                    ? $app->make(App\Actions\Admin\ReviewProvider::class)->execute($providerId, (int) $adminId, 'approved', 'Concurrent review', 1)
                         ->approval_status
                     : $app->make(App\Actions\Admin\UpdateUserStatus::class)->execute($accountId, (int) $adminId, 'suspended', 'Concurrent suspension')
                         ->status;

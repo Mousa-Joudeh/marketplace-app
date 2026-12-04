@@ -47,6 +47,24 @@ return [
             'report' => false,
         ],
 
+        'provider-evidence' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/provider-evidence'),
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
+        'provider-portfolio' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/provider-portfolio'),
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

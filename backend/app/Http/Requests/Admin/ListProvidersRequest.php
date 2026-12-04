@@ -11,7 +11,7 @@ class ListProvidersRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['sometimes', 'required', 'string', 'in:pending,approved,rejected,all'],
+            'status' => ['sometimes', 'required', 'string', 'in:draft,pending,approved,rejected,all'],
             'account_status' => ['sometimes', 'required', 'string', 'in:active,suspended'],
             ...MarketplacePopulationFilters::rules(
                 $this,

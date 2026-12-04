@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class MarketplaceActivityEvent extends Model
 {
+    public const PRIVATE_EVIDENCE_ACCESS = 'provider.evidence_accessed';
+
     public const TYPES = [
         'user.registered' => ['accounts', ['users'], false, true],
         'account.suspended' => ['accounts', ['users'], true, false],
@@ -29,11 +31,14 @@ class MarketplaceActivityEvent extends Model
 
     protected $keyType = 'string';
 
-    protected $hidden = ['creation_key'];
+    protected $hidden = ['creation_key', 'provider_review_context'];
 
     protected function casts(): array
     {
-        return ['metadata' => 'array'];
+        return [
+            'metadata' => 'array',
+            'provider_review_context' => 'encrypted:array',
+        ];
     }
 
     public static function auditedTypes(): array

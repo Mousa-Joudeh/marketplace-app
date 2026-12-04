@@ -11,6 +11,7 @@ class ReviewProviderRequest extends FormRequest
         return [
             'status' => ['required', 'string', 'in:approved,rejected'],
             'reason' => ['required', 'string', 'max:1000'],
+            'application_revision' => ['sometimes', 'required', 'integer', 'between:1,4294967295'],
         ];
     }
 }
