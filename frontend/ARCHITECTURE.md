@@ -94,7 +94,7 @@ Lazy-load feature routes and heavier components where useful. Paginate and filte
 
 ## Testing architecture
 
-Use Vitest for critical logic such as error normalization, schemas, query keys, formatting, and meaningful state transitions. Keep targeted tests near their owning feature or library, under `tests/` where useful. Use Postman and Laravel tests for integration evidence, and Playwright MCP for browser, responsive, visual, and manual accessibility checks. Follow the release gates in [AGENTS.md](AGENTS.md#testing-and-release-gates).
+Use Vitest for critical logic such as error normalization, schemas, query keys, formatting, and meaningful state transitions. Keep targeted tests near their owning feature or library, under `tests/` where useful. Use Postman and Laravel tests for integration evidence. Prefer Playwright CLI for routine browser verification and reserve Playwright MCP for justified complex interactive debugging. Follow the browser workflow and release gates in [AGENTS.md](AGENTS.md#testing-and-release-gates).
 
 Introduce React Testing Library when component behavior warrants it and Lighthouse for targeted performance investigations. Defer Playwright Test automation, axe-core, MSW, GitHub Actions, screenshot baselines, and coverage reporting until their need and scope are approved. Start with focused mocks when appropriate. Create supporting directories and scripts alongside an actual use case.
 
