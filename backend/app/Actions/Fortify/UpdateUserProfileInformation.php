@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -32,15 +33,27 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             ],
         ])->validateWithBag('updateProfileInformation');
 
-        if ($input['email'] !== $user->email &&
-            $user instanceof MustVerifyEmail) {
-            $this->updateVerifiedUser($user, $input);
-        } else {
-            $user->forceFill([
-                'name' => $input['name'],
-                'email' => $input['email'],
-            ])->save();
-        }
+        $user->getConnection()->transaction(function () use ($user, $input): void {
+            $account = User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $emailChanged = $input['email'] !== $account->email;
+            if ($emailChanged && $account->role === 'provider') {
+                throw ValidationException::withMessages([
+                    'email' => 'Provider email addresses cannot be changed through this endpoint.',
+                ])->errorBag('updateProfileInformation');
+            }
+            if ($emailChanged) {
+                Password::broker(config('fortify.passwords'))->deleteToken($account);
+            }
+
+            if ($emailChanged && $account instanceof MustVerifyEmail) {
+                $this->updateVerifiedUser($account, $input);
+            } else {
+                abort_unless($account->forceFill([
+                    'name' => $input['name'],
+                    'email' => $input['email'],
+                ])->save(), 500, 'The account profile could not be saved.');
+            }
+        });
     }
 
     /**

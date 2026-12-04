@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -195,12 +196,67 @@ class AdminHybridIntelligenceTest extends TestCase
     public function test_overlapping_generation_uses_an_independent_mysql_session_and_expired_locks_recover(): void
     {
         $db = DB::connection();
-        $server = $db->selectOne('SELECT CONNECTION_ID() id, VERSION() version, @@port port, DATABASE() db');
+        $environment = Env::getRepository();
+        $approvedPort = $environment->get('CONCURRENCY_TEST_DB_PORT');
+        $approvedSchema = $environment->get('CONCURRENCY_TEST_DB_DATABASE');
+        $approvedServer = $environment->get('CONCURRENCY_TEST_DB_SERVER_UUID');
+
+        if ($approvedPort === null && $approvedSchema === null && $approvedServer === null) {
+            $approvedPort = '3307';
+            $approvedSchema = 'marketplace_app_test';
+        } else {
+            $this->assertTrue(
+                $approvedPort !== null && $approvedSchema !== null && $approvedServer !== null
+                    && preg_match('/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/i', $approvedServer) === 1,
+                'An isolated target requires an approved port, schema and MySQL server UUID.'
+            );
+        }
+
+        $port = filter_var($approvedPort, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
+        $this->assertNotFalse($port, 'The approved MySQL port is invalid.');
+        $this->assertTrue(
+            preg_match('/\Amarketplace_app(?:_[a-z0-9]+)*_test\z/', $approvedSchema) === 1,
+            'The approved MySQL schema must be a marketplace test schema.'
+        );
         $this->assertTrue(app()->environment('testing'));
-        $this->assertSame(['8.0.46', 3307, 'marketplace_app_test', '127.0.0.1'],
-            [$server->version, (int) $server->port, $server->db, $db->getConfig('host')]);
+        $this->assertSame('mysql', $db->getDriverName());
+        $this->assertSame('127.0.0.1', $db->getConfig('host'));
+
+        $server = $db->selectOne('SELECT CONNECTION_ID() id, VERSION() version, @@version_comment edition,
+            @@port port, DATABASE() schema_name, @@server_uuid server_uuid, CURRENT_USER() account,
+            CURRENT_ROLE() active_role, @@partial_revokes literal_schemas', [], false);
+        $this->assertSame('8.0.46', $server->version);
+        $this->assertMatchesRegularExpression('/\AMySQL (Community|Enterprise) Server\b/', $server->edition);
+        $this->assertSame($port, (int) $server->port, 'The connected MySQL port is not approved.');
+        $this->assertSame($approvedSchema, $server->schema_name, 'The connected MySQL schema is not approved.');
+        if ($approvedServer !== null) {
+            $this->assertSame(strtolower($approvedServer), $server->server_uuid, 'The connected MySQL instance is not approved.');
+        }
+        $this->assertSame('NONE', $server->active_role);
+
+        // MySQL interprets unescaped schema underscores as wildcards unless partial revokes are enabled.
+        $grantSchema = $server->literal_schemas ? $approvedSchema : str_replace('_', '\_', $approvedSchema);
+        $schemaGrant = '/\AGRANT [A-Z_, ]+ ON \x60?'.preg_quote($grantSchema, '/').'\x60?\.\* TO /';
+        $hasSchemaGrant = false;
+        foreach ($db->select('SHOW GRANTS FOR CURRENT_USER', [], false) as $grantRow) {
+            $grant = array_values((array) $grantRow)[0];
+            $this->assertFalse(str_contains($grant, ' WITH GRANT OPTION'), 'The test account can delegate privileges.');
+            if (str_starts_with($grant, 'GRANT USAGE ON *.* TO ')) {
+                continue;
+            }
+
+            $this->assertTrue(preg_match($schemaGrant, $grant) === 1, 'The test account has a grant outside the approved schema.');
+            $hasSchemaGrant = true;
+        }
+        $this->assertTrue($hasSchemaGrant, 'The test account lacks an approved schema grant.');
         $secondary = DB::build($db->getConfig() + ['name' => 'hybrid-lock-probe']);
-        $this->assertNotSame((int) $server->id, (int) $secondary->selectOne('SELECT CONNECTION_ID() id')->id);
+        $probe = $secondary->selectOne('SELECT CONNECTION_ID() id, @@port port, DATABASE() schema_name,
+            @@server_uuid server_uuid, CURRENT_USER() account, CURRENT_ROLE() active_role', [], false);
+        $this->assertSame(
+            [$port, $approvedSchema, $server->server_uuid, $server->account, 'NONE'],
+            [(int) $probe->port, $probe->schema_name, $probe->server_uuid, $probe->account, $probe->active_role]
+        );
+        $this->assertNotSame((int) $server->id, (int) $probe->id);
         $this->travelTo(CarbonImmutable::parse('2026-12-02T09:30:00Z'));
         $adminId = random_int(1000000, 2000000);
         $key = $this->lockKey($adminId);

@@ -102,6 +102,7 @@ class ProviderController extends Controller
             $request->user()->getAuthIdentifier(),
             $decision['status'],
             $decision['reason'],
+            isset($decision['application_revision']) ? (int) $decision['application_revision'] : null,
         );
 
         return response()->json([
