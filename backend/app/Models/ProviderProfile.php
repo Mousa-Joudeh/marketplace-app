@@ -158,6 +158,25 @@ class ProviderProfile extends Model
             });
     }
 
+    public function isOperationalFor(?User $account): bool
+    {
+        return $this->approval_status === 'approved'
+            && $account !== null
+            && $account->id === $this->user_id
+            && $account->role === 'provider'
+            && $account->status === 'active'
+            && ($account->hasVerifiedEmail() || ($this->provider_type === null && $this->reviewed_at === null));
+    }
+
+    public static function lockOperationalFor(User $owner): self
+    {
+        $profile = $owner->providerProfile()->lockForUpdate()->firstOrFail();
+        $account = $profile->user()->sharedLock()->first();
+        abort_unless($profile->isOperationalFor($account), 403, 'An eligible approved Provider account is required.');
+
+        return $profile;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
