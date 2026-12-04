@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Provider;
 
+use App\Actions\Admin\UpdateUserStatus;
 use App\Jobs\DeliverProviderVerification;
 use App\Models\MarketplaceActivityEvent;
 use App\Models\ProviderProfile;
@@ -11,16 +12,20 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Fortify;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Psr\Log\NullLogger;
 use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -150,7 +155,7 @@ final class ProviderAuthenticationTest extends TestCase
         Event::assertDispatchedTimes(Verified::class, 1);
     }
 
-    public function test_changing_the_email_invalidates_verification_and_the_original_link(): void
+    public function test_shared_profile_endpoint_allows_name_changes_and_refuses_provider_email_changes(): void
     {
         $user = $this->provider(['email_verified_at' => now()]);
         $oldLink = $this->verificationUrl($user);
@@ -158,10 +163,100 @@ final class ProviderAuthenticationTest extends TestCase
         $this->actingAs($user)->putJson('/user/profile-information', [
             'name' => $user->name,
             'email' => Str::uuid().'@example.test',
-        ])->assertOk();
+        ])->assertUnprocessable()->assertJsonValidationErrors('email');
 
-        $this->assertFalse($user->fresh()->hasVerifiedEmail());
-        $this->getJson($oldLink)->assertForbidden();
+        $this->putJson('/user/profile-information', ['name' => 'Updated name', 'email' => $user->email])->assertOk();
+        $this->assertSame('Updated name', $user->fresh()->name);
+        $this->assertSame($user->email, $user->fresh()->email);
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->getJson($oldLink)->assertNoContent();
+    }
+
+    public function test_session_listing_and_revocation_require_ownership_and_recent_password_confirmation(): void
+    {
+        config(['sanctum.stateful' => ['localhost']]);
+        $this->withHeader('Origin', 'http://localhost')->getJson('/api/provider/sessions')->assertUnauthorized();
+        $owner = $this->provider();
+        $other = $this->provider();
+        $this->actingAs($owner, 'web')->withSession([]);
+        $current = app('session.store')->getId();
+        $this->withCredentials()->withCookie(config('session.cookie'), $current);
+        $remote = Str::random(40);
+        $foreign = Str::random(40);
+        $expired = Str::random(40);
+        foreach ([[$current, $owner, 0], [$remote, $owner, 1], [$foreign, $other, 1], [$expired, $owner, 200]] as [$id, $account, $minutes]) {
+            DB::table('sessions')->insert([
+                'id' => $id, 'user_id' => $account->id, 'payload' => 'never serialized',
+                'last_activity' => now()->subMinutes($minutes)->timestamp,
+            ]);
+        }
+
+        $list = $this->getJson('/api/provider/sessions')->assertOk()->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.is_current', true)->assertJsonPath('data.1.is_current', false);
+        $this->assertStringNotContainsString($remote, $list->getContent());
+        $this->assertStringNotContainsString('never serialized', $list->getContent());
+        $remoteRef = $list->json('data.1.reference');
+        $currentRef = $list->json('data.0.reference');
+
+        $this->getJson('/api/provider/sessions?per_page=51')->assertUnprocessable();
+        $this->deleteJson('/api/provider/sessions/'.$remoteRef)->assertStatus(423);
+        $this->withSession(['auth.password_confirmed_at' => now()->timestamp]);
+        $this->deleteJson('/api/provider/sessions/'.$currentRef)->assertConflict();
+        Auth::forgetGuards();
+        $this->actingAs($other, 'web')->deleteJson('/api/provider/sessions/'.$remoteRef)->assertNotFound();
+        $this->assertDatabaseHas('sessions', ['id' => $remote]);
+        Auth::forgetGuards();
+        $this->actingAs($owner, 'web')->deleteJson('/api/provider/sessions/'.$remoteRef)->assertNoContent();
+        $this->deleteJson('/api/provider/sessions/'.$remoteRef)->assertNotFound();
+        $this->assertDatabaseMissing('sessions', ['id' => $remote]);
+        $this->assertDatabaseHas('sessions', ['id' => $foreign]);
+    }
+
+    public function test_suspension_revokes_sessions_and_a_pending_mfa_challenge_even_after_reactivation(): void
+    {
+        $provider = $this->mfaAccount('provider');
+        $admin = $this->provider(['role' => 'admin']);
+        $remember = Str::random(60);
+        $provider->forceFill(['remember_token' => $remember])->save();
+        $id = Str::random(40);
+        DB::table('sessions')->insert(['id' => $id, 'user_id' => $provider->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+
+        $this->postJson('/login', ['email' => $provider->email, 'password' => 'Synthetic-mfa-password!', 'remember' => true])
+            ->assertOk()->assertExactJson(['two_factor' => true]);
+        Log::shouldReceive('channel')->with('single')->andReturn(new NullLogger);
+        app(UpdateUserStatus::class)->execute((string) $provider->id, $admin->id, 'suspended', 'Synthetic suspension.');
+        $this->assertDatabaseMissing('sessions', ['id' => $id]);
+        $this->assertNotSame($remember, $provider->fresh()->getRememberToken());
+        app(UpdateUserStatus::class)->execute((string) $provider->id, $admin->id, 'active', 'Synthetic reactivation.');
+        $this->postJson('/two-factor-challenge', ['recovery_code' => 'synthetic-recovery'])
+            ->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->assertGuest('web');
+
+        $this->postJson('/login', ['email' => $provider->email, 'password' => 'Synthetic-mfa-password!', 'remember' => true])
+            ->assertOk()->assertExactJson(['two_factor' => true]);
+        $this->postJson('/two-factor-challenge', ['recovery_code' => 'synthetic-recovery'])->assertNoContent();
+    }
+
+    public function test_admin_mfa_and_remember_me_login_keep_their_existing_contracts(): void
+    {
+        $admin = $this->mfaAccount('admin');
+        $this->postJson('/login', ['email' => $admin->email, 'password' => 'Synthetic-mfa-password!', 'remember' => true])
+            ->assertOk()->assertExactJson(['two_factor' => true]);
+        $this->postJson('/two-factor-challenge', ['recovery_code' => 'synthetic-recovery'])
+            ->assertNoContent()->assertCookie(Auth::guard('web')->getRecallerName());
+        $this->getJson('/api/admin/me')->assertOk();
+        $this->assertNotContains('synthetic-recovery', $admin->fresh()->recoveryCodes());
+    }
+
+    private function mfaAccount(string $role): User
+    {
+        return $this->provider([
+            'role' => $role,
+            'password' => Hash::make('Synthetic-mfa-password!'),
+            'two_factor_secret' => Fortify::currentEncrypter()->encrypt('synthetic-totp'),
+            'two_factor_confirmed_at' => now(),
+            'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt(json_encode(['synthetic-recovery'])),
+        ]);
     }
 
     public function test_resend_enforces_access_and_throttles_per_account(): void

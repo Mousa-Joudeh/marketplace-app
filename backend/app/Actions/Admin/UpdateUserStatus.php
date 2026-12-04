@@ -4,13 +4,15 @@ namespace App\Actions\Admin;
 
 use App\Models\User;
 use App\Services\Admin\RecordMarketplaceActivity;
+use App\Services\Auth\AccountSessions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class UpdateUserStatus
 {
-    public function __construct(private RecordMarketplaceActivity $activity) {}
+    public function __construct(private RecordMarketplaceActivity $activity, private AccountSessions $sessions) {}
 
     public function execute(string $userId, int $adminId, string $status, string $reason): User
     {
@@ -23,6 +25,10 @@ class UpdateUserStatus
             abort_if($previousStatus === $status, 409, 'The account already has this status.');
 
             $account->status = $status;
+            if ($status === 'suspended' && $account->role === 'provider') {
+                $account->setRememberToken(Str::random(60));
+                $this->sessions->revokeAll($account);
+            }
             abort_unless($account->save(), 500, 'The account status could not be saved.');
             $this->activity->record($status === 'suspended' ? 'account.suspended' : 'account.reactivated', 'users', $account, $adminId, $previousStatus, $status);
 
