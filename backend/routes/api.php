@@ -27,6 +27,8 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware(['auth:sanctum', EnsureAccountIsActive::class]);
 
+require __DIR__.'/provider.php';
+
 Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class, 'can:access-admin'])->group(function () {
     Route::get('/activity', MarketplaceActivityController::class)->name('admin.activity');
     Route::get('/audit-log', MarketplaceActivityController::class)->name('admin.audit-log');
