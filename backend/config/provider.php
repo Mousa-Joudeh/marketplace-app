@@ -12,4 +12,7 @@ return [
             'customer' => env('AUTH_RESET_CUSTOMER_URL'),
         ],
     ],
+    'evidence' => [
+        'orphan_grace_seconds' => 86400,
+    ],
 ];

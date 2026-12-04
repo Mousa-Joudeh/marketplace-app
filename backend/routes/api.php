@@ -14,12 +14,14 @@ use App\Http\Controllers\Admin\DashboardRegistryController;
 use App\Http\Controllers\Admin\MarketplaceActivityController;
 use App\Http\Controllers\Admin\MarketplaceAnalyticsController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\ProviderApplicationController;
 use App\Http\Controllers\Admin\ProviderController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorkQueueController;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Models\ProviderProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +47,14 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
     Route::patch('/providers/{provider}/approval', [ProviderController::class, 'review'])
         ->whereNumber('provider')
         ->name('admin.providers.review');
+    Route::get('/providers/{provider}/application', [ProviderApplicationController::class, 'show'])
+        ->whereNumber('provider')
+        ->name('admin.providers.application.show');
+    Route::get('/providers/{provider}/application/{revision}/documents/{document}', [ProviderApplicationController::class, 'download'])
+        ->whereNumber('provider')
+        ->where('revision', '[1-9][0-9]{0,9}')
+        ->whereIn('document', ProviderProfile::DOCUMENT_TYPES)
+        ->name('admin.providers.application.documents.show');
     Route::get('/categories', [CategoryController::class, 'index'])->name('admin.categories.index');
     Route::get('/categories/{category}', [CategoryController::class, 'show'])
         ->whereNumber('category')

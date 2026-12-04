@@ -17,6 +17,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Env;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Psr\Log\NullLogger;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -243,7 +245,17 @@ class AdminMarketplaceActivityTest extends TestCase
         $this->assertTrue($hasSchemaGrant, 'The test account lacks an approved schema grant.');
         $admin = $this->signIn();
         $profile = $this->provider();
-        Log::shouldReceive('channel')->with('single')->andReturn(new NullLogger);
+        $profile->user->forceFill(['email_verified_at' => now()])->saveOrFail();
+        $disk = Storage::fake('provider-evidence');
+        $key = $profile->id.'/'.Str::lower((string) Str::ulid()).'.png';
+        $image = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD14AAAAASUVORK5CYII=');
+        $disk->put($key, $image);
+        $profile->forceFill(['application_revision' => 1, 'provider_type' => 'individual', 'legal_name' => 'Synthetic identity']);
+        $profile->setApplicationEvidence(null, ['identity' => [
+            'key' => $key, 'mime_type' => 'image/png', 'size_bytes' => strlen($image),
+            'sha256' => hash('sha256', $image), 'uploaded_at' => now()->toISOString(),
+        ]]);
+        $profile->saveOrFail();
         $workerEnvironment = [
             'APP_ENV' => 'testing',
             'DB_CONNECTION' => 'mysql',
@@ -277,7 +289,7 @@ class AdminMarketplaceActivityTest extends TestCase
             }
             echo 'CONNECTION='.$server->id.PHP_EOL;
             try {
-                $app->make(App\Actions\Admin\ReviewProvider::class)->execute($argv[1], (int) $argv[2], 'rejected', 'Concurrent decision');
+                $app->make(App\Actions\Admin\ReviewProvider::class)->execute($argv[1], (int) $argv[2], 'rejected', 'Concurrent decision', 1);
                 echo 'RESULT=accepted';
             } catch (Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $error) {
                 echo 'RESULT='.$error->getStatusCode();
@@ -286,7 +298,7 @@ class AdminMarketplaceActivityTest extends TestCase
 
         try {
             $db->beginTransaction();
-            app(ReviewProvider::class)->execute((string) $profile->id, $admin->id, 'approved', self::REASON);
+            app(ReviewProvider::class)->execute((string) $profile->id, $admin->id, 'approved', self::REASON, 1);
             $worker->start();
             $buffer = '';
             $workerId = 0;
@@ -316,7 +328,10 @@ class AdminMarketplaceActivityTest extends TestCase
             $this->assertStringContainsString('RESULT=409', $worker->getOutput());
             $this->assertSame(['provider.approved'], MarketplaceActivityEvent::query()
                 ->where('subject_type', 'providers')->where('subject_id', $profile->id)->pluck('event_type')->all());
+            $this->assertSame(1, MarketplaceActivityEvent::query()->where('subject_type', 'providers')
+                ->where('subject_id', $profile->id)->sole()->provider_review_context['revision']);
         } finally {
+            $disk->delete($key);
             if ($db->transactionLevel() > 0) {
                 $db->rollBack();
             }

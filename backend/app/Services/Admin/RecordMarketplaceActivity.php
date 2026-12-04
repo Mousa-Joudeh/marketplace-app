@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\MarketplaceActivityEvent;
+use App\Models\ProviderProfile;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -14,17 +15,51 @@ final class RecordMarketplaceActivity
     public function record(string $eventType, string $subjectType, Model $subject, int|string $actorId, ?string $from = null, ?string $to = null): void
     {
         $definition = MarketplaceActivityEvent::TYPES[$eventType] ?? null;
+        if ($definition === null || ! in_array($subjectType, $definition[1], true)) {
+            throw new LogicException('Activity must be recorded for a supported subject inside its transaction.');
+        }
+
+        $metadata = $from !== null && $to !== null ? ['from' => $this->state($from), 'to' => $this->state($to)] : [];
+        $this->persist($eventType, $subjectType, $subject, $actorId, $metadata, $definition[3]);
+    }
+
+    public function recordProviderDecision(ProviderProfile $profile, int $actorId, string $status, string $reason): void
+    {
+        if (! in_array($status, ['approved', 'rejected'], true)) {
+            throw new LogicException('Invalid Provider decision.');
+        }
+
+        $digests = array_map(fn (array $file) => $file['sha256'], $profile->evidenceFiles());
+        $this->persist('provider.'.$status, 'providers', $profile, $actorId, ['from' => 'pending', 'to' => $status], false, [
+            'revision' => $profile->application_revision,
+            'reason' => $reason,
+            'evidence' => $digests,
+        ]);
+    }
+
+    public function recordEvidenceAccess(ProviderProfile $profile, int $actorId, string $slot): void
+    {
+        $this->persist(MarketplaceActivityEvent::PRIVATE_EVIDENCE_ACCESS, 'providers', $profile, $actorId, [], false, [
+            'revision' => $profile->application_revision,
+            'slot' => $slot,
+        ]);
+    }
+
+    private function persist(
+        string $eventType,
+        string $subjectType,
+        Model $subject,
+        int|string $actorId,
+        array $metadata,
+        bool $creation,
+        ?array $privateContext = null,
+    ): void {
         $connection = $subject->getConnection();
-        if ($definition === null || ! in_array($subjectType, $definition[1], true) || $connection->transactionLevel() === 0) {
+        if ($connection->transactionLevel() === 0) {
             throw new LogicException('Activity must be recorded for a supported subject inside its transaction.');
         }
 
         $subjectId = $subject->getRawOriginal('id');
-        $metadata = [];
-        if ($from !== null && $to !== null) {
-            $metadata = ['from' => $this->state($from), 'to' => $this->state($to)];
-        }
-
         $event = (new MarketplaceActivityEvent)->setConnection($connection->getName())->forceFill([
             'event_type' => $eventType,
             'actor_id' => $actorId,
@@ -32,7 +67,8 @@ final class RecordMarketplaceActivity
             'subject_id' => $subjectId,
             'occurred_at' => CarbonImmutable::now('UTC')->format('Y-m-d H:i:s.u'),
             'metadata' => $metadata,
-            'creation_key' => $definition[3] ? "{$eventType}:{$subjectType}:{$subjectId}" : null,
+            'creation_key' => $creation ? "{$eventType}:{$subjectType}:{$subjectId}" : null,
+            'provider_review_context' => $privateContext,
         ]);
         if (! $event->save()) {
             throw new LogicException('The marketplace activity event could not be persisted.');

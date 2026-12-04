@@ -30,9 +30,7 @@ final class MarketplaceActivityQuery
     public function feed(array $filters, bool $audit, ?Cursor $cursor): array
     {
         $query = $this->within(CarbonImmutable::parse($filters['from']), CarbonImmutable::parse($filters['before']));
-        if ($audit) {
-            $query->whereIn('event_type', MarketplaceActivityEvent::auditedTypes());
-        }
+        $query->whereIn('event_type', $audit ? MarketplaceActivityEvent::auditedTypes() : array_keys(MarketplaceActivityEvent::TYPES));
         if (isset($filters['category'])) {
             $types = array_filter(MarketplaceActivityEvent::TYPES, fn (array $type): bool => $type[0] === $filters['category']);
             $query->whereIn('event_type', array_keys($types));
