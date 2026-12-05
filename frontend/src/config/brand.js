@@ -1,1 +1,1 @@
-export const brand = { name: 'Marketplace Admin', initials: 'MA' }
+export const brand = { name: "Marketplace Admin", initials: "MA" };

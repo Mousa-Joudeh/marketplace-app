@@ -17,7 +17,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { columnLabel, formatValue, resourceDescriptions, resources, valueAt } from "./resources";
 import { RecordLink, RecordMenu, RecordSheet, useRecordSheet } from "./record-sheet";
 import { BulkReviews } from "./bulk-reviews";
-import { readPage, readPageSize, readRecordWindow, RecordPagination } from "@/components/data-display/record-pagination";
+import {
+	readPage,
+	readPageSize,
+	readRecordWindow,
+	RecordPagination,
+} from "@/components/data-display/record-pagination";
 import { downloadCsv } from "@/lib/download-csv";
 
 function SearchField({ value, onSearch, limit, resetVersion }) {
