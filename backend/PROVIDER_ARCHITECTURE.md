@@ -1,16 +1,16 @@
 # Capture Provider Backend Architecture
 
-This document describes engineering boundaries for the approved [Provider requirements](PROVIDER_REQUIREMENTS.md). The [API plan](PROVIDER_API.md) owns operation contracts and [future work](../FUTURE_WORK.md) owns deferrals and release gates.
+The [Provider requirements](PROVIDER_REQUIREMENTS.md) define product rules. The [API reference](PROVIDER_API.md) owns the shipped contract, and [future work](../FUTURE_WORK.md) owns deferrals and release gates.
 
-## Verified baseline
+## Baseline and scope
 
-Provider preparation P1–P5 completed at `61e5189` with 33 existing migrations and a full regression of 95 tests and 1,931 assertions. Provider API routes, policies and workflows in this document are **Planned**. The existing API registers shared user access and Admin routes. Shared Fortify registration and password-reset submissions, Sanctum SPA middleware, active-account middleware, Admin review and activity events are **Implemented**. Fortify email verification is disabled in the baseline, and the current User model does not implement the Laravel email-verification contract. The standalone Provider registration, verification intake and Provider guards require implementation and approval of exact scope.
+M1–M4 landed through 9049f19. M5 uses feature/provider-release-readiness for the integration review and release evidence. The shared Fortify and Sanctum flows, Admin interfaces, and the existing schema are integration boundaries. Any source, schema, dependency, configuration or frontend change requires exact file approval.
 
 ## Laravel structure
 
 | Layer | Single responsibility |
 | --- | --- |
-| Route file | **Planned.** Register Provider routes in a dedicated file integrated with existing API routing under `/api/provider`. Keep existing route names, prefixes, middleware, and Admin contracts stable. |
+| Route file | Provider routes are registered in the dedicated API route file. Keep existing route names, prefixes, middleware, and Admin contracts stable. |
 | Middleware | Authenticate through the existing Sanctum/Fortify session flow. Enforce active account, verified email, Provider role and approval at the appropriate route group. Give onboarding limited access per the API access states. |
 | Controllers | Translate the HTTP request to a validated action or query and return an explicit resource or response. |
 | Form Requests | Authorize or delegate to a policy and validate bounded field, upload, filter and sort inputs. Reject fields outside the approved writable contract. |
@@ -22,82 +22,33 @@ Provider preparation P1–P5 completed at `61e5189` with 33 existing migrations 
 
 Apply SOLID and Single Responsibility with one clear responsibility per file. Reuse verified functionality before adding classes. Keep business rules and authorization server-side. Frontend guidance and preferences cannot grant access. Avoid unnecessary source files or indirection.
 
-### Proposed folder and naming conventions
-
-This is a proposed layout for approval before implementation. Create a folder or file only when the milestone needs it.
-
-| Proposed location under `backend/` | Naming and responsibility |
-| --- | --- |
-| `routes/provider.php` | Dedicated Provider API routes. Use the existing API integration point and consistent `provider.` route names. |
-| `app/Http/Controllers/Provider/` and `app/Http/Requests/Provider/` | Resource or use-case controllers and intent-specific Form Requests, such as `ProviderProfileController` and `UpdateProviderProfileRequest`. |
-| `app/Actions/Provider/` and `app/Services/Provider/` | Verb-led actions for writes, such as `SubmitProviderApplication`, and domain-named services for shared rules or reads. Keep truly shared behavior outside a Provider-only namespace where approved. |
-| `app/Http/Resources/Provider/` | Explicit Provider response projections with a `Resource` suffix. |
-| `app/Policies/` and `app/Http/Middleware/` | Model-oriented `Policy` classes and guard middleware named for the condition enforced. Reuse applicable guards and policies. |
-| `app/Models/` | Reuse existing Eloquent models and relationships. Keep model names singular and do not create Provider-specific copies of shared records. |
-| `tests/Feature/Provider/` and `tests/Unit/` | Feature tests by Provider capability and focused unit tests for rules where useful, both with a `Test` suffix. |
-
-Use PascalCase for class and file names, camelCase for PHP methods, and resource-oriented route names consistent with the existing API. The exact source files and contracts remain subject to milestone approval.
-
 ## Security, data integrity and reuse
 
-- Scope Eloquent queries by authenticated Provider identity, then authorize the action and record. Derive ownership server-side and never accept role, approval, ownership or publication changes from a Provider payload. Use safe errors for missing or foreign records. Apply database search, filtering, stable sorting and bounded pagination where needed. Bind values, escape literal search wildcards, allowlist sorts, add a stable tie-breaker, and eager-load only needed relationships.
-- Store verification evidence on private storage. Download through an authorized response with explicit role and ownership checks. Validate file content, type and size server-side, generate storage keys, and never expose underlying object paths. Settle evidence types, retention, upload cleanup and read auditing before implementation.
-- Use transactions for required audit and related writes. Use constraints and consistent lock ordering for competing state changes. Lock and recheck eligibility and conflicts when accepting bookings, including all relevant package resources. Define a lock strategy that also handles empty conflict ranges before implementation. Keep publication demotion and nested mutations atomic. Preserve history and handle file/database failure cleanup explicitly.
-- **Verified reuse boundaries.** Existing `ReviewProvider` commits the approval status and activity event together. It writes the reason to a separate, best-effort log after commit. The approved atomic reason requirement therefore needs a verified persistence contract and explicit approval for any Admin change. `UpdateCatalogStatus` implements Admin publication for Space, Service and Package and checks account/provider eligibility. It does not establish Provider-edit demotion, full readiness or independent Equipment publishing. Existing resources are candidates for shared rules after compatibility review.
-- **Verified schema candidates.** `provider_profiles` is linked to a user. `provider_portfolio_items` supports media references and types, which leaves external-link validation and format to confirm. `package_items` links resources and supports quantity and duration. `availabilities` supports provider and space/service/package references, weekly-open and date-based entries. This does not establish equipment-specific calendars, a recurrence engine or remote capacity. Booking message rows support an attachment reference and `read_at`. Delivery rows support uploads, external links and prior delivery relationships. Review rows support one reply with a timestamp. Payment evidence fields and AI session/subscription models exist. These schemas do not prove the corresponding Provider endpoints or financial workflows.
-- Reuse activity events where the event and actor scopes fit. Preserve audit history and foreign keys. Never log sensitive documents, tokens, credentials or internal exception details. Use UTC storage and explicit Asia/Amman business-time calculations for scheduling, reporting and drill-downs.
-- **Eloquent-first data access.** Use Eloquent models, relationships and scopes for production data access. Keep constraints, aggregation and pagination in the database. Production raw SQL is an exception only when technically necessary and explicitly approved. Document why Eloquent is insufficient, bind values, preserve ownership rules and verify the query on the reference MySQL version before use.
-- **Evidence-driven indexes.** Review existing indexes and execution plans against a measured query pattern before proposing an index. Capture representative plan and performance evidence and check write cost and redundancy. Adding, changing or dropping an index is a schema change that requires exact approval and an approved forward migration for deployed schemas.
-- **Requires Approval.** No new database tables within the Provider scope. Existing-column additions or changes require exact approval and a forward migration for deployed schemas. Preserve API contracts and saved preferences. Admin changes, new dependencies, raw SQL exceptions and database actions outside the isolated test scope require applicable approval. Follow repository backup, rollback and migration rules.
-
-## Testing and local environment
-
-Use Laravel Feature Tests for API behavior, negative authorization, cross-provider ownership and validation, with unit tests for rules where useful. Use the Oracle MySQL integration environment for locking, rollback, audit consistency, concurrency and fixture cleanup. Run targeted tests while developing and the full suite including Admin regressions before release. Mock external AI and use fake mail in tests. Verify approved endpoints through Postman using the normal authentication and CSRF flow. Use Tinker or temporary diagnostics when useful and remove temporary debugging code before delivery.
-
-### Mandatory milestone quality gates
-
-- Confirm approved file scope and acceptance criteria, then review the final diff for compatibility, security and unintended changes.
-- Pass targeted Feature Tests for normal behavior, negative authorization, ownership isolation and validation. Exercise transaction rollback, audit and competing writes on Oracle MySQL when the milestone changes those invariants.
-- Verify changed API contracts through their normal entry points in Postman. Confirm response and error shapes, role and ownership boundaries, and any pagination or filter behavior that applies. Capture results without secrets or private data.
-- Pass the full serial backend regression suite, including Admin coverage, against the verified isolated test database. Verify fixture cleanup and remove temporary diagnostics. Record test results and unresolved approval or release gates before marking the milestone complete.
-
-| Component | Verified runtime |
+| Boundary | Controls at the M5 baseline |
 | --- | --- |
-| PHP and Composer | PHP 8.2.12 and Composer 2.11.1 |
-| Laravel, Fortify, Sanctum | 12.74.0, 1.44.0 and 4.5.0 |
-| PHPUnit | 11.5.58 |
-| Database | Oracle MySQL 8.0.46 on Provider loopback port `33319`, with `marketplace_app_provider_dev` and `marketplace_app_provider_test` and separate schema-scoped accounts |
+| Shared authentication and lifecycle | Sanctum/Fortify sessions and CSRF protect the first-party API. Active account, Provider role, email verification and approval gates apply by route. Profile and portfolio visibility preserve the legacy exception. Suspension revokes sessions and pending MFA challenges. Reset redemption consumes the token and revokes sessions atomically. |
+| Provider onboarding and Admin decisions | The application holds fixed private evidence under the Provider profile. Submission freezes the revision. Admin evidence reads check the current pending revision, verify bytes and record access. Review locks the profile and rechecks the account, revision and evidence. The decision, reason and activity event commit together. |
+| Catalog and scheduling | Provider writes and Admin publication coordinate on the Provider profile lock. Publication readiness, dependent demotion and archival checks preserve live catalog integrity and historical bookings. The same profile lock protects availability edits and confirmation, including empty conflict ranges. Booking acceptance then locks the booking and item snapshots, rechecks selected resources, and records the transition and audit together. |
+| Booking files and review moderation | Messages, replies, deliveries and files are scoped through owned bookings. Same-booking checks protect related records, and writes recheck ownership and eligibility under lock. Message retries compare content and delivery versions remain intact. Staged files are cleaned up on failed writes. Admin moderation and Provider replies coordinate on the review row lock. |
+| Reporting and AI | Finance, analytics and CSV share the booking-value population. Queries scope ownership, validate filters, bound payloads and use a stable sort. UTC instants are interpreted with Asia/Amman business dates. Advisory AI scopes evidence to the caller, uses one eligible active trial row, reserves quota atomically and keeps booking value out of the upstream prompt. |
 
-The development profile is private and gitignored. Load the private test profile in a fresh PowerShell session from the Provider worktree's `backend` directory, then verify the effective Laravel/PHPUnit connection before running database-writing tests. Close the session before returning to development so test variables do not carry over.
+Reuse Eloquent relations, scopes and the existing audit model. Keep private storage paths, credentials, tokens, personal data and internal errors out of responses and logs. Retain generic errors and explicit resource projections. Before proposing an index, measure the relevant query and inspect its existing execution plan. Database changes require scoped approval and an approved forward migration where applicable.
 
-```powershell
-. ./storage/app/private/provider-mysql/use-test-env.ps1
-# Verify the effective test connection and grants before running PHPUnit.
-php vendor/bin/phpunit --do-not-cache-result
-```
+## Verification
 
-Verify the engine/version, loopback host, port, schema, server UUID and schema-scoped permissions. The private profile specifies the independently approved port, database name and server UUID for concurrency tests. A worker must connect to that same instance and schema through a distinct session. Use the test schema only for tests or authorized benchmarks. Clean up only owned fixtures. Local profiles, generated dependencies, app keys and secrets stay out of Git and reports. See [Laravel authorization](https://laravel.com/docs/12.x/authorization), [validation](https://laravel.com/docs/12.x/validation) and [database transactions](https://laravel.com/docs/12.x/database#database-transactions).
+- M5 full serial regression on Oracle MySQL 8.0.46 passed **172 tests and 3,066 assertions**, including Provider and Admin authorization, concurrency and rollback. The first attempt hit test storage permissions. Owned fixtures from that attempt were removed before the successful rerun with test storage access. GD was enabled for the test process and its workers using a temporary PHP configuration.
+- The Postman collection run through Newman passed **13 HTTP requests and 15 assertions** on loopback. It covered guest rejection, login/logout with cookies, a missing CSRF header, an authenticated Provider profile write, booking-value settlement status, and role isolation in both directions through Provider and Admin routes.
+- From the backend directory in a fresh PowerShell session, load the private test profile with . ./storage/app/private/provider-mysql/use-test-env.ps1. Verify the effective engine, loopback host, port 33319, schema marketplace_app_provider_test, server UUID, account and schema-scoped grants before writing. Concurrency workers use distinct connections to the same approved instance. Run php vendor/bin/phpunit --do-not-cache-result after verification. Use mock AI and fake mail, clean up only owned fixtures, then close the test shell before switching to development.
 
-## Git workflow and implementation roadmap
+## Deployment and release gates
 
-Protect `main` and use isolated worktrees and focused feature branches. Get exact file-scope approval before implementation and record meaningful commits after verified milestones. The user manually stages, commits, pushes, opens PRs and merges. Preserve unrelated worktrees and avoid direct pushes to `main`.
-
-| Approved branch | Milestone scope |
+| Prerequisite | Evidence required before cutover |
 | --- | --- |
-| `feature/provider-identity-profile` | Phases 3–4, identity, authentication and profile |
-| `feature/provider-catalog-scheduling` | Phases 5–6, catalog and scheduling |
-| `feature/provider-booking-finance` | Phases 7–8, booking operations and finance |
-| `feature/provider-business-intelligence` | Phases 9–10, reviews, notifications, Command Center and AI |
-| `chore/provider-release` | Phase 11, release verification |
+| Runtime and schema | Confirm PHP extensions including GD, fileinfo and PDO MySQL, and the expected PHP/Laravel dependencies. Verify target migration status and compatibility of existing profiles and bookings. Any migration operation requires separate approval. Confirm backup and restore, then record the rollback owner and procedure. |
+| First-party authentication | Check trusted HTTPS API and SPA origins, stateful domains, CORS and cookie scope, shared rate-limit storage, and database sessions on the account connection. Verify trusted role-specific reset destinations and the canonical Provider verification origin. Protect app keys, signed links, tokens and sensitive headers. |
+| Queue and mail | Verify the database queue runs on the account connection and has supervised workers and failure monitoring. Use a non-logging mail transport. In authorized staging, check signed verification and reset links end to end, expiry, retry and sanitized failure behavior, plus reset request timing at ingress. |
+| Private storage and schedule | Verify durable private evidence, portfolio, catalog and booking-file storage shared by the relevant app processes. Check access controls and upload limits. Run the scheduler and monitor evidence and portfolio reconciliation. Confirm backup, retention and recovery for the database and private files. |
+| AI if enabled | Confirm authorized model, secrets, egress and privacy/retention acceptance. Verify eligible trial rows, quota and upstream failure behavior. Live or paid calls require separate approval. |
+| Go/no-go | Keep release blocked until Admin confirmed cancellation and verified payment evidence have separately approved implementations or contracts and verification evidence. Record scope approval, test results and staging sign-off. Monitor application errors, queue failures and private-storage failures after deployment. |
 
-| Phase | Scope |
-| --- | --- |
-| 3 | Provider Identity and Authentication |
-| 4 | Provider Profile |
-| 5 | Catalog Management |
-| 6 | Availability and Scheduling |
-| 7 | Booking Operations |
-| 8 | Finance |
-| 9 | Reviews and Notifications |
-| 10 | Business Command Center and AI |
-| 11 | Release Verification |
+Deployment and live staging prerequisites remain open. The [release gates](../FUTURE_WORK.md#release-gates) record ownership and closure criteria.
