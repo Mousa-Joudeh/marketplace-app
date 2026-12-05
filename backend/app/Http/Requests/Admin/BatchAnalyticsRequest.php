@@ -35,6 +35,7 @@ class BatchAnalyticsRequest extends ShowAnalyticsRequest
             'chart_ids' => ['sometimes', 'array', 'list', 'max:'.DashboardPreferenceOptions::LIMITS['chart_widget_ids']['max']],
             'chart_ids.*' => ['bail', 'required', 'string', 'distinct:strict', Rule::in($charts)],
             'explorer_chart_id' => ['sometimes', 'required', 'string', Rule::in($charts)],
+            'include_kpi_trends' => ['sometimes', 'required', 'string', 'in:0,1'],
             'compare' => ['sometimes', 'required', 'string', 'in:0,1'],
         ];
     }
@@ -51,7 +52,7 @@ class BatchAnalyticsRequest extends ShowAnalyticsRequest
             ...parent::after(),
             function (Validator $validator): void {
                 $data = $validator->getData();
-                $allowed = ['kpi_ids', 'chart_ids', 'explorer_chart_id', 'compare', 'date_from', 'date_to'];
+                $allowed = ['kpi_ids', 'chart_ids', 'explorer_chart_id', 'include_kpi_trends', 'compare', 'date_from', 'date_to'];
 
                 if (array_diff(array_keys($data), $allowed) !== []) {
                     $validator->errors()->add('selection', 'The query contains unsupported parameters.');

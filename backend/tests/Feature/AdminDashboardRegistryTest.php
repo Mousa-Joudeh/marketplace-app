@@ -35,7 +35,7 @@ class AdminDashboardRegistryTest extends TestCase
             $registry = $this->getJson(self::REGISTRY)->assertOk()
                 ->assertHeader('Cache-Control', 'no-store, private')
                 ->assertJsonCount(24, 'kpis')
-                ->assertJsonCount(9, 'charts')
+                ->assertJsonCount(10, 'charts')
                 ->json();
             $this->assertSame([], DB::getQueryLog());
         } finally {
@@ -83,7 +83,7 @@ class AdminDashboardRegistryTest extends TestCase
         $this->assertSame(['manage_users', 'provider_approval_queue', 'manage_providers', 'browse_spaces'],
             $preferences['defaults']['quick_action_ids']);
 
-        $layout = array_map(array_reverse(...), $preferences['defaults']);
+        $layout = array_map(fn ($value) => is_array($value) ? array_reverse($value) : $value, $preferences['defaults']);
         $this->putJson(self::PREFERENCES, ['revision' => 0] + $layout)
             ->assertOk()->assertJsonPath('preferences', $layout)
             ->assertJsonPath('schema_version', 1)->assertJsonPath('revision', 1);

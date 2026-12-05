@@ -98,13 +98,13 @@ class AdminReleaseContractTest extends TestCase
         ]);
         $booking->save();
         $registry = $this->getJson('/api/admin/dashboard/registry')->assertOk()
-            ->assertJsonCount(24, 'kpis')->assertJsonCount(9, 'charts')->assertJsonCount(4, 'quick_actions');
+            ->assertJsonCount(24, 'kpis')->assertJsonCount(10, 'charts')->assertJsonCount(4, 'quick_actions');
         $preferences = '/api/admin/dashboard/preferences';
         $defaults = $this->getJson($preferences)->assertOk()->json('defaults');
         $this->assertSame($defaults['quick_action_ids'], array_column($registry->json('quick_actions'), 'id'));
         $layout = ['kpi_ids' => ['past_start_pending_bookings', 'new_bookings'], 'chart_widget_ids' => ['new_bookings_trend'], 'quick_action_ids' => []];
-        $this->putJson($preferences, ['revision' => 0] + $layout)->assertOk()->assertJsonPath('preferences', $layout);
-        $this->getJson($preferences)->assertOk()->assertJsonPath('preferences', $layout);
+        $this->putJson($preferences, ['revision' => 0] + $layout)->assertOk()->assertJsonPath('preferences', $layout + ['featured_kpi_id' => null]);
+        $this->getJson($preferences)->assertOk()->assertJsonPath('preferences', $layout + ['featured_kpi_id' => null]);
 
         $period = ['date_from' => '2026-12-02', 'date_to' => '2026-12-02'];
         $batch = $this->getJson('/api/admin/analytics/batch?'.http_build_query($period + array_intersect_key($layout, ['kpi_ids' => true])

@@ -46,6 +46,7 @@ class AdminBatchAnalyticsTest extends TestCase
             ['date_from' => '2026-09-03', 'date_to' => '2026-12-02'],
             ['date_from' => '2026-12-03', 'date_to' => '2026-12-03'],
             ['compare' => 'true'],
+            ['include_kpi_trends' => 'true'],
             ['unexpected' => str_repeat('a', 2049)],
         ] as $selection) {
             $this->requestBatch($selection === [] ? [] : $selection + ['kpi_ids' => ['new_bookings']])
@@ -80,7 +81,7 @@ class AdminBatchAnalyticsTest extends TestCase
         $response = $this->requestBatch($selection)->assertOk()->assertJsonCount(8, 'kpis')->assertJsonCount(5, 'charts');
         $this->assertResolvable($response->json());
         $this->assertResolvable($this->requestBatch([
-            'kpi_ids' => array_slice($kpis, 8, 8), 'chart_ids' => array_slice($charts, 5),
+            'kpi_ids' => array_slice($kpis, 8, 8), 'chart_ids' => array_slice($charts, 5, 4), 'explorer_chart_id' => $charts[9],
         ])->assertOk()->json());
         foreach (array_chunk(array_slice($kpis, 16), 8) as $remaining) {
             $this->assertResolvable($this->requestBatch(['kpi_ids' => $remaining])->assertOk()->json());
@@ -174,6 +175,119 @@ class AdminBatchAnalyticsTest extends TestCase
             $this->getJson('/api/admin/bookings?'.http_build_query($reading['drill_down']['filters']))
                 ->assertOk()->assertJsonPath('total', $reading['value']);
         }
+    }
+
+    public function test_opt_in_trends_preserve_widget_slots_and_share_series(): void
+    {
+        $this->signIn();
+        $definitions = app(KpiRegistry::class)->all();
+        $eligible = array_filter($definitions, fn (array $kpi): bool => $kpi['featured_eligible']);
+        $this->assertCount(24, $definitions);
+        $this->assertSame([
+            'new_bookings' => 'new_bookings_trend',
+            'ai_sessions' => 'ai_sessions_trend',
+            'new_customer_accounts' => 'customer_growth_trend',
+            'new_provider_profiles' => 'provider_growth_trend',
+            'new_ai_users' => 'ai_user_adoption_trend',
+        ], array_column($eligible, 'trend_chart_id', 'id'));
+
+        $selection = [
+            'kpi_ids' => ['new_bookings', 'ai_sessions', 'new_customer_accounts', 'new_provider_profiles', 'new_ai_users', 'bookings_total'],
+            'chart_ids' => ['new_bookings_trend', 'booking_status_distribution', 'marketplace_supply_distribution', 'ai_sessions_by_tool'],
+            'explorer_chart_id' => 'customer_growth_trend',
+            'compare' => '0',
+        ];
+        $this->requestBatch($selection)->assertOk()->assertJsonMissingPath('kpi_trends');
+        $this->requestBatch($selection + ['include_kpi_trends' => '1'])
+            ->assertOk()->assertJsonCount(5, 'charts')->assertJsonCount(3, 'kpi_trends')
+            ->assertJsonPath('kpi_trends.ai_user_adoption_trend.series.0.metric_id', 'new_ai_users')
+            ->assertJsonPath('kpi_trends.ai_sessions_trend.series.0.previous', null)
+            ->assertJsonMissingPath('kpi_trends.new_bookings_trend')
+            ->assertJsonMissingPath('kpi_trends.customer_growth_trend');
+    }
+
+    public function test_heatmap_counts_match_kpi_and_daily_trend_across_an_offset_change(): void
+    {
+        $this->signIn();
+        $attributes = $this->bookingAttributes();
+        foreach (['2021-10-28 20:59:59', '2021-10-28 21:00:00', '2021-10-28 21:59:59', '2021-10-28 22:00:00', '2021-10-29 21:59:59', '2021-10-29 22:00:00'] as $created) {
+            $this->createBooking($attributes, $created, '2021-11-03 12:00:00');
+        }
+        DB::enableQueryLog();
+        try {
+            $result = $this->requestBatch([
+                'date_from' => '2021-10-29', 'date_to' => '2021-10-29',
+                'kpi_ids' => ['new_bookings'], 'chart_ids' => ['booking_creation_heatmap'],
+                'include_kpi_trends' => '1',
+            ])->assertOk()->json();
+            $this->assertCount(2, DB::getQueryLog(), 'One aggregation per period serves the heatmap, trend, and KPI.');
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $series = $result['charts']['booking_creation_heatmap']['series'][0];
+        $cells = array_column($series['points'], null, 'key');
+        $this->assertCount(168, $cells);
+        $this->assertSame(7200, $cells['5-00']['observed_seconds']);
+        $this->assertSame(3, $cells['5-00']['value']);
+        $this->assertSame(1, $cells['5-23']['value']);
+        $this->assertSame(0, $cells['5-01']['value']);
+        $this->assertNull($cells['6-00']['value']);
+        $this->assertSame(0, $cells['6-00']['observed_seconds']);
+        $this->assertSame(4, $result['kpis']['new_bookings']['value']);
+        $this->assertSame(4, array_sum(array_column($cells, 'value')));
+        $this->assertSame(4, $result['kpi_trends']['new_bookings_trend']['series'][0]['points'][0]['value']);
+        $this->assertSame(1, $result['kpis']['new_bookings']['comparison']['value']);
+        $this->assertSame(1, array_sum(array_column($series['previous']['points'], 'value')));
+    }
+
+    public function test_heatmap_leaves_the_skipped_local_hour_unobserved(): void
+    {
+        $this->signIn();
+        $attributes = $this->bookingAttributes();
+        $this->createBooking($attributes, '2021-03-25 21:59:59');
+        $this->createBooking($attributes, '2021-03-25 22:00:00');
+
+        $result = $this->requestBatch([
+            'date_from' => '2021-03-26', 'date_to' => '2021-03-26',
+            'kpi_ids' => ['new_bookings'], 'chart_ids' => ['booking_creation_heatmap'], 'compare' => '0',
+        ])->assertOk()->assertJsonPath('kpis.new_bookings.value', 1)
+            ->assertJsonPath('charts.booking_creation_heatmap.series.0.previous', null)->json();
+
+        $cells = array_column($result['charts']['booking_creation_heatmap']['series'][0]['points'], null, 'key');
+        $this->assertNull($cells['5-00']['value']);
+        $this->assertSame(0, $cells['5-00']['observed_seconds']);
+        $this->assertSame(1, $cells['5-01']['value']);
+        $this->assertSame(3600, $cells['5-01']['observed_seconds']);
+        $this->assertSame(1, array_sum(array_column($cells, 'value')));
+    }
+
+    public function test_heatmap_uses_equivalent_partial_day_cutoffs(): void
+    {
+        $this->signIn();
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 07:15:30 UTC'));
+        $attributes = $this->bookingAttributes();
+        foreach (['2026-12-01 07:15:29', '2026-12-01 07:15:30', '2026-12-02 07:15:29', '2026-12-02 07:15:30'] as $created) {
+            $this->createBooking($attributes, $created);
+        }
+
+        $result = $this->requestBatch([
+            'date_from' => '2026-12-02', 'date_to' => '2026-12-02',
+            'kpi_ids' => ['new_bookings'], 'explorer_chart_id' => 'booking_creation_heatmap',
+        ])->assertOk()->assertJsonPath('period.is_partial', true)->assertJsonPath('period.previous.is_partial', true)->json();
+        $series = $result['charts']['booking_creation_heatmap']['series'][0];
+        $current = array_column($series['points'], null, 'key');
+        $previous = array_column($series['previous']['points'], null, 'key');
+
+        $this->assertSame(930, $current['3-10']['observed_seconds']);
+        $this->assertSame(930, $previous['2-10']['observed_seconds']);
+        $this->assertNull($current['3-11']['value']);
+        $this->assertNull($previous['2-11']['value']);
+        $this->assertSame(1, $result['kpis']['new_bookings']['value']);
+        $this->assertSame(1, $result['kpis']['new_bookings']['comparison']['value']);
+        $this->assertSame(1, array_sum(array_column($current, 'value')));
+        $this->assertSame(1, array_sum(array_column($previous, 'value')));
     }
 
     public function test_error_and_undefined_values_are_not_reported_as_zero(): void

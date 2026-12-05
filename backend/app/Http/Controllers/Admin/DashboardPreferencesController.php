@@ -24,7 +24,7 @@ class DashboardPreferencesController extends Controller
     ): JsonResponse {
         $layout = $request->boolean('reset_to_default')
             ? $options->defaults()
-            : $request->safe()->only(array_keys(DashboardPreferenceOptions::LIMITS));
+            : $request->safe()->only($options->layoutFields());
 
         $result = $update->execute($request->user(), $request->validated('revision'), $layout);
 
@@ -37,7 +37,7 @@ class DashboardPreferencesController extends Controller
         bool $conflict = false,
     ): JsonResponse {
         return response()->json([
-            'preferences' => $preference?->only(array_keys(DashboardPreferenceOptions::LIMITS)) ?? $options->defaults(),
+            'preferences' => $preference?->only($options->layoutFields()) ?? $options->defaults(),
             'revision' => $preference?->revision ?? 0,
             'schema_version' => $preference?->schema_version ?? 1,
             'defaults' => $options->defaults(),
