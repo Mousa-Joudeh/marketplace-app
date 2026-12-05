@@ -1,7 +1,7 @@
 import { Cancel01Icon, ComputerIcon, Moon02Icon, Notification01Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Toast } from "@base-ui/react/toast";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toastManager, useNotifications } from "@/store/notifications";

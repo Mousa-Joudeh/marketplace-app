@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useIsMutating, useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CircleAlert, Info, Lightbulb, ShieldCheck, Sparkles, TrendingUp } from "lucide-react";
 import { Link } from "react-router";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";

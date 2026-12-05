@@ -1,5 +1,5 @@
 import { adminPages } from "@/config/admin-navigation";
-import { PageHeading } from "@/components/layout/PageHeading";
+import { PageHeading } from "@/components/layout/page-heading";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";

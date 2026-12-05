@@ -1,6 +1,6 @@
 import { domAnimation, LazyMotion } from "motion/react";
 import { div as MotionDiv } from "motion/react-m";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import dashboardImage from "@/assets/images/admin-login-dashboard.webp";
 import glassImage from "@/assets/images/admin-login-glass.webp";
 import { brand } from "@/config/brand";

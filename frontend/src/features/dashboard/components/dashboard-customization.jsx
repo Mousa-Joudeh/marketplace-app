@@ -10,7 +10,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { domMax, LazyMotion, useDragControls } from "motion/react";
 import { div as MotionDiv, Reorder } from "motion/react-m";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";

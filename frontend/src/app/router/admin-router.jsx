@@ -1,4 +1,4 @@
-import { PageHeading } from "@/components/layout/PageHeading";
+import { PageHeading } from "@/components/layout/page-heading";
 import { createBrowserRouter, Link, Navigate, useLocation } from "react-router";
 import { SettingsPage } from "@/pages/admin/settings-page";
 import { AdminLayout } from "@/layouts/admin/admin-layout";
@@ -48,7 +48,7 @@ const resourceRoutes = Object.keys(resources).flatMap((kind) => [
 ]);
 
 async function reports(operations) {
-	const { ReportsPage } = await import("@/features/analytics/Reports");
+	const { ReportsPage } = await import("@/features/analytics/reports");
 	return { Component: () => <ReportsPage operations={operations} /> };
 }
 
@@ -76,7 +76,7 @@ const protectedRoutes = [
 					{
 						...pageRoute("aiInsights"),
 						lazy: async () => ({
-							Component: (await import("@/features/analytics/Reports")).InsightsPage,
+							Component: (await import("@/features/analytics/reports")).InsightsPage,
 						}),
 					},
 					{

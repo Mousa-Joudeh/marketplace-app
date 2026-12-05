@@ -1,4 +1,4 @@
-import { PageHeading } from '@/components/layout/PageHeading'
+import { PageHeading } from '@/components/layout/page-heading'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import moment from 'moment'
@@ -6,12 +6,12 @@ import { admin } from '@/services/admin'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { FilterField } from '@/components/layout/FilterField'
+import { FilterField } from '@/components/layout/filter-field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { columnLabel } from '@/features/resources/resources'
 
-const BookingChart = lazy(() => import('@/features/dashboard/BookingChart'))
+const BookingChart = lazy(() => import('@/features/dashboard/booking-chart'))
 
 function RangeForm({ onApply, action, busy, disabled }) {
   const [start, setStart] = useState('')

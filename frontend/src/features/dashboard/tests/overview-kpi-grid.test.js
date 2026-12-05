@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getKpiGridLayout } from "../components/overview-kpi-grid";
 
-vi.mock("@/app/providers/Preferences", () => ({}));
+vi.mock("@/app/providers/preferences", () => ({}));
 vi.mock("@/components/ui/tooltip", () => ({}));
 vi.mock("../api/overview.api", () => ({}));
 vi.mock("../components/overview-kpi-card", () => ({}));

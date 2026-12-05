@@ -1,5 +1,5 @@
 import { div as MotionDiv } from "motion/react-m";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { OverviewChartCard } from "./overview-chart-card";
 

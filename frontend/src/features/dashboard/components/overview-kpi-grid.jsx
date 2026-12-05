@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { div as MotionDiv } from "motion/react-m";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getKpiTrend } from "../api/overview.api";
 import { OverviewKpiCard } from "./overview-kpi-card";

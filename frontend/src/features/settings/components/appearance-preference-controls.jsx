@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { ComputerIcon, InformationCircleIcon, Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { sidebarModes, usePreferences } from "@/app/providers/Preferences";
+import { sidebarModes, usePreferences } from "@/app/providers/preferences";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";

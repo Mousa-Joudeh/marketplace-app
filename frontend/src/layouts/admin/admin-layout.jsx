@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Outlet } from "react-router";
 import { domAnimation, LazyMotion } from "motion/react";
 import { div as MotionDiv } from "motion/react-m";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AdminHeader, Toasts } from "./admin-header";
 import { AdminSidebar } from "./admin-sidebar";

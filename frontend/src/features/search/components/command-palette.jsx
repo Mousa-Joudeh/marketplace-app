@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { div as MotionDiv } from "motion/react-m";
 import { ArrowDown01Icon, ArrowUp01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,

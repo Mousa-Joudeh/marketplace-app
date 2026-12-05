@@ -1,6 +1,6 @@
 import { useId, useSyncExternalStore } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const subscribe = (callback) => {

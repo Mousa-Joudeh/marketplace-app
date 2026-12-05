@@ -1,5 +1,5 @@
 import { categoryCreatePath } from "@/config/admin-navigation";
-import { PageHeading } from "@/components/layout/PageHeading";
+import { PageHeading } from "@/components/layout/page-heading";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
@@ -10,15 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { FilterField } from "@/components/layout/FilterField";
+import { FilterField } from "@/components/layout/filter-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { columnLabel, formatValue, resourceDescriptions, resources, valueAt } from "./resources";
 import { RecordLink, RecordMenu, RecordSheet, useRecordSheet } from "./record-sheet";
-import { BulkReviews } from "./BulkReviews";
-import { readPage, readPageSize, readRecordWindow, RecordPagination } from "@/components/data-display/RecordPagination";
-import { downloadCsv } from "@/lib/downloadCsv";
+import { BulkReviews } from "./bulk-reviews";
+import { readPage, readPageSize, readRecordWindow, RecordPagination } from "@/components/data-display/record-pagination";
+import { downloadCsv } from "@/lib/download-csv";
 
 function SearchField({ value, onSearch, limit, resetVersion }) {
 	const [search, setSearch] = useState({ value, resetVersion, draft: value });

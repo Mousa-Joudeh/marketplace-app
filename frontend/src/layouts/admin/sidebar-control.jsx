@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PanelLeftIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { sidebarModes } from "@/app/providers/Preferences";
+import { sidebarModes } from "@/app/providers/preferences";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,

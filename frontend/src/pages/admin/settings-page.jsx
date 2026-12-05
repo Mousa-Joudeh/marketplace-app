@@ -3,11 +3,11 @@ import { Link, useSearchParams } from "react-router";
 import { motion } from "motion/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { UserIcon, SecurityCheckIcon, Settings02Icon } from "@hugeicons/core-free-icons";
-import { PageHeading } from "@/components/layout/PageHeading";
+import { PageHeading } from "@/components/layout/page-heading";
 import { AppearancePreferenceControls } from "@/features/settings/components/appearance-preference-controls";
 import { ProfileSettings } from "@/features/settings/components/profile-settings";
 import { SecuritySettings } from "@/features/settings/components/security-settings";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 
 const groups = [
 	{

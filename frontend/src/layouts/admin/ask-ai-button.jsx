@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { create, span as MotionSpan } from "motion/react-m";
 import { AiMagicIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { usePreferences } from "@/app/providers/Preferences";
+import { usePreferences } from "@/app/providers/preferences";
 import { buttonVariants } from "@/components/ui/button";
 
 const MotionLink = create(Link);
