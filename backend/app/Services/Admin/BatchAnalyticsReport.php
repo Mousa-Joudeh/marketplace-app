@@ -22,6 +22,7 @@ class BatchAnalyticsReport
         private ChartRegistry $charts,
         private AnalyticsReport $analytics,
         private BookingPerformanceQuery $booking,
+        private BookingCreationHeatmapQuery $bookingHeatmap,
         private DashboardMetricsQuery $dashboard,
         private MarketplacePerformanceQuery $marketplace,
         private AiPerformanceQuery $ai,
@@ -39,14 +40,23 @@ class BatchAnalyticsReport
             ...($explorer === null ? [] : [$explorer]),
         ]));
 
+        $requestedChartIds = $this->selection;
+        $includeTrends = ($filters['include_kpi_trends'] ?? '0') === '1';
+
         $requestedKpis = array_intersect_key(
             array_column($this->kpis->all(), null, 'id'),
             array_flip($this->selectedKpis),
         );
+        $trendIds = $includeTrends
+            ? array_values(array_unique(array_filter(array_column($requestedKpis, 'trend_chart_id'))))
+            : [];
+        $this->selection = array_values(array_unique([...$requestedChartIds, ...$trendIds]));
         $requestedCharts = array_intersect_key(
             array_column($this->charts->all(), null, 'id'),
             array_flip($this->selection),
         );
+
+        $chartReadings = array_map(fn (array $chart): array => $this->chart($chart, $compare), $requestedCharts);
 
         return [
             'as_of' => $this->period->asOf->utc()->format(BookingCreationWindow::FILTER_FORMAT),
@@ -62,7 +72,10 @@ class BatchAnalyticsReport
                 ] : null,
             ],
             'kpis' => (object) array_map(fn (array $kpi): array => $this->kpi($kpi, $compare), $requestedKpis),
-            'charts' => (object) array_map(fn (array $chart): array => $this->chart($chart, $compare), $requestedCharts),
+            'charts' => (object) array_intersect_key($chartReadings, array_flip($requestedChartIds)),
+            ...($includeTrends ? [
+                'kpi_trends' => (object) array_intersect_key($chartReadings, array_flip(array_diff($trendIds, $requestedChartIds))),
+            ] : []),
             ...($explorer === null ? [] : ['explorer_chart_id' => $explorer]),
         ];
     }
@@ -152,7 +165,7 @@ class BatchAnalyticsReport
         $id = $definition['id'];
         $window = $this->window($previous);
         if ($id === KpiRegistry::NEW_BOOKINGS) {
-            $value = $this->selected('new_bookings_trend')
+            $value = ($this->selected('new_bookings_trend') || $this->selected('booking_creation_heatmap'))
                 ? array_sum($this->bookingDaily($previous))
                 : $this->read('bookings.count', $previous, fn () => $this->analytics->bookingCount($window));
 
@@ -210,6 +223,7 @@ class BatchAnalyticsReport
         $id = $metric['id'];
 
         return match ($chart) {
+            'booking_creation_heatmap' => $this->heatmap($previous)['points'],
             'new_bookings_trend' => $this->dailyPoints($metric, $this->bookingDaily($previous), $previous, true),
             'customer_growth_trend', 'provider_growth_trend' => $this->dailyPoints(
                 $metric, $this->marketplaceDaily($id, $previous), $previous, true, true,
@@ -272,7 +286,16 @@ class BatchAnalyticsReport
 
     private function bookingDaily(bool $previous): array
     {
+        if ($this->selected('booking_creation_heatmap')) {
+            return $this->heatmap($previous)['daily'];
+        }
+
         return $this->read('bookings.daily', $previous, fn () => $this->analytics->bookingCounts($this->window($previous), $this->days($previous)));
+    }
+
+    private function heatmap(bool $previous): array
+    {
+        return $this->read('bookings.heatmap', $previous, fn () => $this->bookingHeatmap->aggregate($this->window($previous)));
     }
 
     private function marketplaceDaily(string $metric, bool $previous): array

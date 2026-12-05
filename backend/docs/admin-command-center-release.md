@@ -26,19 +26,21 @@ All paths below are relative to `/api/admin`.
 | `GET /me`, `GET /dashboard` | Minimal current admin identity, and the legacy dashboard counts and recent bookings. |
 | `GET /dashboard/registry` | `kpis`, `charts`, and `quick_actions`. Use definitions, scope, chart compatibility, data sources, and navigation metadata from this response. |
 | `GET /dashboard/preferences` | `preferences`, `revision`, `schema_version`, `defaults`, `limits`, and `options` for the authenticated admin. |
-| `PUT /dashboard/preferences` | Send current integer `revision` and all three ordered arrays. To reset, send `revision` and `reset_to_default: true` alone. Stale updates return `409` with the current server layout and revision. Unknown and duplicate identifiers produce `422`. |
-| `GET /analytics/batch` | Read selected KPI and chart data using `kpi_ids[]`, `chart_ids[]`, and optional `explorer_chart_id`. At least one selection is required. Returns `as_of`, `period`, and `kpis` and `charts` maps keyed by registry ID. The same chart can serve a widget and the Explorer with one returned result. |
+| `PUT /dashboard/preferences` | Send current integer `revision` and all three ordered arrays, with optional featured KPI. To reset, send `revision` and `reset_to_default: true` alone. Stale updates return `409` with the current server layout and revision. Unknown and duplicate identifiers produce `422`. |
+| `GET /analytics/batch` | Read selected KPI and chart data using `kpi_ids[]`, `chart_ids[]`, and optional `explorer_chart_id`. At least one selection is required. Returns `as_of`, `period`, and `kpis` and `charts` maps keyed by registry ID. The same chart can serve a widget and the Explorer with one returned result. Send `include_kpi_trends=1` to include daily trends for the selected eligible KPIs without using chart-widget slots. |
 | `GET /analytics` | Legacy report, with optional `include=new_bookings_comparison` or `include=booking_performance`. Use supplied drill-down filters. |
 | `GET /analytics/marketplace` | Marketplace period data, growth series, and current listing/provider snapshots. |
 | `GET /ai/operations` | Recorded sessions and subscription-period activity. `include=ai_performance` returns supported adoption data. Existing nullable token fields do not constitute verified token analytics. |
 
-**Batch date rules.** Send `date_from` and `date_to` together as `YYYY-MM-DD`. The default is 30 calendar days, maximum 90, with no future end date. Frontend presets 7, 30 and 90 days use the same parameters. `compare=0` skips previous-period work. Report dates use Asia/Amman and boundaries use UTC. A report ending today can be partial. Snapshots use current state, with no historical comparison. `as_of` fixes time boundaries, without providing a transactionally consistent snapshot across queries.
+**Batch date rules.** Send `date_from` and `date_to` together as `YYYY-MM-DD`. The default is 30 calendar days, maximum 90, with no future end date. The approved frontend presets Today, Last 7 days, Last 30 days, and Custom use the same parameters. `compare=0` skips previous-period work. Report dates use Asia/Amman and boundaries use UTC. A report ending today can be partial. Snapshots use current state, with no historical comparison. `as_of` fixes time boundaries, without providing a transactionally consistent snapshot across queries.
 
 **Preferences.** `kpi_ids` allow 1–8, `chart_widget_ids` allow 0–4, and `quick_action_ids` allow 0–4. Defaults in saved display order:
 
 - KPIs: `new_bookings`, `pending_providers`, `bookings_total`, `spaces_total`, `services_total`, `ai_sessions`.
 - Charts: `new_bookings_trend`, `ai_sessions_by_tool`. The Explorer selection is independent of the additional widgets.
 - Quick Actions: `manage_users`, `provider_approval_queue`, `manage_providers`, `browse_spaces`. They are navigation shortcuts. The approval queue uses `count_metric_id: pending_providers` from Batch and stays accessible at zero.
+
+**Featured KPI.** Preferences and defaults expose nullable `featured_kpi_id`. Select one eligible KPI from the submitted `kpi_ids`, within the existing eight-KPI limit. An explicit `null` clears it. Older clients that omit the field preserve the stored choice only while it is eligible and still selected. Explicit invalid or unselected IDs produce `422`. Resets clear the field and stale revisions return it with the winning layout. Defaults and migrated layouts start at `null`. The additive contract keeps `schema_version: 1`.
 
 ### Registered identifiers
 
@@ -48,7 +50,11 @@ All paths below are relative to `/api/admin`.
 | Marketplace | `spaces_total`, `services_total`, `new_customer_accounts`, `booking_customers`, `returning_customers`, `new_provider_profiles`, `approved_active_providers`, `providers_receiving_bookings`, `providers_without_published_listings`, `eligible_published_spaces`, `eligible_published_services`, `eligible_published_packages` |
 | AI | `ai_sessions`, `unique_ai_users`, `average_ai_sessions_per_user`, `new_ai_users`, `returning_ai_users`, `new_ai_subscriptions` |
 
-Chart IDs: `new_bookings_trend`, `ai_sessions_by_tool`, `booking_status_distribution`, `customer_growth_trend`, `provider_growth_trend`, `marketplace_supply_distribution`, `marketplace_participation`, `ai_sessions_trend`, `ai_user_adoption_trend`. Registry consumers accept both `metric_id` and `metric_ids`. Each Batch chart returns compatible types and series, with current points and optional previous points. Points include `key`, `value`, and nullable `drill_down`.
+Chart IDs: `new_bookings_trend`, `ai_sessions_by_tool`, `booking_status_distribution`, `customer_growth_trend`, `provider_growth_trend`, `marketplace_supply_distribution`, `marketplace_participation`, `ai_sessions_trend`, `ai_user_adoption_trend`, `booking_creation_heatmap`. Registry consumers accept both `metric_id` and `metric_ids`. Each Batch chart returns compatible types and series, with current points and optional previous points. Points include `key`, `value`, and nullable `drill_down`.
+
+**KPI trends.** Registry KPIs expose nullable `trend_chart_id` and separate boolean `featured_eligible`. The five eligible metrics are new bookings, new customer accounts, new provider profiles, recorded AI sessions, and first-recorded AI users. For opted-in requests, find the series by its chart ID in `charts` first, then `kpi_trends`. The latter contains only trend charts absent from the widget and Explorer results. Requests without the opt-in keep their previous response shape.
+
+**Booking creation heatmap.** This chart counts bookings by the weekday and hour when the record was created in Asia/Amman. The current series and its optional equivalent prior series each return 168 cells. Weekdays are ISO 1–7 (Monday–Sunday) and hours are 0–23. A cell has `value: null` when `observed_seconds` is zero. Observed hours with no bookings have `value: 0`. Partial hours report their actual covered seconds, and repeated local hours accumulate both occurrences. For each period the cell counts sum to its `new_bookings` KPI, and share its UTC cutoffs. The grouping uses creation timestamps irrespective of scheduled start. Cells have no drill-down. It uses the existing widget limit of four.
 
 ### Availability and drill-downs
 
@@ -97,6 +103,9 @@ The current local MariaDB development database has these five pending migrations
 **Deployment configuration.** Require `APP_DEBUG=false`, the correct HTTPS `APP_URL`, secure session cookies, and a reviewed Sanctum stateful-domain and CORS allowlist. Verify the database-backed Laravel cache and locks, session persistence across workers, and clock agreement for TOTP. Keep keys in environment secret management. The OpenAI key is optional for deterministic reporting. Verify the configured model and use an explicitly authorized bounded live smoke test before activating live Hybrid generation. UTC is the intended storage convention for event/report boundaries. Historical demo timestamps have not been audited.
 
 ## Known limits and deferred domains
+
+- **O1 follow-up:** Provider concurrency regression is pending verification of the isolated Provider test runner. PHP CLI GD is unavailable in the verified Admin test environment.
+- **Heatmap scalability:** MySQL 8.0.46 scanned all 25,001 synthetic bookings for each 1-, 30-, and 90-day sample before UTC filtering and temporary-table aggregation. SQL p95 was 6.24, 9.26, and 12.81 ms respectively. One query supplied the heatmap, selected KPI and daily trend per sample with comparison off. No new index is authorized.
 
 - **Smart Queue page cap:** With more than 10,000 pages, requesting `view=smart&page=10000` can return an `items.next_page_url` for page 10001, which validation rejects. A future compatible correction can cap navigable links and keep `items.total` accurate, or introduce a cursor contract with explicit consumer approval.
 - **Bookings:** lifecycle events, completion/cancellation rates, response times, cohorts, and demand heatmaps need verified transition timestamps, history coverage, denominators, and an approved definition of demand. Availability and capacity need authoritative inventory and scheduling write paths.

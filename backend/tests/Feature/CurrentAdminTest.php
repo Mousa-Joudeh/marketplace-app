@@ -48,7 +48,10 @@ class CurrentAdminTest extends TestCase
 
         $this->actingAs($admin)->getJson('/api/admin/me')
             ->assertOk()
-            ->assertExactJson(['id' => 1, 'name' => 'Test Admin']);
+            ->assertExactJson([
+                'id' => 1, 'name' => 'Test Admin', 'email' => null, 'role' => 'admin',
+                'avatar_path' => null, 'two_factor_status' => 'disabled',
+            ]);
     }
 
     public function test_mfa_enrollment_and_totp_gate_admin_access_until_challenge_succeeds(): void
@@ -60,9 +63,11 @@ class CurrentAdminTest extends TestCase
         $this->postJson('/user/two-factor-authentication')->assertOk();
         $admin->refresh();
         $this->assertNull($admin->two_factor_confirmed_at);
+        $this->getJson('/api/admin/me')->assertOk()->assertJsonPath('two_factor_status', 'pending_confirmation');
         $enrollmentCode = $this->otp($admin);
         $this->postJson('/user/confirmed-two-factor-authentication', ['code' => $enrollmentCode])->assertOk();
         $this->assertNotNull($admin->fresh()->two_factor_confirmed_at);
+        $this->getJson('/api/admin/me')->assertOk()->assertJsonPath('two_factor_status', 'enabled');
         $this->signOut();
 
         $this->postJson('/login', $this->credentials($admin))->assertOk()->assertExactJson(['two_factor' => true]);

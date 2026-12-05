@@ -72,6 +72,18 @@ class ChartRegistry
             ],
             $this->aiTrend('ai_sessions_trend', 'AI sessions trend', KpiRegistry::AI_SESSIONS),
             $this->aiTrend('ai_user_adoption_trend', 'AI user adoption trend', 'new_ai_users'),
+            [
+                'id' => 'booking_creation_heatmap',
+                'label' => 'Bookings created by weekday and hour',
+                'metric_id' => KpiRegistry::NEW_BOOKINGS,
+                'scope' => 'period',
+                'compatible_chart_types' => ['heatmap'],
+                'data_path' => 'charts.booking_creation_heatmap.series',
+                'group_by' => ['weekday', 'hour'],
+                'value_field' => 'value',
+                'aggregation' => 'count',
+                'drill_down_filters_field' => null,
+            ],
         ];
     }
 

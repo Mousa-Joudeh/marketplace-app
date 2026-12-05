@@ -9,6 +9,14 @@ class CurrentAdminController
 {
     public function __invoke(Request $request): JsonResponse
     {
-        return response()->json($request->user()->only(['id', 'name']));
+        $user = $request->user();
+        $profile = $user->only(['id', 'name', 'email', 'role', 'avatar_path']);
+        $profile['two_factor_status'] = match (true) {
+            $user->hasEnabledTwoFactorAuthentication() => 'enabled',
+            $user->two_factor_secret !== null => 'pending_confirmation',
+            default => 'disabled',
+        };
+
+        return response()->json($profile);
     }
 }

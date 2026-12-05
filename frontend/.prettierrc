@@ -1,0 +1,8 @@
+{
+	"plugins": ["prettier-plugin-tailwindcss"],
+	"singleAttributePerLine": true,
+	"printWidth": 120,
+	"tabWidth": 4,
+	"useTabs": true,
+	"endOfLine": "lf"
+}

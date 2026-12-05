@@ -189,7 +189,31 @@ class KpiRegistry
         return array_map($this->definition(...), array_keys(self::DEFINITIONS + self::MARKETPLACE_DEFINITIONS + self::AI_DEFINITIONS));
     }
 
+    private const TREND_CHARTS = [
+        self::NEW_BOOKINGS => 'new_bookings_trend',
+        'new_customer_accounts' => 'customer_growth_trend',
+        'new_provider_profiles' => 'provider_growth_trend',
+        self::AI_SESSIONS => 'ai_sessions_trend',
+        'new_ai_users' => 'ai_user_adoption_trend',
+    ];
+
+    private const FEATURED_KPIS = [
+        self::NEW_BOOKINGS,
+        'new_customer_accounts',
+        'new_provider_profiles',
+        self::AI_SESSIONS,
+        'new_ai_users',
+    ];
+
     public function definition(string $id): array
+    {
+        return $this->baseDefinition($id) + [
+            'trend_chart_id' => self::TREND_CHARTS[$id] ?? null,
+            'featured_eligible' => in_array($id, self::FEATURED_KPIS, true),
+        ];
+    }
+
+    private function baseDefinition(string $id): array
     {
         if (isset(self::DEFINITIONS[$id])) {
             return ['id' => $id, ...self::DEFINITIONS[$id]];
