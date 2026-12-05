@@ -9,13 +9,13 @@ Use a hybrid modular architecture in a single JavaScript React application and V
 | Area | Approved target |
 | --- | --- |
 | Runtime and build | React, JavaScript/JSX, Vite |
-| UI | Tailwind CSS, shadcn/ui, Lucide, Inter |
+| UI | Tailwind CSS, shadcn/ui, Inter, Hugeicons for Admin authentication and the application shell, and Lucide elsewhere |
 | Tables and charts | TanStack Table and Recharts where justified |
 | Navigation | React Router Data Mode |
 | HTTP and server state | Centralized Axios client and TanStack Query |
 | Client state | React state and context first, Zustand for justified shared client state |
 | Forms | React Hook Form, Zod, and the Zod resolver |
-| Motion | CSS transitions, with selective GSAP use under the design system |
+| Motion | CSS transitions, Motion for React for Admin authentication and sidebar layout, and selective GSAP use under the design system |
 | Code quality and tests | ESLint, Prettier, Vitest, and the progressive testing stack below |
 
 The package manifest and lockfile agree on declared dependency ranges. The lockfile resolves React 19.3.1, Vite 8.4.0, Tailwind CSS 4.3.5, shadcn 4.23.1 with Base UI 1.9.0, React Router 8.5.3, TanStack Query 5.108.4, Zustand 5.1.0, React Hook Form 7.92.0, and Zod 4.6.7. These are repository observations. Build and runtime compatibility remain pending. Axios, Vitest, ESLint, and Prettier are absent from the manifest and lockfile. Existing scripts are `dev`, `build`, and `preview`.
@@ -76,6 +76,18 @@ Confirm each integrated endpoint through the workflow in [AGENTS.md](AGENTS.md#a
 
 Use `createBrowserRouter` and `RouterProvider` in Data Mode. Compose nested layouts, route guards, lazy-loaded route modules, and route-level boundaries for failures and missing pages. Loaders can coordinate navigation or prefetch through the same TanStack Query keys and cache. TanStack Query owns server-data freshness and mutations. Preserve incoming URLs and existing routing behavior during migration.
 
+The Admin shell lives in `src/layouts/admin/admin-layout.jsx`. The shell reads the desktop sidebar default from Appearance Preferences. A single click can override it for the mounted shell. Selecting a new default in Appearance Preferences or saving a mode from the sidebar menu clears the temporary override. Reloading uses the saved default. Keep the existing stored values `expanded`, `icons`, and `hidden`. The mobile navigation drawer has independent open state.
+
+The Appearance Preferences sheet and Settings page share the same controls and provider. Save theme choices and explicit sidebar defaults locally through that provider. The provider combines the saved motion preference with the system setting for the shell, Ask AI, and authentication entrance. Compact density and high contrast apply through centralized CSS tokens.
+
+Use the shadcn breadcrumb for the Admin shell. Link Marketplace to the Overview route and show the sidebar section label from router metadata as the current item, including on resource detail and create routes. The account-only profile uses the Admin profile label. Keep Admin Profile in the account menu. The Ask AI header action opens the existing AI Insights report workflow.
+
+The Admin command palette lives in `src/features/search/`. The sidebar, router, and palette use `src/config/admin-navigation.js` for Admin page labels and paths. Filter commands and pages locally and route business actions to their existing workflows. Search records through `GET /api/admin/search` using the shared Axios client and an account-scoped TanStack Query key. Debounce and cancel requests as the query changes. Render record groups in server order and validate destinations against the protected route tree. The `payment:` qualifier explicitly requests an exact payment lookup.
+
+The canonical Admin authentication routes are `/admin/auth/sign-in`, `/admin/auth/mfa`, `/admin/auth/forgot-password`, and `/admin/auth/reset-password`. Protected Admin pages are rooted at `/admin`. Settings are under `/admin/settings` with `profile`, `security`, and `appearance` selected through the `section` query parameter. An absent or unrecognized section opens Profile. Admin reset emails use `/admin/reset-password#email=…&token=…`. The entry point scrubs new and legacy reset links before the router or telemetry starts. Recovery credentials stay in memory for the active reset page. Reloading the clean route offers a new link. Keep route definitions and guards in `src/app/router/` and `src/app/router/guards/`, respectively. Admin authentication pages live in `src/pages/admin/auth/`. Resolve return URLs against the protected route tree and preserve the query string and fragment for valid destinations.
+
+The Admin authentication pages share `src/layouts/auth/auth-layout.jsx`. Sign-in navigates to the MFA page when Fortify requires a challenge. Frontend navigation state guides entry to the MFA page, and Fortify verifies the pending challenge. The auth feature owns separate credential and challenge forms, session and operation hooks, `auth.schema.js`, and `admin-auth.api.js`. Router guards, pages, and layout consumers import exposed UI and hooks through the feature's `index.js`.
+
 Normalize transport and API failures at the HTTP boundary into a stable frontend error with a kind, HTTP status when available, safe message, field errors, and optional retry metadata. This is an internal shape. Map backend responses only where verified.
 
 | Failure | UI behavior |
@@ -123,6 +135,6 @@ All 14 decisions are approved. Implementation and verification status is tracked
 | ADR-009 | React Router Data Mode and verified permissions | Nested routing, loaders, and guards coordinate navigation with backend-authorized access. |
 | ADR-010 | SOLID, ESLint, Prettier, and normalized errors | Consistent code and predictable error paths simplify maintenance and recovery. |
 | ADR-011 | Research-driven UI/UX governance | Role workflows and evidence guide interface decisions. See [AGENTS.md](AGENTS.md#design-review-and-tools). |
-| ADR-012 | Royal Blue design system | Shared tokens preserve identity across roles and themes. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). |
+| ADR-012 | Centralized design system | Shared tokens preserve identity across roles and themes. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the current brand palette. |
 | ADR-013 | Simplified, progressive testing and quality gates | Critical behavior is verified early and infrastructure expands as justified. |
 | ADR-014 | Final architecture and Controlled Rebuild with Selective Reuse | An audited, staged transition establishes the target while preserving valuable working behavior. |

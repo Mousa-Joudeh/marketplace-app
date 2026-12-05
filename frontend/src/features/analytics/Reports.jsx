@@ -20,7 +20,7 @@ function RangeForm({ onApply, action, busy, disabled }) {
   const error = start || end ? !start || !end ? 'Choose both dates.' :
     days < 1 || days > 90 ? 'Choose a date range of 1 to 90 days.' : '' : ''
   return (
-    <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+    <form className="flex flex-wrap items-end gap-(--form-gap-tight)" onSubmit={event => {
       event.preventDefault()
       if (!error) onApply(start ? { date_from: start, date_to: end } : {})
     }}>
