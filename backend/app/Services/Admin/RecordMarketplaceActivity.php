@@ -23,6 +23,21 @@ final class RecordMarketplaceActivity
         $this->persist($eventType, $subjectType, $subject, $actorId, $metadata, $definition[3]);
     }
 
+    public function recordProviderOperation(string $operation, Model $subject, int $actorId): void
+    {
+        $allowed = match ($subject->getTable()) {
+            'spaces', 'services', 'packages', 'equipment' => ['catalog.created', 'catalog.updated', 'catalog.demoted', 'catalog.archived'],
+            'catalog_images' => ['catalog.image_accessed'],
+            'availabilities' => ['availability.created', 'availability.updated', 'availability.removed'],
+            default => [],
+        };
+        if (! in_array($operation, $allowed, true)) {
+            throw new LogicException('Unsupported Provider catalog or scheduling activity.');
+        }
+
+        $this->persist('provider.'.$operation, $subject->getTable(), $subject, $actorId, [], false);
+    }
+
     public function recordProviderDecision(ProviderProfile $profile, int $actorId, string $status, string $reason): void
     {
         if (! in_array($status, ['approved', 'rejected'], true)) {
