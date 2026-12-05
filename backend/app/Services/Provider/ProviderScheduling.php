@@ -136,6 +136,142 @@ final class ProviderScheduling
             409, 'The requested interval is unavailable.');
     }
 
+    /** The caller holds the Provider, booking and booking item locks until commit. */
+    public function confirm(ProviderProfile $profile, Booking $booking, Collection $items): void
+    {
+        $groups = $items->groupBy('parent_booking_item_id');
+        $roots = $groups->get('', collect());
+        abort_unless($items->count() <= 250 && $roots->count() === 1, 409, 'The booking has incomplete item snapshots.');
+        $rootItem = $roots->first();
+        [$rootType, $rootId] = array_pad(explode(':', $this->itemKey($rootItem) ?? '', 2), 2, null);
+        abort_unless(in_array($rootType, ['spaces', 'services', 'packages'], true), 409, 'The booking has no schedulable root.');
+        $root = ProviderCatalog::query($profile, $rootType)->find($rootId);
+        $this->ensureScope($profile, $root);
+
+        $start = $booking->starts_at?->toImmutable()->setTimezone(self::ZONE);
+        $end = $booking->ends_at?->toImmutable()->setTimezone(self::ZONE);
+        abort_unless($start !== null && $end !== null && $start->lt($end) && $end->lte($start->startOfDay()->addDay()),
+            409, 'The booking has no supported schedule.');
+
+        $graph = $this->selectedGraph($profile, $root, $rootItem, $groups, $start, $end);
+        abort_unless(count($graph) === $items->count(), 409, 'The booking has incompatible item snapshots.');
+        $day = $start->startOfDay();
+        $rules = $this->boundRules($profile->availabilities()->where('is_active', true), $day, $day->addDay())->get();
+        $hours = $this->resourceHours($graph, $rules, $day);
+        $unit = $rootItem->pricing_unit_snapshot;
+        $daily = $unit === 'daily';
+        $minutes = (int) $end->diffInRealMinutes($start, true);
+        try {
+            $duration = $this->duration($root, ['unit' => $unit, 'duration_minutes' => $daily ? null : $minutes]);
+        } catch (ValidationException) {
+            abort(409, 'The booking duration is no longer supported.');
+        }
+
+        $intervals = $daily ? $hours[$this->resourceKey($root)] : [[$start, $end]];
+        abort_if($intervals === [], 409, 'The requested interval is unavailable.');
+        if ($daily) {
+            abort_unless($start->equalTo($intervals[0][0]) && $end->equalTo($intervals[array_key_last($intervals)][1]),
+                409, 'The requested daily hours have changed.');
+        } else {
+            abort_unless($start->equalTo($this->gridStart($start)) && $minutes % 30 === 0
+                && $start->addMinutes($duration)->equalTo($end), 409, 'The booking is off the supported slot grid.');
+        }
+
+        $reservations = $this->reservations($profile, $start->utc(), $end->utc())->groupBy('key');
+        abort_unless($this->canFit($graph, $intervals, $hours, $reservations), 409, 'The requested interval is unavailable.');
+
+        $deadline = null;
+        foreach ($graph as [$resource, $componentDuration, , $item]) {
+            $windows = $this->componentWindows($intervals, $componentDuration);
+            $first = $windows[0][0];
+            $last = $windows[array_key_last($windows)][1];
+            abort_if(($item->starts_at && ! $item->starts_at->equalTo($first)) || ($item->ends_at && ! $item->ends_at->equalTo($last)),
+                409, 'An item schedule no longer matches the booking.');
+            $item->forceFill([
+                'starts_at' => $first->utc(),
+                'ends_at' => $last->utc(),
+                'details_snapshot' => array_replace($item->details_snapshot ?? [], [
+                    'reservation_intervals' => array_map(
+                        fn (array $window) => $this->serializeInterval([$window[0]->utc(), $window[1]->utc()]),
+                        $windows,
+                    ),
+                ]),
+            ])->saveOrFail();
+
+            if ($resource->delivery_turnaround_days !== null) {
+                $candidate = $last->addDays($resource->delivery_turnaround_days);
+                $deadline = $deadline === null ? $candidate : max($candidate, $deadline);
+            }
+        }
+        $booking->delivery_due_at ??= $deadline?->utc();
+    }
+
+    private function selectedGraph(
+        ProviderProfile $profile,
+        Model $resource,
+        BookingItem $item,
+        Collection $groups,
+        CarbonImmutable $start,
+        CarbonImmutable $end,
+        ?int $duration = null,
+    ): array {
+        abort_unless($item->quantity > 0 && ($resource instanceof Equipment || $item->quantity === 1),
+            409, 'An item has an invalid quantity.');
+        $children = $groups->get($item->id, collect())->values();
+        $take = function (string $key, int $quantity, ?int $minutes) use ($children, $start, $end): ?BookingItem {
+            $finish = $minutes === null ? $end : $start->addMinutes($minutes);
+            $matching = $children->filter(fn (BookingItem $child) => $this->itemKey($child) === $key && $child->quantity === $quantity);
+            $index = $matching->search(fn (BookingItem $child) => $child->ends_at?->equalTo($finish) === true);
+            if ($index === false) {
+                $index = $matching->search(fn (BookingItem $child) => $child->ends_at === null);
+            }
+
+            return $index === false ? null : $children->pull($index);
+        };
+        $graph = [[$resource, $duration, $item->quantity, $item]];
+        $links = match (true) {
+            $resource instanceof Package => $resource->items()->with(['space', 'service', 'equipment'])->orderBy('is_optional')->orderBy('id')->limit(51)->get(),
+            $resource instanceof Service => $resource->serviceEquipment()->with('equipment')->orderBy('is_optional')->orderBy('id')->limit(51)->get(),
+            $resource instanceof Space => $resource->spaceEquipment()->with('equipment')->orderBy('is_optional')->orderBy('id')->limit(51)->get(),
+            default => collect(),
+        };
+        abort_if($links->count() > 50 || ($resource instanceof Package && $links->isEmpty()), 409, 'The resource composition is incompatible.');
+
+        if ($resource instanceof Service && $resource->space_id !== null) {
+            $space = $resource->space;
+            $this->ensureScope($profile, $space);
+            $key = $this->resourceKey($space);
+            $child = $take($key, 1, $duration);
+            abort_unless($child !== null, 409, 'The linked Space is missing from the booking.');
+            array_push($graph, ...$this->selectedGraph($profile, $space, $child, $groups, $start, $end, $duration));
+        }
+
+        foreach ($links as $link) {
+            $key = $resource instanceof Package ? $this->itemKey($link, component: true) : 'equipment:'.$link->equipment_id;
+            abort_if($key === null, 409, 'A catalog component has incompatible resource references.');
+            $componentDuration = $link->duration_minutes ?? $duration;
+            $child = $take($key, $link->quantity, $componentDuration);
+            if ($link->is_optional && $child === null) {
+                continue;
+            }
+            abort_unless($child !== null, 409, 'The stored selection no longer matches the resource composition.');
+            $component = $resource instanceof Package ? ($link->space ?? $link->service ?? $link->equipment) : $link->equipment;
+            $this->ensureScope($profile, $component);
+            array_push($graph, ...$this->selectedGraph($profile, $component, $child, $groups, $start, $end, $componentDuration));
+        }
+
+        abort_unless($children->isEmpty(), 409, 'The booking includes an unsupported selection.');
+
+        return $graph;
+    }
+
+    private function componentWindows(array $intervals, ?int $duration): array
+    {
+        $start = $intervals[0][0];
+
+        return $duration === null ? $intervals : [[$start, $start->addMinutes($duration)]];
+    }
+
     public function protectArchive(ProviderProfile $profile, Model $resource): void
     {
         $key = $this->resourceKey($resource);
@@ -336,7 +472,7 @@ final class ProviderScheduling
                 || ($resource->bookable_until && $end->gt($resource->bookable_until))) {
                 return false;
             }
-            $windows = $duration === null ? $intervals : [[$start, $end]];
+            $windows = $this->componentWindows($intervals, $duration);
             if ($resource instanceof Equipment) {
                 $equipment[$key]['stock'] = CatalogReadiness::usableStock($resource);
                 foreach ($windows as [$a, $b]) {
@@ -401,15 +537,46 @@ final class ProviderScheduling
             $entries = [];
             foreach ($booking->items as $item) {
                 $key = $item->package_id !== null && ! $componentParents->has($item->id) ? null : $this->itemKey($item);
-                $entry = $this->reservation($key, $item->starts_at ?? $booking->starts_at, $item->ends_at ?? $booking->ends_at,
-                    $item->quantity, $from, $until);
-                if ($entry !== null) {
-                    $entries[] = $entry;
-                }
+                array_push($entries, ...$this->itemReservations($item, $booking, $key, $from, $until));
             }
 
             return $entries;
         });
+    }
+
+    private function itemReservations(BookingItem $item, Booking $booking, ?string $key, CarbonImmutable $from, ?CarbonImmutable $until): array
+    {
+        $windows = $item->details_snapshot['reservation_intervals'] ?? null;
+        if ($windows === null) {
+            $entry = $this->reservation($key, $item->starts_at ?? $booking->starts_at, $item->ends_at ?? $booking->ends_at,
+                $item->quantity, $from, $until);
+
+            return $entry === null ? [] : [$entry];
+        }
+
+        $entries = [];
+        if (is_array($windows) && $windows !== []) {
+            try {
+                foreach ($windows as $window) {
+                    $start = $window['starts_at'] ?? null;
+                    $end = $window['ends_at'] ?? null;
+                    if (! is_string($start) || ! is_string($end) || $start === '' || $end === '') {
+                        return [$this->reservation($key, null, null, $item->quantity, $from, $until)];
+                    }
+                    $entry = $this->reservation($key, CarbonImmutable::parse($start, 'UTC'), CarbonImmutable::parse($end, 'UTC'),
+                        $item->quantity, $from, $until);
+                    if ($entry !== null) {
+                        $entries[] = $entry;
+                    }
+                }
+
+                return $entries;
+            } catch (\Carbon\Exceptions\InvalidFormatException) {
+                // An invalid snapshot must fail closed for the affected resource.
+            }
+        }
+
+        return [$this->reservation($key, null, null, $item->quantity, $from, $until)];
     }
 
     private function reservation(?string $key, mixed $start, mixed $end, int $quantity, CarbonImmutable $from, ?CarbonImmutable $until): ?array
@@ -424,9 +591,17 @@ final class ProviderScheduling
         return ['key' => $key, 'start' => $start->toImmutable(), 'end' => $end->toImmutable(), 'quantity' => $quantity];
     }
 
-    private function itemKey(BookingItem $item): ?string
+    private function itemReferences(Model $item): array
     {
-        $references = array_filter($item->only(array_values(self::RESOURCE_KEYS)), fn ($id) => $id !== null);
+        return array_filter($item->only(array_values(self::RESOURCE_KEYS)), fn ($id) => $id !== null);
+    }
+
+    private function itemKey(Model $item, bool $component = false): ?string
+    {
+        $references = $this->itemReferences($item);
+        if ($component) {
+            unset($references['package_id']);
+        }
         if (count($references) !== 1) {
             return null;
         }

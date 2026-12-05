@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\Provider\ProviderAvailabilityController;
+use App\Http\Controllers\Provider\ProviderBookingController;
+use App\Http\Controllers\Provider\ProviderBookingDeliveryController;
+use App\Http\Controllers\Provider\ProviderBookingMessageController;
 use App\Http\Controllers\Provider\ProviderCatalogController;
 use App\Http\Controllers\Provider\ProviderCatalogImageController;
 use App\Http\Controllers\Provider\ProviderDocumentController;
+use App\Http\Controllers\Provider\ProviderFinanceController;
 use App\Http\Controllers\Provider\ProviderOnboardingController;
 use App\Http\Controllers\Provider\ProviderPortfolioController;
 use App\Http\Controllers\Provider\ProviderProfileController;
@@ -38,6 +42,30 @@ Route::middleware(['auth:sanctum', EnsureProviderAccess::class])->prefix('provid
     });
 
     Route::middleware([EnsureProviderAccess::class.':verified', EnsureProviderAccess::class.':operational'])->group(function (): void {
+        Route::prefix('bookings')->name('bookings.')->group(function (): void {
+            Route::get('/', [ProviderBookingController::class, 'index'])->name('index');
+            Route::get('/export', [ProviderBookingController::class, 'export'])->name('export');
+
+            Route::prefix('{booking}')->where(['booking' => '[0-9]+'])->group(function (): void {
+                Route::get('/', [ProviderBookingController::class, 'show'])->name('show');
+                Route::post('/accept', [ProviderBookingController::class, 'accept'])->name('accept');
+                Route::post('/reject', [ProviderBookingController::class, 'reject'])->name('reject');
+
+                Route::get('/messages', [ProviderBookingMessageController::class, 'index'])->name('messages.index');
+                Route::post('/messages', [ProviderBookingMessageController::class, 'store'])->name('messages.store');
+                Route::patch('/messages/{message}/read', [ProviderBookingMessageController::class, 'read'])->whereNumber('message')->name('messages.read');
+                Route::get('/messages/{message}/attachment', [ProviderBookingMessageController::class, 'attachment'])->whereNumber('message')->name('messages.attachment');
+
+                Route::get('/deliveries', [ProviderBookingDeliveryController::class, 'index'])->name('deliveries.index');
+                Route::post('/deliveries', [ProviderBookingDeliveryController::class, 'store'])->name('deliveries.store');
+                Route::get('/deliveries/{delivery}', [ProviderBookingDeliveryController::class, 'show'])->whereNumber('delivery')->name('deliveries.show');
+                Route::get('/deliveries/{delivery}/file', [ProviderBookingDeliveryController::class, 'file'])->whereNumber('delivery')->name('deliveries.file');
+            });
+        });
+
+        Route::get('/finance/summary', [ProviderFinanceController::class, 'summary'])->name('finance.summary');
+        Route::get('/finance/export', [ProviderFinanceController::class, 'export'])->name('finance.export');
+
         Route::get('/availability/slots', [ProviderAvailabilityController::class, 'slots'])->name('availability.slots');
         Route::get('/availability', [ProviderAvailabilityController::class, 'index'])->name('availability.index');
         Route::post('/availability', [ProviderAvailabilityController::class, 'store'])->name('availability.store');
