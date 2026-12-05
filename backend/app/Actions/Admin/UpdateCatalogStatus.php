@@ -3,22 +3,28 @@
 namespace App\Actions\Admin;
 
 use App\Models\Package;
+use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\Space;
+use App\Models\User;
 use App\Services\Admin\RecordMarketplaceActivity;
+use App\Services\Catalog\CatalogReadiness;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class UpdateCatalogStatus
 {
-    public function __construct(private RecordMarketplaceActivity $activity) {}
+    public function __construct(private RecordMarketplaceActivity $activity, private CatalogReadiness $readiness) {}
 
     /** @param class-string<Space|Service|Package> $model */
     public function execute(string $model, string $itemId, int $adminId, string $status, ?string $reason): Space|Service|Package
     {
-        [$listing, $previousStatus] = DB::transaction(function () use ($model, $itemId, $adminId, $status): array {
-            $listing = $model::query()->lockForUpdate()->findOrFail($itemId);
+        $ownerId = $model::query()->findOrFail($itemId, ['provider_profile_id'])->provider_profile_id;
+        [$listing, $previousStatus] = DB::transaction(function () use ($model, $itemId, $adminId, $status, $ownerId): array {
+            $provider = ProviderProfile::withTrashed()->lockForUpdate()->find($ownerId);
+            $account = $provider?->user()->sharedLock()->first();
+            $listing = $model::query()->where('provider_profile_id', $ownerId)->lockForUpdate()->findOrFail($itemId);
             $previousStatus = $listing->status;
             $allowed = match ($status) {
                 'published' => in_array($previousStatus, ['draft', 'hidden'], true),
@@ -29,7 +35,11 @@ class UpdateCatalogStatus
             abort_unless($allowed, 409, 'This catalog status transition is not allowed.');
 
             if ($status === 'published') {
-                $this->ensurePublishable($listing);
+                $this->ensurePublishable($listing, $provider, $account);
+                if ($listing->provider_managed) {
+                    abort_unless($account->hasVerifiedEmail(), 409, 'The provider email must be verified before publishing.');
+                    $this->readiness->ensurePublishable($listing);
+                }
             }
 
             $listing->status = $status;
@@ -55,12 +65,10 @@ class UpdateCatalogStatus
         return $listing;
     }
 
-    private function ensurePublishable(Space|Service|Package $listing): void
+    private function ensurePublishable(Space|Service|Package $listing, ?ProviderProfile $provider, ?User $account): void
     {
-        $provider = $listing->providerProfile()->sharedLock()->first();
-        abort_unless($provider?->approval_status === 'approved', 409, 'The provider must be approved before publishing.');
+        abort_unless($provider?->approval_status === 'approved' && ! $provider->trashed(), 409, 'The provider must be approved before publishing.');
 
-        $account = $provider->user()->sharedLock()->first();
         abort_unless($account?->status === 'active', 409, 'The provider account must be active before publishing.');
         abort_unless($account->role === 'provider', 409, 'The linked account must have the provider role before publishing.');
 

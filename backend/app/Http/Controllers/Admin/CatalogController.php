@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\UpdateCatalogStatusRequest;
 use App\Services\Admin\AdminNavigation;
 use App\Services\Admin\MarketplacePerformanceQuery;
 use Illuminate\Database\Eloquent\Builder;
+use App\Services\Provider\ProviderCatalogImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -115,7 +116,7 @@ class CatalogController extends Controller
         $listing = $model::query()->findOrFail($item, ['id']);
         $record = $listing->catalogImages()->findOrFail($image, ['id', 'storage_key']);
         $path = $record->storage_key;
-        $disk = Storage::disk();
+        $disk = Storage::disk(ProviderCatalogImages::isManagedKey($path) ? 'provider-catalog' : null);
 
         abort_unless($path && $disk->fileExists($path), 404);
 
@@ -132,7 +133,7 @@ class CatalogController extends Controller
     private function priceFields(string $type): array
     {
         return match ($type) {
-            'spaces' => ['hourly_rate'],
+            'spaces' => ['hourly_rate', 'daily_rate'],
             'services' => ['price', 'pricing_unit'],
             'packages' => ['price'],
         };

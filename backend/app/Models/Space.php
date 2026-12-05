@@ -16,6 +16,7 @@ class Space extends Model
         'slug',
         'description',
         'hourly_rate',
+        'daily_rate',
         'address',
         'city',
         'district',
@@ -35,6 +36,7 @@ class Space extends Model
     {
         return [
             'hourly_rate' => 'decimal:3',
+            'daily_rate' => 'decimal:3',
             'latitude' => 'decimal:6',
             'longitude' => 'decimal:6',
             'capacity' => 'integer',

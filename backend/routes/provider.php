@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Provider\ProviderAvailabilityController;
+use App\Http\Controllers\Provider\ProviderCatalogController;
+use App\Http\Controllers\Provider\ProviderCatalogImageController;
 use App\Http\Controllers\Provider\ProviderDocumentController;
 use App\Http\Controllers\Provider\ProviderOnboardingController;
 use App\Http\Controllers\Provider\ProviderPortfolioController;
@@ -8,6 +11,7 @@ use App\Http\Controllers\Provider\ProviderRegistrationController;
 use App\Http\Controllers\Provider\ProviderSessionController;
 use App\Http\Middleware\EnsureProviderAccess;
 use App\Models\ProviderProfile;
+use App\Services\Provider\ProviderCatalog;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
@@ -31,6 +35,32 @@ Route::middleware(['auth:sanctum', EnsureProviderAccess::class])->prefix('provid
         Route::delete('/onboarding/documents/{document}', [ProviderDocumentController::class, 'destroy'])
             ->whereIn('document', ProviderProfile::DOCUMENT_TYPES)
             ->name('onboarding.documents.destroy');
+    });
+
+    Route::middleware([EnsureProviderAccess::class.':verified', EnsureProviderAccess::class.':operational'])->group(function (): void {
+        Route::get('/availability/slots', [ProviderAvailabilityController::class, 'slots'])->name('availability.slots');
+        Route::get('/availability', [ProviderAvailabilityController::class, 'index'])->name('availability.index');
+        Route::post('/availability', [ProviderAvailabilityController::class, 'store'])->name('availability.store');
+        Route::patch('/availability/{rule}', [ProviderAvailabilityController::class, 'update'])->whereNumber('rule')->name('availability.update');
+        Route::delete('/availability/{rule}', [ProviderAvailabilityController::class, 'destroy'])->whereNumber('rule')->name('availability.destroy');
+
+        Route::prefix('catalog/{type}/{item}/images')->name('catalog.images.')->group(function (): void {
+            Route::get('/', [ProviderCatalogImageController::class, 'index'])->whereIn('type', ProviderCatalog::TYPES)->whereNumber('item')->name('index');
+            Route::post('/', [ProviderCatalogImageController::class, 'store'])->whereIn('type', ProviderCatalog::TYPES)->whereNumber('item')->name('store');
+            Route::get('/{image}', [ProviderCatalogImageController::class, 'show'])->whereIn('type', ProviderCatalog::TYPES)->whereNumber(['item', 'image'])->name('show');
+            Route::patch('/{image}', [ProviderCatalogImageController::class, 'update'])->whereIn('type', ProviderCatalog::TYPES)->whereNumber(['item', 'image'])->name('update');
+            Route::delete('/{image}', [ProviderCatalogImageController::class, 'destroy'])->whereIn('type', ProviderCatalog::TYPES)->whereNumber(['item', 'image'])->name('destroy');
+        });
+
+        Route::put('/{type}/{item}/equipment', [ProviderCatalogController::class, 'replace'])
+            ->whereIn('type', ['spaces', 'services'])->whereNumber('item')->name('catalog.equipment.replace');
+        Route::put('/{type}/{item}/items', [ProviderCatalogController::class, 'replace'])
+            ->where('type', 'packages')->whereNumber('item')->name('catalog.items.replace');
+        Route::get('/{type}', [ProviderCatalogController::class, 'index'])->whereIn('type', ProviderCatalog::TYPES)->name('catalog.index');
+        Route::post('/{type}', [ProviderCatalogController::class, 'store'])->whereIn('type', ProviderCatalog::TYPES)->name('catalog.store');
+        Route::get('/{type}/{item}', [ProviderCatalogController::class, 'show'])->whereIn('type', ProviderCatalog::TYPES)->whereNumber('item')->name('catalog.show');
+        Route::patch('/{type}/{item}', [ProviderCatalogController::class, 'update'])->whereIn('type', ProviderCatalog::TYPES)->whereNumber('item')->name('catalog.update');
+        Route::delete('/{type}/{item}', [ProviderCatalogController::class, 'destroy'])->whereIn('type', ProviderCatalog::TYPES)->whereNumber('item')->name('catalog.destroy');
     });
 
     Route::middleware(EnsureProviderAccess::class.':operational')->prefix('profile')->name('profile.')->group(function (): void {
