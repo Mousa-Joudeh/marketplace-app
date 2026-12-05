@@ -1,20 +1,25 @@
 <?php
 
+use App\Http\Controllers\Provider\ProviderActivityController;
+use App\Http\Controllers\Provider\ProviderAiController;
 use App\Http\Controllers\Provider\ProviderAvailabilityController;
 use App\Http\Controllers\Provider\ProviderBookingController;
 use App\Http\Controllers\Provider\ProviderBookingDeliveryController;
 use App\Http\Controllers\Provider\ProviderBookingMessageController;
 use App\Http\Controllers\Provider\ProviderCatalogController;
 use App\Http\Controllers\Provider\ProviderCatalogImageController;
+use App\Http\Controllers\Provider\ProviderDashboardController;
 use App\Http\Controllers\Provider\ProviderDocumentController;
 use App\Http\Controllers\Provider\ProviderFinanceController;
 use App\Http\Controllers\Provider\ProviderOnboardingController;
 use App\Http\Controllers\Provider\ProviderPortfolioController;
 use App\Http\Controllers\Provider\ProviderProfileController;
 use App\Http\Controllers\Provider\ProviderRegistrationController;
+use App\Http\Controllers\Provider\ProviderReviewController;
 use App\Http\Controllers\Provider\ProviderSessionController;
 use App\Http\Middleware\EnsureProviderAccess;
 use App\Models\ProviderProfile;
+use App\Services\Provider\ProviderAiRegistry;
 use App\Services\Provider\ProviderCatalog;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
@@ -42,6 +47,23 @@ Route::middleware(['auth:sanctum', EnsureProviderAccess::class])->prefix('provid
     });
 
     Route::middleware([EnsureProviderAccess::class.':verified', EnsureProviderAccess::class.':operational'])->group(function (): void {
+        Route::get('/reviews', [ProviderReviewController::class, 'index'])->name('reviews.index');
+        Route::get('/reviews/summary', [ProviderReviewController::class, 'summary'])->name('reviews.summary');
+        Route::post('/reviews/{review}/reply', [ProviderReviewController::class, 'reply'])->whereNumber('review')->name('reviews.reply');
+
+        Route::get('/alerts', [ProviderActivityController::class, 'alerts'])->name('alerts.index');
+        Route::get('/activity', [ProviderActivityController::class, 'activity'])->name('activity.index');
+
+        Route::get('/dashboard/registry', [ProviderDashboardController::class, 'registry'])->name('dashboard.registry');
+        Route::get('/dashboard', [ProviderDashboardController::class, 'show'])->name('dashboard.show');
+        Route::get('/dashboard/operational-queue', [ProviderActivityController::class, 'queue'])->name('dashboard.operational-queue');
+        Route::get('/analytics', [ProviderDashboardController::class, 'show'])->name('analytics.show');
+        Route::get('/analytics/export', [ProviderDashboardController::class, 'export'])->name('analytics.export');
+
+        Route::get('/ai/tools', [ProviderAiController::class, 'tools'])->name('ai.tools');
+        Route::post('/ai/{tool}', [ProviderAiController::class, 'invoke'])->whereIn('tool', ProviderAiRegistry::keys())
+            ->middleware('throttle:8,1,m4-provider-ai')->name('ai.invoke');
+
         Route::prefix('bookings')->name('bookings.')->group(function (): void {
             Route::get('/', [ProviderBookingController::class, 'index'])->name('index');
             Route::get('/export', [ProviderBookingController::class, 'export'])->name('export');
