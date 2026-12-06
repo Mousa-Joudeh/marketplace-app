@@ -33,12 +33,12 @@ export function reportingPeriod(preset, today, custom) {
 	};
 }
 
-export function validateReportingPeriod(period, today) {
+export function validateReportingPeriod(period, today, maxDays = 90) {
 	const start = dayNumber(period.date_from);
 	const end = dayNumber(period.date_to);
 	if (!Number.isFinite(start) || !Number.isFinite(end)) return "Enter a valid start and end date.";
 	if (start > end) return "The end date must be on or after the start date.";
 	if (end > dayNumber(today)) return "The end date cannot be in the future.";
-	if (end - start > 89 * DAY_MS) return "Choose a range of no more than 90 days.";
+	if (end - start > (maxDays - 1) * DAY_MS) return `Choose a range of no more than ${maxDays} days.`;
 	return "";
 }

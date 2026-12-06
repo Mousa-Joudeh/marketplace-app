@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 const storageKey = "marketplace-admin:appearance";
 export const sidebarModes = { expanded: "Expanded", hidden: "Collapsed", icons: "Icon only" };
@@ -16,9 +16,9 @@ function systemPrefersReducedMotion() {
 	return window.matchMedia(reducedMotionQuery).matches;
 }
 
-function readPreferences() {
+function readPreferences(key) {
 	try {
-		const stored = JSON.parse(localStorage.getItem(storageKey)) ?? {};
+		const stored = JSON.parse(localStorage.getItem(key)) ?? {};
 		return {
 			theme: ["light", "dark"].includes(stored.theme) ? stored.theme : "system",
 			compact: stored.compact === true,
@@ -32,7 +32,21 @@ function readPreferences() {
 }
 
 export function PreferencesProvider({ children }) {
-	const [preferences, setPreferences] = useState(readPreferences);
+	const [appearance, setAppearance] = useState(() => ({ key: storageKey, preferences: readPreferences(storageKey) }));
+	const { key: activeKey, preferences } = appearance;
+	const activateScope = useCallback((key) => {
+		const scopedPreferences = readPreferences(key);
+		setAppearance((current) => ({
+			key,
+			preferences: scopedPreferences,
+			adminPreferences: current.key === storageKey ? current.preferences : current.adminPreferences,
+		}));
+		return () => {
+			setAppearance((current) =>
+				current.key === key ? { key: storageKey, preferences: current.adminPreferences } : current,
+			);
+		};
+	}, []);
 	const systemReducesMotion = useSyncExternalStore(subscribeToReducedMotion, systemPrefersReducedMotion, () => true);
 	const motionReduced = systemReducesMotion || preferences.reduceMotion;
 
@@ -54,15 +68,19 @@ export function PreferencesProvider({ children }) {
 
 	function update(key, value) {
 		const next = { ...preferences, [key]: value };
-		setPreferences(next);
+		setAppearance((current) => ({ ...current, preferences: next }));
 		try {
-			localStorage.setItem(storageKey, JSON.stringify(next));
+			localStorage.setItem(activeKey, JSON.stringify(next));
 		} catch {
 			// Preferences still apply for this session if storage is unavailable.
 		}
 	}
 
-	return <Preferences.Provider value={{ preferences, update, motionReduced }}>{children}</Preferences.Provider>;
+	return (
+		<Preferences.Provider value={{ preferences, update, motionReduced, activeKey, activateScope }}>
+			{children}
+		</Preferences.Provider>
+	);
 }
 
 export function usePreferences() {

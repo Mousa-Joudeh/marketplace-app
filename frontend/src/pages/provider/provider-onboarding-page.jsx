@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Navigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { IdentityField, IdentityForm, IdentityPanel } from "@/layouts/provider/provider-auth-layout.jsx";
 import { providerIdentity } from "@/features/provider/identity/api/provider-identity.api.js";
 import { ProviderAccessGate } from "@/features/provider/identity/components/provider-access-gate.jsx";
@@ -80,11 +81,13 @@ function ApplicationFields({ data, run }) {
 
 function Application({ userId }) {
 	const { signOut } = useProviderAuthNavigation();
+	const { state } = useLocation();
 	const [notice, setNotice] = useState("");
 	const busy = useRef(false);
 	const application = useQuery({
 		queryKey: ["provider", "application", userId],
 		queryFn: ({ signal }) => providerIdentity.application(signal),
+		gcTime: 0,
 		retry: false,
 	});
 	const data = application.data?.data;
@@ -115,6 +118,14 @@ function Application({ userId }) {
 	const actions = new Set(data?.allowed_actions);
 	return (
 		<IdentityPanel title="Provider application">
+			{state?.workspaceDenied && (
+				<p
+					role="alert"
+					className="text-muted-foreground text-sm"
+				>
+					The Provider workspace denied access. Review your application and email status.
+				</p>
+			)}
 			{application.isPending && <p role="status">Loading application…</p>}
 			{application.isError && (
 				<>
@@ -143,6 +154,14 @@ function Application({ userId }) {
 								? "Your Provider application is approved."
 								: "Verify your email to complete account setup."}
 						</p>
+					)}
+					{data.approval_status === "approved" && data.email_verified && (
+						<Link
+							to="/provider/overview"
+							className={buttonVariants()}
+						>
+							Open Overview
+						</Link>
 					)}
 					{data.approval_status === "rejected" && (
 						<p>

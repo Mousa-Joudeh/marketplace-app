@@ -1,5 +1,6 @@
 import { Navigate } from "react-router";
 import { ProviderAuthLayout } from "@/layouts/provider/provider-auth-layout.jsx";
+import { RequireOperationalProvider } from "./guards/require-operational-provider.jsx";
 
 function ProviderRoutePending() {
 	return (
@@ -23,7 +24,7 @@ export const providerRoutes = [
 				element: (
 					<Navigate
 						replace
-						to="/provider/onboarding"
+						to="/provider/overview"
 					/>
 				),
 			},
@@ -34,6 +35,23 @@ export const providerRoutes = [
 			{ path: "reset-password", lazy: () => import("@/pages/provider/provider-reset-password-page.jsx") },
 			{ path: "verify-email", lazy: () => import("@/pages/provider/provider-verification-page.jsx") },
 			{ path: "onboarding", lazy: () => import("@/pages/provider/provider-onboarding-page.jsx") },
+		],
+	},
+	{
+		path: "/provider",
+		HydrateFallback: ProviderRoutePending,
+		Component: RequireOperationalProvider,
+		children: [
+			{
+				lazy: () => import("@/layouts/provider/provider-layout.jsx"),
+				children: [
+					{
+						path: "overview",
+						handle: { providerLabel: "Overview" },
+						lazy: () => import("@/pages/provider/provider-overview-page.jsx"),
+					},
+				],
+			},
 		],
 	},
 	{

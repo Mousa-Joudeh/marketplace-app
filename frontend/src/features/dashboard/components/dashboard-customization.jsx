@@ -77,7 +77,7 @@ function OrderRow({ id, label, index, length, locked, canRemove, reduced, onMove
 	);
 }
 
-function OrderingList({ title, options, selected, limit, disabled, onChange, children }) {
+export function OrderingList({ title, options, selected, limit, disabled, onChange, children }) {
 	const labels = new Map(options.map(({ id, label }) => [id, label]));
 	const remaining = options.filter(({ id }) => !selected.includes(id));
 	const [announcement, setAnnouncement] = useState("");

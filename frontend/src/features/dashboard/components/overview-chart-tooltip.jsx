@@ -1,6 +1,6 @@
 import { formatChartValue } from "../utils/overview-chart-model";
 
-export function OverviewChartTooltip({ active, payload, entries, isDate }) {
+export function OverviewChartTooltip({ active, payload, entries, isDate, formatValue = formatChartValue }) {
 	const point = payload?.[0]?.payload;
 	const row = point?.points ? point : point?.payload;
 	if (!active || !row?.points) return null;
@@ -19,9 +19,9 @@ export function OverviewChartTooltip({ active, payload, entries, isDate }) {
 						>
 							<dt className="text-muted-foreground">
 								{entry.label}
-								{isDate && reading.key && <span className="block">{reading.key}</span>}
+								{isDate && reading.key && <span className="block">{reading.range ?? reading.key}</span>}
 							</dt>
-							<dd className="font-medium tabular-nums">{formatChartValue(reading.value)}</dd>
+							<dd className="font-medium tabular-nums">{formatValue(reading.value)}</dd>
 						</div>
 					);
 				})}

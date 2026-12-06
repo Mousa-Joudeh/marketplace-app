@@ -131,7 +131,7 @@ const themes = {
 	light: { label: "Light", icon: Sun03Icon, next: "system" },
 };
 
-function ThemeSwitcher() {
+export function ThemeSwitcher() {
 	const { preferences, update } = usePreferences();
 	const { label, icon, next } = themes[preferences.theme];
 	const nextLabel = themes[next].label;
