@@ -1,20 +1,36 @@
-import { categoryCreatePath } from "@/config/admin-navigation";
+import { adminPages, categoryCreatePath } from "@/config/admin-navigation";
 import { PageHeading } from "@/components/layout/page-heading";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
 import { Link, useSearchParams } from "react-router";
 import { ArrowDown, ArrowDownUp, ArrowUp, Download } from "lucide-react";
+import { Download01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { records } from "@/services/api/resources";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FilterField } from "@/components/layout/filter-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { columnLabel, formatValue, resourceDescriptions, resources, valueAt } from "./resources";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+	columnLabel,
+	formatValue,
+	providerDrilldowns,
+	providerInitials,
+	providerListFilters,
+	providerRecordPage,
+	providerTabs,
+	resourceDescriptions,
+	resources,
+	valueAt,
+} from "./resources";
+import { ProviderKpiStrip } from "./provider-kpi-strip";
 import { RecordLink, RecordMenu, RecordSheet, useRecordSheet } from "./record-sheet";
 import { BulkReviews } from "./bulk-reviews";
 import {
@@ -25,7 +41,7 @@ import {
 } from "@/components/data-display/record-pagination";
 import { downloadCsv } from "@/lib/download-csv";
 
-function SearchField({ value, onSearch, limit, resetVersion }) {
+function SearchField({ value, onSearch, limit, resetVersion, providers }) {
 	const [search, setSearch] = useState({ value, resetVersion, draft: value });
 	if (search.value !== value || search.resetVersion !== resetVersion) {
 		const preserveDraft = search.resetVersion === resetVersion && search.draft.trim() === value;
@@ -43,32 +59,50 @@ function SearchField({ value, onSearch, limit, resetVersion }) {
 		<FilterField
 			id="resource-search"
 			label="Search"
-			className="w-full sm:w-52"
+			className={providers ? "w-full sm:w-60 [&>label]:sr-only" : "w-full sm:w-52"}
 		>
-			<Input
-				id="resource-search"
-				type="search"
-				value={draft}
-				maxLength={limit}
-				onChange={(event) => {
-					const draft = event.target.value;
-					setSearch((current) => ({ ...current, draft }));
-				}}
-			/>
+			<div className="relative">
+				{providers && (
+					<HugeiconsIcon
+						icon={Search01Icon}
+						className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+						aria-hidden="true"
+					/>
+				)}
+				<Input
+					id="resource-search"
+					type="search"
+					value={draft}
+					maxLength={limit}
+					className={providers ? "pl-9" : undefined}
+					placeholder={providers ? "Name or city" : undefined}
+					onChange={(event) => {
+						const draft = event.target.value;
+						setSearch((current) => ({ ...current, draft }));
+					}}
+				/>
+			</div>
 		</FilterField>
 	);
 }
 
-function Filter({ name, options, value, onChange, allowAny = true }) {
+function Filter({ name, label = columnLabel(name), options, value, onChange, compact = false, required = false }) {
+	const any = { value: "", label: compact ? columnLabel(name) : "Any" };
 	return (
 		<FilterField
 			id={"filter-" + name}
-			label={columnLabel(name)}
-			className="w-full sm:w-36"
+			label={label}
+			className={
+				name === "sort"
+					? "w-52 max-w-full [&>label]:sr-only"
+					: compact
+						? "w-full sm:w-40 [&>label]:sr-only"
+						: "w-full sm:w-36"
+			}
 		>
 			{Array.isArray(options) ? (
 				<Select
-					items={allowAny ? [{ value: "", label: "Any" }, ...options] : options}
+					items={required ? options : [any, ...options]}
 					value={value}
 					onValueChange={onChange}
 				>
@@ -79,7 +113,7 @@ function Filter({ name, options, value, onChange, allowAny = true }) {
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						{allowAny && <SelectItem value="">Any</SelectItem>}
+						{!required && <SelectItem value="">{any.label}</SelectItem>}
 						{options.map((option) => (
 							<SelectItem
 								key={option.value}
@@ -104,15 +138,30 @@ function Filter({ name, options, value, onChange, allowAny = true }) {
 	);
 }
 
-function RecordsTable({ kind, rows }) {
+const providerStatusTone = {
+	approved: "capitalize bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+	pending: "capitalize bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+	rejected: "capitalize bg-destructive/10 text-destructive",
+	draft: "capitalize bg-muted text-muted-foreground",
+};
+
+function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) {
+	const providers = kind === "providers";
 	const [sorting, setSorting] = useState([]);
 	const [selected, setSelected] = useState({});
+	const [previousRows, setPreviousRows] = useState(rows);
+	if (providers && previousRows !== rows) {
+		setPreviousRows(rows);
+		setSelected(Object.fromEntries(rows.filter(({ id }) => selected[id]).map(({ id }) => [id, true])));
+	}
 	const sheet = useRecordSheet();
 	const columns = useMemo(() => {
 		const recordColumns = resources[kind].columns.map((key, index) => ({
 			id: key,
 			accessorFn: (row) => valueAt(row, key),
 			header: ({ column }) => {
+				const heading =
+					(providers && { display_name: "Provider", created_at: "Profile created" }[key]) || columnLabel(key);
 				const direction = column.getIsSorted();
 				const SortIcon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowDownUp;
 				return (
@@ -120,9 +169,13 @@ function RecordsTable({ kind, rows }) {
 						variant="ghost"
 						size="sm"
 						onClick={column.getToggleSortingHandler()}
-						aria-label={"Sort this page by " + columnLabel(key) + (direction ? ", " + direction : "")}
+						aria-label={
+							(providers ? "Sort by " : "Sort this page by ") +
+							heading +
+							(direction ? ", " + direction : "")
+						}
 					>
-						{columnLabel(key)} <SortIcon aria-hidden="true" />
+						{heading} <SortIcon aria-hidden="true" />
 					</Button>
 				);
 			},
@@ -130,14 +183,39 @@ function RecordsTable({ kind, rows }) {
 				const value = formatValue(getValue(), key);
 				if (index === 0)
 					return (
-						<RecordLink
-							kind={kind}
-							id={row.original.id}
-							name={value}
-							onOpen={table.options.meta.openRecord}
-						/>
+						<div className="flex items-center gap-2">
+							{providers && (
+								<Avatar
+									size="sm"
+									aria-hidden="true"
+								>
+									{row.original.logo_url && (
+										<AvatarImage
+											src={row.original.logo_url}
+											alt=""
+										/>
+									)}
+									<AvatarFallback>{providerInitials(value)}</AvatarFallback>
+								</Avatar>
+							)}
+							<RecordLink
+								kind={kind}
+								id={row.original.id}
+								name={value}
+								onOpen={table.options.meta.openRecord}
+							/>
+						</div>
 					);
-				if (key === "status" || key === "approval_status") return <Badge variant="outline">{value}</Badge>;
+				if (key === "status" || key === "approval_status") {
+					return (
+						<Badge
+							variant="outline"
+							className={providers ? providerStatusTone[value] : undefined}
+						>
+							{value}
+						</Badge>
+					);
+				}
 				return value;
 			},
 		}));
@@ -151,6 +229,7 @@ function RecordsTable({ kind, rows }) {
 						id={row.original.id}
 						name={formatValue(valueAt(row.original, resources[kind].columns[0]))}
 						onOpen={table.options.meta.openRecord}
+						detailsTo={providers ? adminPages.providers.path + "/" + row.original.id : undefined}
 					/>
 				</div>
 			),
@@ -176,17 +255,20 @@ function RecordsTable({ kind, rows }) {
 			},
 			...recordColumns,
 		];
-	}, [kind]);
+	}, [kind, providers]);
 	const table = useReactTable({
 		data: rows,
 		columns,
 		meta: { openRecord: sheet.open },
-		state: { sorting, rowSelection: selected },
-		onSortingChange: setSorting,
+		state: { sorting: providerSorting ?? sorting, rowSelection: selected },
+		onSortingChange: onProviderSortingChange ?? setSorting,
 		onRowSelectionChange: setSelected,
 		getRowId: (row) => String(row.id),
 		getCoreRowModel: getCoreRowModel(),
-		getSortedRowModel: getSortedRowModel(),
+		getSortedRowModel: providers ? undefined : getSortedRowModel(),
+		manualSorting: providers,
+		enableMultiSort: !providers,
+		enableSortingRemoval: !providers,
 	});
 	const selection = table.getSelectedRowModel().rows.map((row) => row.original);
 	return (
@@ -197,19 +279,33 @@ function RecordsTable({ kind, rows }) {
 			/>
 			{selection.length > 0 && (
 				<div className="bg-primary/8 flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm">
-					<span className="text-primary font-medium">{selection.length} selected</span>
+					<span
+						className="text-foreground font-medium"
+						aria-live="polite"
+					>
+						{selection.length} selected
+					</span>
 					<Button
 						size="sm"
 						variant="outline"
 						onClick={() => downloadRecords(kind + "-selected", resources[kind].columns, selection)}
+						disabled={!selection.length}
 					>
-						<Download />
+						{providers ? (
+							<HugeiconsIcon
+								icon={Download01Icon}
+								aria-hidden="true"
+							/>
+						) : (
+							<Download />
+						)}
 						Export selected
 					</Button>
 					<Button
 						size="sm"
 						variant="ghost"
 						onClick={() => setSelected({})}
+						disabled={!selection.length}
 					>
 						Clear selection
 					</Button>
@@ -221,13 +317,20 @@ function RecordsTable({ kind, rows }) {
 					onDone={() => setSelected({})}
 				/>
 			)}
-			<Table>
-				<TableHeader>
+			<Table
+				aria-label={providers ? "Provider records" : undefined}
+				className={providers ? "border-separate border-spacing-y-0.5 whitespace-nowrap" : undefined}
+			>
+				<TableHeader className={providers ? "[&_th]:text-muted-foreground" : undefined}>
 					{table.getHeaderGroups().map((group) => (
-						<TableRow key={group.id}>
+						<TableRow
+							key={group.id}
+							className={providers ? "hover:bg-transparent" : undefined}
+						>
 							{group.headers.map((header) => (
 								<TableHead
 									key={header.id}
+									className={providers && header.id === "selection" ? "w-10" : undefined}
 									aria-sort={
 										{ asc: "ascending", desc: "descending" }[header.column.getIsSorted()] ?? "none"
 									}
@@ -242,10 +345,24 @@ function RecordsTable({ kind, rows }) {
 					{table.getRowModel().rows.map((row) => (
 						<TableRow
 							key={row.id}
-							className={row.getIsSelected() ? "bg-primary/8 hover:bg-primary/12" : undefined}
+							data-state={providers && row.getIsSelected() ? "selected" : undefined}
+							className={
+								providers
+									? "odd:bg-muted/45 odd:hover:bg-muted/70 data-[state=selected]:bg-primary/10 h-[48px]"
+									: row.getIsSelected()
+										? "bg-primary/8 hover:bg-primary/12"
+										: undefined
+							}
 						>
 							{row.getVisibleCells().map((cell) => (
-								<TableCell key={cell.id}>
+								<TableCell
+									key={cell.id}
+									className={
+										providers
+											? "py-1 first:rounded-s-lg last:rounded-e-lg [&_button]:whitespace-nowrap"
+											: undefined
+									}
+								>
 									{flexRender(cell.column.columnDef.cell, cell.getContext())}
 								</TableCell>
 							))}
@@ -275,7 +392,334 @@ function downloadRecords(name, columns, rows) {
 	);
 }
 
+function providerDatasetQuery(filters, enabled = true) {
+	return {
+		queryKey: ["records", "providers", filters],
+		queryFn: async ({ signal }) => {
+			const load = (page) => records.list("providers", { status: "all", ...filters, page }, signal);
+			const first = await load(1);
+			const rows = new Map(first.data.map((row) => [String(row.id), row]));
+			for (let start = 2; start <= first.last_page; start += 4) {
+				const pages = await Promise.all(
+					Array.from({ length: Math.min(4, first.last_page - start + 1) }, (_, index) => load(start + index)),
+				);
+				for (const page of pages) {
+					for (const row of page.data) rows.set(String(row.id), row);
+				}
+			}
+			return [...rows.values()];
+		},
+		staleTime: 60_000,
+		refetchOnWindowFocus: false,
+		enabled,
+	};
+}
+
+const drilldownKeys = ["marketplace_metric", "period_from", "period_before"];
+const extraFilterKeys = ["search", "account_status", "approval_status", ...drilldownKeys];
+const providerSortOptions = [
+	{ value: "display_name", label: "Sort: Provider" },
+	{ value: "city", label: "Sort: City" },
+	{ value: "approval_status", label: "Sort: Approval status" },
+	{ value: "created_at", label: "Sort: Profile created" },
+];
+const defaultProviderSort = [{ id: "created_at", desc: true }];
+
+function ProvidersList() {
+	const [params, setParams] = useSearchParams();
+	const [searchResetVersion, setSearchResetVersion] = useState(0);
+	const filters = useMemo(() => providerListFilters(params), [params]);
+	const { status, marketplace_metric: metric } = filters;
+	const hasDrilldown = drilldownKeys.some((key) => params.has(key));
+	const hasExtraFilters = Boolean(filters.account_status || filters.approval_status || metric);
+	const page = readPage(params.get("page"));
+	const size = readPageSize(params.get("size"));
+	const directory = useQuery(providerDatasetQuery({}));
+	const drilldown = useQuery(
+		providerDatasetQuery(
+			metric
+				? {
+						marketplace_metric: metric,
+						...(filters.period_from && {
+							period_from: filters.period_from,
+							period_before: filters.period_before,
+						}),
+					}
+				: null,
+			Boolean(metric),
+		),
+	);
+	const account = useQuery(
+		providerDatasetQuery(
+			filters.account_status ? { account_status: filters.account_status } : null,
+			Boolean(filters.account_status),
+		),
+	);
+	const list = metric ? drilldown : directory;
+	const activeQueries = filters.account_status ? [list, account] : [list];
+	const failed = activeQueries.find((query) => query.isError);
+	const loading = activeQueries.some((query) => query.isPending);
+
+	function update(changes, remove = []) {
+		setParams((previous) => {
+			const next = new URLSearchParams(previous);
+			next.delete("page");
+			for (const key of remove) next.delete(key);
+			for (const [key, value] of Object.entries(changes)) {
+				if (value) next.set(key, value);
+				else next.delete(key);
+			}
+			return next;
+		});
+	}
+
+	const requestedSort = providerSortOptions.find(({ value }) => value === params.get("sort"));
+	const sortDescending = params.get("direction") === "desc";
+	const sorting = useMemo(
+		() => (requestedSort ? [{ id: requestedSort.value, desc: sortDescending }] : defaultProviderSort),
+		[requestedSort, sortDescending],
+	);
+	const accountIds = useMemo(() => account.data && new Set(account.data.map(({ id }) => String(id))), [account.data]);
+	const result = useMemo(
+		() => providerRecordPage(list.data ?? [], filters, sorting[0], page, size, accountIds),
+		[list.data, filters, sorting, page, size, accountIds],
+	);
+
+	function changeTab(value) {
+		if (value === status) return;
+		update({ status: value }, [...extraFilterKeys, "sort", "direction"]);
+		setSearchResetVersion((version) => version + 1);
+	}
+
+	function changeSort(updater) {
+		const [next] = typeof updater === "function" ? updater(sorting) : updater;
+		update({ sort: next?.id, direction: next ? (next.desc ? "desc" : "asc") : null });
+	}
+
+	return (
+		<section className="flex min-w-0 flex-col gap-5">
+			<PageHeading
+				title="Providers"
+				description={resourceDescriptions.providers.list}
+			/>
+			<ProviderKpiStrip />
+			<Tabs
+				value={status}
+				onValueChange={changeTab}
+				className="min-w-0 gap-3"
+			>
+				<div className="overflow-x-auto border-b">
+					<TabsList
+						variant="line"
+						aria-label="Provider approval status"
+						className="min-w-max px-0"
+					>
+						{providerTabs.map(({ value, label }) => {
+							const count =
+								value === status
+									? !loading && !failed
+										? result.total
+										: undefined
+									: directory.data?.filter((row) => value === "all" || row.approval_status === value)
+											.length;
+							return (
+								<TabsTrigger
+									key={value}
+									value={value}
+									className="after:bg-primary group-data-horizontal/tabs:after:bottom-[-3px]"
+									title={
+										value === status && hasExtraFilters ? "Additional filters active" : undefined
+									}
+								>
+									{label}
+									{value === status && hasExtraFilters && (
+										<>
+											<span
+												className="size-2 rounded-full bg-orange-600"
+												aria-hidden="true"
+											/>
+											<span className="sr-only">Additional filters active</span>
+										</>
+									)}
+									{Number.isFinite(count) && (
+										<Badge
+											variant="secondary"
+											className="rounded-md tabular-nums"
+										>
+											{count.toLocaleString()}
+										</Badge>
+									)}
+								</TabsTrigger>
+							);
+						})}
+					</TabsList>
+				</div>
+				<TabsContent
+					value={status}
+					className="bg-card min-w-0 rounded-xl border"
+				>
+					<div className="flex flex-wrap items-end gap-2 border-b p-3">
+						<SearchField
+							providers
+							value={filters.search ?? ""}
+							resetVersion={searchResetVersion}
+							limit={100}
+							onSearch={(search) => update({ search })}
+						/>
+						<Filter
+							compact
+							name="account_status"
+							options={resources.providers.filters[0][1]}
+							value={filters.account_status ?? ""}
+							onChange={(account_status) => update({ account_status })}
+						/>
+						<Filter
+							compact
+							name="approval_status"
+							label="Approval status"
+							options={providerTabs.slice(1)}
+							value={filters.approval_status ?? ""}
+							onChange={(approval_status) => update({ approval_status })}
+						/>
+
+						<div className="ml-auto flex min-w-0 items-center gap-2">
+							<Filter
+								compact
+								name="sort"
+								options={providerSortOptions}
+								value={sorting[0].id}
+								onChange={(id) => changeSort([{ id, desc: id === "created_at" }])}
+								required
+							/>
+							<Button
+								variant="outline"
+								size="icon"
+								aria-label={
+									sorting[0].desc ? "Change to ascending order" : "Change to descending order"
+								}
+								onClick={() => changeSort([{ ...sorting[0], desc: !sorting[0].desc }])}
+							>
+								{sorting[0].desc ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
+							</Button>
+						</div>
+					</div>
+					{(filters.search || filters.account_status || filters.approval_status || hasDrilldown) && (
+						<div
+							className="flex flex-wrap items-center gap-2 border-b px-3 py-2"
+							aria-label="Active provider filters"
+						>
+							{filters.search && (
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => update({ search: null })}
+									aria-label="Remove search filter"
+								>
+									<span className="max-w-40 truncate">Search: {filters.search}</span>{" "}
+									<span aria-hidden="true">×</span>
+								</Button>
+							)}
+							{filters.account_status && (
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => update({ account_status: null })}
+									aria-label="Remove account status filter"
+								>
+									Account: {columnLabel(filters.account_status)} <span aria-hidden="true">×</span>
+								</Button>
+							)}
+							{filters.approval_status && (
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => update({ approval_status: null })}
+									aria-label="Remove approval status filter"
+								>
+									Approval: {columnLabel(filters.approval_status)} <span aria-hidden="true">×</span>
+								</Button>
+							)}
+							{hasDrilldown && (
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={() => update({}, drilldownKeys)}
+									aria-label="Remove marketplace metric filter"
+								>
+									{metric ? providerDrilldowns[metric].label : "Marketplace metric filter"}{" "}
+									<span aria-hidden="true">×</span>
+								</Button>
+							)}
+							<Button
+								variant="ghost"
+								size="sm"
+								onClick={() => {
+									update({}, extraFilterKeys);
+									setSearchResetVersion((version) => version + 1);
+								}}
+							>
+								Clear filters
+							</Button>
+						</div>
+					)}
+					{loading && !failed ? (
+						<div
+							className="p-3"
+							role="status"
+							aria-label="Loading providers"
+						>
+							<Skeleton className="h-56" />
+						</div>
+					) : failed ? (
+						<div
+							className="flex flex-wrap items-center justify-between gap-2 p-3"
+							role="alert"
+						>
+							<p>{failed.error.message}</p>
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => failed.refetch()}
+							>
+								Retry
+							</Button>
+						</div>
+					) : (
+						<div className="flex flex-col gap-3 p-3">
+							<RecordsTable
+								key={JSON.stringify([filters, page, size])}
+								kind="providers"
+								rows={result.data}
+								providerSorting={sorting}
+								onProviderSortingChange={changeSort}
+							/>
+							{!result.data.length && (
+								<p className="text-muted-foreground p-4 text-sm">
+									{result.total
+										? "No providers on this page."
+										: "No providers match the current filters."}
+								</p>
+							)}
+							<RecordPagination
+								records={result}
+								compact
+								size={size}
+								onSize={(nextSize) => update({ size: nextSize === 15 ? null : nextSize })}
+								onPage={(nextPage) => update({ page: nextPage === 1 ? null : nextPage })}
+							/>
+						</div>
+					)}
+				</TabsContent>
+			</Tabs>
+		</section>
+	);
+}
+
 export function ResourceList({ kind }) {
+	return kind === "providers" ? <ProvidersList /> : <GenericResourceList kind={kind} />;
+}
+
+function GenericResourceList({ kind }) {
 	const config = resources[kind];
 	const [params, setParams] = useSearchParams();
 	const [exporting, setExporting] = useState(false);
@@ -286,7 +730,6 @@ export function ResourceList({ kind }) {
 			.filter((name) => params.get(name))
 			.map((name) => [name, params.get(name)]),
 	);
-	if (kind === "providers") filters.status ??= "pending";
 	const page = readPage(params.get("page"));
 	const size = readPageSize(params.get("size"));
 	const invalidDates = Boolean(filters.date_from && filters.date_to && filters.date_to < filters.date_from);
@@ -362,7 +805,6 @@ export function ResourceList({ kind }) {
 						name={name}
 						options={options}
 						value={filters[name] ?? ""}
-						allowAny={kind !== "providers" || name !== "status"}
 						onChange={(value) => change(name, value)}
 					/>
 				))}

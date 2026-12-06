@@ -25,7 +25,7 @@ const icons = { ai: AiMagicIcon, marketplace: Briefcase01Icon, bookings: Calenda
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const signed = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2, signDisplay: "exceptZero" });
 
-function Trend({ points, expanded }) {
+export function KpiTrend({ points, expanded }) {
 	const gradient = "overview-trend-" + useId();
 
 	return (
@@ -240,7 +240,7 @@ export function OverviewKpiCard({
 					)}
 					{hasChart && (
 						<div className="min-h-0 flex-1 pb-1">
-							<Trend
+							<KpiTrend
 								points={points}
 								expanded
 							/>
@@ -273,7 +273,7 @@ export function OverviewKpiCard({
 						</div>
 						{hasChart && (
 							<div className="w-[34%] max-w-28 min-w-12 shrink-0">
-								<Trend points={points} />
+								<KpiTrend points={points} />
 							</div>
 						)}
 					</div>

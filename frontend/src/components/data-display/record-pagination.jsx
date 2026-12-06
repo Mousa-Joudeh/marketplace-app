@@ -1,6 +1,15 @@
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+	Pagination,
+	PaginationContent,
+	PaginationEllipsis,
+	PaginationItem,
+	PaginationLink,
+	PaginationNext,
+	PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const sizes = [10, 15, 25, 50].map((size) => ({ value: String(size), label: String(size) }));
@@ -36,12 +45,92 @@ export async function readRecordWindow(load, page, size, select = (response) => 
 	};
 }
 
-export function RecordPagination({ records, size, onPage, onSize }) {
+export function RecordPagination({ records, size, onPage, onSize, compact = false }) {
 	const id = useId();
 	const { current_page: page, last_page: last, total, from, to } = records;
 	const visible = [...new Set([1, page - 1, page, page + 1, last])]
 		.filter((number) => number >= 1 && number <= last)
 		.sort((a, b) => a - b);
+	const sizeSelector = (
+		<div className="flex items-center gap-2">
+			<Label htmlFor={id}>Rows per page</Label>
+			<Select
+				items={sizes}
+				value={String(size)}
+				onValueChange={(value) => onSize(Number(value))}
+			>
+				<SelectTrigger
+					id={id}
+					size="sm"
+				>
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					{sizes.map(({ value, label }) => (
+						<SelectItem
+							key={value}
+							value={value}
+						>
+							{label}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</div>
+	);
+	if (compact || !onSize) {
+		return (
+			<div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
+				<p
+					aria-live="polite"
+					className="text-muted-foreground tabular-nums"
+				>
+					{from ?? 0}–{to ?? 0} of {total.toLocaleString()} records
+				</p>
+				<div className="flex flex-wrap items-center gap-2">
+					{onSize ? sizeSelector : <span className="text-muted-foreground">{records.per_page} per page</span>}
+					<Pagination className="mx-0 w-auto">
+						<PaginationContent className="flex-wrap">
+							<PaginationItem>
+								<PaginationPrevious
+									size="sm"
+									disabled={page <= 1}
+									onClick={() => onPage(Math.min(last, page - 1))}
+								/>
+							</PaginationItem>
+							{visible.map((number, index) => (
+								<Fragment key={number}>
+									{index > 0 && number - visible[index - 1] > 1 && (
+										<PaginationItem>
+											<PaginationEllipsis />
+										</PaginationItem>
+									)}
+									<PaginationItem>
+										<PaginationLink
+											isActive={number === page}
+											size="icon-sm"
+											aria-label={`Go to page ${number}`}
+											onClick={() => onPage(number)}
+										>
+											{number === page && <span className="sr-only">Page </span>}
+											{number}
+										</PaginationLink>
+									</PaginationItem>
+								</Fragment>
+							))}
+							<PaginationItem>
+								<PaginationNext
+									size="sm"
+									disabled={page >= last}
+									onClick={() => onPage(page + 1)}
+								/>
+							</PaginationItem>
+						</PaginationContent>
+					</Pagination>
+				</div>
+			</div>
+		);
+	}
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-3 border-t px-1 pt-3">
 			<p
@@ -50,31 +139,7 @@ export function RecordPagination({ records, size, onPage, onSize }) {
 			>
 				{from ?? 0}–{to ?? 0} of {total.toLocaleString()} records
 			</p>
-			<div className="flex items-center gap-2">
-				<Label htmlFor={id}>Rows per page</Label>
-				<Select
-					items={sizes}
-					value={String(size)}
-					onValueChange={(value) => onSize(Number(value))}
-				>
-					<SelectTrigger
-						id={id}
-						size="sm"
-					>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{sizes.map(({ value, label }) => (
-							<SelectItem
-								key={value}
-								value={value}
-							>
-								{label}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			</div>
+			{sizeSelector}
 			<nav
 				className="flex flex-wrap items-center gap-1"
 				aria-label="Pagination"

@@ -7,11 +7,102 @@ const status = (values) => ["status", values ? choices(values) : "text"];
 const catalog = [status(), ["provider_id", "number"], ["category_id", "number"]];
 const catalogFields = ["title", "status", "provider_profile.display_name", "category.name"];
 
+export const providerTabs = [{ value: "all", label: "All providers" }, ...choices("approved pending rejected draft")];
+
+export const providerDrilldowns = {
+	new_provider_profiles: { label: "New provider profiles", period: true },
+	providers_receiving_bookings: { label: "Providers receiving bookings", period: true },
+	approved_active_providers: { label: "Approved and active" },
+	providers_without_published_listings: { label: "Providers without published listings" },
+};
+
+export function providerListFilters(params) {
+	const tab = params.get("status");
+	const status = providerTabs.some(({ value }) => value === tab) ? tab : "all";
+	const search = params.get("search")?.trim().slice(0, 100);
+	const accountStatus = params.get("account_status");
+	const approvalStatus = params.get("approval_status");
+	const metric = params.get("marketplace_metric");
+	const periodFrom = params.get("period_from");
+	const periodBefore = params.get("period_before");
+	const drilldown = Object.hasOwn(providerDrilldowns, metric) ? providerDrilldowns[metric] : null;
+
+	return {
+		status,
+		...(search && { search }),
+		...(providerTabs.some(({ value }) => value !== "all" && value === approvalStatus) && {
+			approval_status: approvalStatus,
+		}),
+		...(["active", "suspended"].includes(accountStatus) && { account_status: accountStatus }),
+		...(drilldown &&
+			(!drilldown.period || (periodFrom && periodBefore)) && {
+				marketplace_metric: metric,
+				...(drilldown.period && { period_from: periodFrom, period_before: periodBefore }),
+			}),
+	};
+}
+
+const providerCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+export function providerRecordPage(rows, filters, sorting, page, size, accountIds) {
+	const search = filters.search?.toLocaleLowerCase();
+	const matching = rows.filter(
+		(row) =>
+			(filters.status === "all" || row.approval_status === filters.status) &&
+			(!filters.approval_status || row.approval_status === filters.approval_status) &&
+			(!accountIds || accountIds.has(String(row.id))) &&
+			(!search || [row.display_name, row.city].some((value) => value?.toLocaleLowerCase().includes(search))),
+	);
+	const { id, desc } = sorting;
+	matching.sort((left, right) => {
+		const order =
+			id === "created_at"
+				? (Date.parse(left.created_at) || 0) - (Date.parse(right.created_at) || 0)
+				: providerCollator.compare(left[id] ?? "", right[id] ?? "");
+		return desc ? -order : order;
+	});
+	const total = matching.length;
+	const offset = (page - 1) * size;
+	const data = matching.slice(offset, offset + size);
+	return {
+		data,
+		total,
+		current_page: page,
+		last_page: Math.max(1, Math.ceil(total / size)),
+		from: data.length ? offset + 1 : null,
+		to: data.length ? offset + data.length : null,
+	};
+}
+
+export function providerInitials(name) {
+	const words = name.trim().split(/\s+/u).filter(Boolean);
+	return (
+		[words[0], words.length > 1 ? words.at(-1) : null]
+			.filter(Boolean)
+			.map((word) => Array.from(word)[0])
+			.join("")
+			.toLocaleUpperCase() || "?"
+	);
+}
+
+const signedProviderCount = new Intl.NumberFormat(undefined, { signDisplay: "exceptZero" });
+const providerPercent = new Intl.NumberFormat(undefined, {
+	style: "percent",
+	maximumFractionDigits: 2,
+	signDisplay: "exceptZero",
+});
+
+export function providerComparison(comparison) {
+	if (Number.isFinite(comparison?.percent_change)) return providerPercent.format(comparison.percent_change / 100);
+	if (Number.isFinite(comparison?.absolute_change)) return signedProviderCount.format(comparison.absolute_change);
+	return null;
+}
+
 export const resources = {
 	providers: {
 		title: "Providers",
 		columns: ["display_name", "city", "approval_status", "created_at"],
-		filters: [status("pending approved rejected all"), ["account_status", choices("active suspended")]],
+		filters: [["account_status", choices("active suspended")]],
 		searchFields: ["display_name", "city"],
 	},
 	users: {
@@ -63,7 +154,7 @@ export const resources = {
 export const searchable = ["providers", "users", "bookings", "categories", "spaces", "services", "packages"];
 export const resourceDescriptions = {
 	providers: {
-		list: "Review provider profiles and manage their approval status.",
+		list: "Manage provider accounts, applications and marketplace participation.",
 		detail: "View this provider’s public information and approval status.",
 	},
 	users: {
