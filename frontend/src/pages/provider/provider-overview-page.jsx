@@ -25,6 +25,7 @@ import {
 import { formatBookingValue, kpiPresentation } from "@/features/provider/overview/utils/provider-overview-model.js";
 import { providerMaxReportingDays } from "@/features/provider/overview/utils/provider-overview-preferences.js";
 import { providerDestination } from "@/layouts/provider/provider-sidebar.jsx";
+import { bookingDrillDown } from "@/features/provider/bookings/utils/provider-booking-model.js";
 
 const actions = [
 	{ id: "create-space", destination: "spaces", label: "Create Space", suffix: "/new" },
@@ -37,7 +38,14 @@ const actions = [
 	{ id: "open-ai", destination: "ai", label: "Open AI Assistant" },
 ];
 const exportLabels = { bookings: "Bookings", booking_value: "Booking Value" };
-const enabledActions = ["create-space", "create-service", "create-package", "add-equipment", "manage-availability"];
+const enabledActions = [
+	"create-space",
+	"create-service",
+	"create-package",
+	"add-equipment",
+	"manage-availability",
+	"manage-bookings",
+];
 
 function QuickActions({ enabled = [] }) {
 	const links = actions.flatMap((action) => {
@@ -172,10 +180,16 @@ function ProviderKpis({ definitions, data, pending, failed }) {
 					metric,
 					data.charts.find(({ id }) => id === trendId),
 				);
+				const target = bookingDrillDown(definition.id, data.period);
+				const reading = target
+					? { ...presentation.reading, drill_down: { path: target } }
+					: presentation.reading;
 				return (
 					<OverviewKpiCard
 						key={definition.id}
 						{...presentation}
+						reading={reading}
+						resolveDestination={() => target}
 						period={{ is_partial: false }}
 						formatValue={definition.unit === "JOD" ? formatBookingValue : undefined}
 						wrapValue={definition.unit === "JOD"}

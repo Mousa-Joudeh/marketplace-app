@@ -90,6 +90,20 @@ export const providerRoutes = [
 					},
 					...catalogRoutes,
 					{
+						path: "bookings",
+						handle: { providerLabel: "Bookings" },
+						lazy: () => import("@/pages/provider/provider-bookings-page.jsx"),
+					},
+					...[
+						["", "Booking", "details"],
+						["/messages", "Booking messages", "messages"],
+						["/deliveries", "Booking deliveries", "deliveries"],
+					].map(([suffix, providerLabel, bookingTab]) => ({
+						path: "bookings/:bookingId" + suffix,
+						handle: { providerLabel, bookingTab },
+						lazy: () => import("@/pages/provider/provider-booking-detail-page.jsx"),
+					})),
+					{
 						path: "availability",
 						handle: { providerLabel: "Availability" },
 						lazy: () => import("@/pages/provider/provider-availability-page.jsx"),

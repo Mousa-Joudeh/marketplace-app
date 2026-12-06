@@ -40,3 +40,23 @@ The user reported successful local Provider sign-in and Overview smoke testing. 
 | Medium   | P3 component responsibilities       | Catalog item, availability and security components combine orchestration, feature state and presentation.                                                                        | Open   | Identify focused splits with coverage for incomplete saves, errors and cross-account state.                                                |
 | Medium   | CSRF and multipart transport        | P1 evidence and P3 workspace uploads maintain separate CSRF and multipart implementations.                                                                                       | Open   | Unify proven shared behavior and verify request bounds, cancellation and safe retry across both flows.                                     |
 | High     | P1–P3 integrated verification       | Local and mocked smoke results leave the full Laravel integration, authorization matrix and database reconciliation open. Earlier P1/P2 architecture findings above remain open. | Open   | Confirm session-backed API behavior, ownership, state transitions and consistency with authoritative data using an authorized environment. |
+
+## Provider roadmap and P3 read-only smoke
+
+The user reported that P3 manual read-only smoke testing passed. Laravel integration for writes, the full authorization matrix, and data reconciliation remain open. Existing P1–P3 findings remain in the backlog above.
+
+| Phase | Scope                              |
+| ----- | ---------------------------------- |
+| P4    | Booking Operations                 |
+| P5    | Business Reporting & AI            |
+| P6    | Premium UI/UX & Product Refinement |
+| P7    | Final Quality & Release Review     |
+
+P4 provides operational workflows. Non-critical visual refinements remain in P6. A direct activity link for delivery creation remains unavailable because the activity projection has the delivery ID without its booking ID. The booking API does not provide list filters equivalent to unread threads or upcoming confirmed bookings. The workspace exposes those supported deep links through the operational queue instead.
+
+### P4 follow-up items
+
+- **Delivery successor detection · Open.** The loaded history page and most recent page can miss an existing successor on another page. Laravel remains authoritative and rejects a second successor with 409. Revisit direct successor metadata if the workflow needs reliable eligibility before submission.
+- **Message retry on navigation · Open.** The retry UUID, original payload and attachment stay in memory while the thread is mounted. Navigation discards that state. Reopen and inspect the thread before resending an unconfirmed message. Review a scoped draft strategy separately.
+- **Header Alerts · Verification open.** Playwright with mocked APIs verified that unfiltered Header alerts open booking details and typed unread-thread alerts open Messages. Denied and unavailable Header destinations still need verification against Laravel.
+- **Architecture and integration · Open.** Retain the P1–P3 Auth Layout, shared workspace utilities, picker, transport and component responsibility findings. P4 also shares file download UI through the bookings export component. Full Laravel integration, authorization and data reconciliation still require an authorized environment.

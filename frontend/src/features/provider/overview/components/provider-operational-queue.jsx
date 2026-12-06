@@ -1,4 +1,6 @@
 import { Badge } from "@/components/ui/badge";
+import { Link } from "react-router";
+import { queueBookingRoute } from "@/features/provider/bookings/utils/provider-booking-model.js";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +14,7 @@ export function ProviderQueueItems({ items, emptyMessage }) {
 		<ul className="divide-y">
 			{visible.map(({ type, subject_id, booking_id, occurred_or_due_at }) => {
 				const time = providerTimestamp(occurred_or_due_at);
+				const route = queueBookingRoute(type, booking_id);
 				return (
 					<li
 						key={type + ":" + subject_id}
@@ -20,7 +23,18 @@ export function ProviderQueueItems({ items, emptyMessage }) {
 						<div className="min-w-0">
 							<p className="text-sm font-medium">{queueTypes[type]}</p>
 							<p className="text-muted-foreground text-xs">
-								{type === "unanswered_review" ? "Review #" + subject_id : "Booking #" + booking_id}
+								{route ? (
+									<Link
+										to={route}
+										className="underline"
+									>
+										Booking #{booking_id}
+									</Link>
+								) : type === "unanswered_review" ? (
+									"Review #" + subject_id
+								) : (
+									"Booking #" + booking_id
+								)}
 							</p>
 						</div>
 						{type === "delivery_overdue" && <Badge variant="destructive">Overdue</Badge>}

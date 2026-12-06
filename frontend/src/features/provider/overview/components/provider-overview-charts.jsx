@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router";
+import { bookingDrillDown } from "@/features/provider/bookings/utils/provider-booking-model.js";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -16,7 +18,7 @@ function PeriodLabel({ label, range }) {
 	);
 }
 
-function ChartValues({ title, model, formatValue }) {
+function ChartValues({ title, model, formatValue, chartId, period }) {
 	return (
 		<Dialog>
 			<DialogTrigger
@@ -54,6 +56,12 @@ function ChartValues({ title, model, formatValue }) {
 							{model.rows.flatMap((row) =>
 								model.entries.flatMap(({ key, label }) => {
 									const point = row.points[key];
+									const [from, until] = point?.range?.split(" – ") ?? [];
+									const route = bookingDrillDown(
+										chartId,
+										chartId === "bookings_created_trend" ? { from, until } : period,
+										chartId === "booking_status" ? row.id : undefined,
+									);
 									return point ? (
 										<tr
 											key={row.id + ":" + key}
@@ -62,7 +70,24 @@ function ChartValues({ title, model, formatValue }) {
 											<td className="p-2">{point.range ?? row.label}</td>
 											<td className="p-2">{label}</td>
 											<td className="p-2 tabular-nums">
-												{point.value === null ? "—" : formatValue(point.value)}
+												{point.value === null ? (
+													"—"
+												) : route ? (
+													<Link
+														className="underline"
+														to={route}
+														aria-label={
+															"View bookings for " +
+															(point.range ?? row.label) +
+															", " +
+															label
+														}
+													>
+														{formatValue(point.value)}
+													</Link>
+												) : (
+													formatValue(point.value)
+												)}
 											</td>
 										</tr>
 									) : (
@@ -93,6 +118,8 @@ function ProviderChartCard({ definition, chart, failed, large }) {
 						<ChartValues
 							title={definition.label}
 							model={presentation.model}
+							chartId={definition.id}
+							period={chart.data.period}
 							formatValue={formatValue ?? formatChartValue}
 						/>
 					</CardAction>

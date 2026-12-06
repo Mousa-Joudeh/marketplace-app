@@ -18,7 +18,7 @@ const providerNavigation = [
 		"Workspace",
 		[
 			{ id: "overview", label: "Overview", path: "/provider/overview", icon: Analytics01Icon, available: true },
-			{ id: "bookings", label: "Bookings", path: "/provider/bookings" },
+			{ id: "bookings", label: "Bookings", path: "/provider/bookings", icon: Calendar03Icon, available: true },
 			{
 				id: "availability",
 				label: "Availability",

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router";
+import { bookingRoute } from "@/features/provider/bookings/utils/provider-booking-model.js";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -95,23 +97,37 @@ export function ProviderActivityFeed({ accountId, period, onDenied }) {
 				)}
 				{items.length > 0 && (
 					<ul className="divide-y">
-						{items.map(({ id, type: event, subject_id, occurred_at }) => (
-							<li
-								key={id}
-								className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm"
-							>
-								<p className="font-medium">
-									{activityTypes[event]}{" "}
-									<span className="text-muted-foreground font-normal">#{subject_id}</span>
-								</p>
-								<time
-									className="text-muted-foreground text-xs"
-									dateTime={occurred_at}
+						{items.map(({ id, type: event, subject_id, occurred_at }) => {
+							const route = ["provider.booking.accepted", "provider.booking.rejected"].includes(event)
+								? bookingRoute(subject_id)
+								: null;
+							return (
+								<li
+									key={id}
+									className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm"
 								>
-									{providerTimestamp(occurred_at)}
-								</time>
-							</li>
-						))}
+									<p className="font-medium">
+										{activityTypes[event]}{" "}
+										{route ? (
+											<Link
+												to={route}
+												className="font-normal underline"
+											>
+												#{subject_id}
+											</Link>
+										) : (
+											<span className="text-muted-foreground font-normal">#{subject_id}</span>
+										)}
+									</p>
+									<time
+										className="text-muted-foreground text-xs"
+										dateTime={occurred_at}
+									>
+										{providerTimestamp(occurred_at)}
+									</time>
+								</li>
+							);
+						})}
 					</ul>
 				)}
 				{activity.hasNextPage && !activity.isFetchNextPageError && (
