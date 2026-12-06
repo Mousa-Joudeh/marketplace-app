@@ -23,7 +23,7 @@ export function AskAiButton() {
 		<MotionLink
 			to={adminPages.aiInsights.path}
 			aria-label="Ask AI"
-			className={buttonVariants({ variant: "ghost", size: "sm", className: "ask-ai-button" })}
+			className={buttonVariants({ variant: "ghost", size: "default", className: "ask-ai-button" })}
 			data-reduced-motion={animate ? undefined : ""}
 			initial={false}
 			whileHover={animate ? "hover" : undefined}

@@ -40,7 +40,7 @@ export function RecordLink({ kind, id, name, onOpen }) {
 	);
 }
 
-export function RecordMenu({ kind, id, name, onOpen, detailsTo, triggerVariant = "outline" }) {
+export function RecordMenu({ kind, id, name, onOpen, detailsTo, triggerVariant = "ghost" }) {
 	const trigger = useRef(null);
 	return (
 		<DropdownMenu>

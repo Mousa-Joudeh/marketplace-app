@@ -88,7 +88,7 @@ function ToastViewport() {
 					<Toast.Root
 						key={toast.id}
 						toast={toast}
-						className="bg-popover text-popover-foreground rounded-xl border p-4 shadow-lg"
+						className="bg-popover text-popover-foreground rounded border p-4 shadow"
 					>
 						<Toast.Content className="flex items-start justify-between gap-2">
 							<div>
