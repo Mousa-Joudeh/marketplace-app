@@ -7,7 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate, useParams } from "react-router";
 import { z } from "zod";
 import { records } from "@/services/api/resources";
-import { Button } from "@/components/ui/button";
+import { request } from "../../services/api/client";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -356,6 +357,25 @@ function ProviderReview({ row }) {
 			{data && !application.isFetching && !application.isError && (
 				<>
 					<Fields row={data} />
+					{Number.isInteger(data.application_revision) && data.application_revision > 0 && (
+						<div className="flex flex-wrap gap-2">
+							{data.documents
+								?.filter(({ type }) =>
+									["identity", "business_registration", "business_authorization"].includes(type),
+								)
+								.map(({ type }) => (
+									<a
+										key={type}
+										className={buttonVariants({ variant: "outline", size: "sm" })}
+										href={`${resourcePath("providers")}/${encodeURIComponent(row.id)}/application/${data.application_revision}/documents/${type}`}
+										target="_blank"
+										rel="noopener"
+									>
+										Download {columnLabel(type).toLowerCase()} evidence
+									</a>
+								))}
+						</div>
+					)}
 					<RecordActions
 						kind="providers"
 						row={{ ...row, approval_status: data.approval_status }}
@@ -371,8 +391,54 @@ function ProviderReview({ row }) {
 	);
 }
 
+function ProviderAccount({ id }) {
+	const preview = useQuery({
+		queryKey: ["record", "providers", String(id), "account-preview"],
+		queryFn: ({ signal }) =>
+			request(resourcePath("providers") + "/" + encodeURIComponent(id) + "?view=preview", { signal }),
+	});
+	const account = preview.data?.data?.related?.account;
+	if (preview.isPending)
+		return (
+			<Skeleton
+				aria-label="Loading provider account"
+				className="h-9 w-44"
+			/>
+		);
+	if (preview.isError)
+		return (
+			<Button
+				size="sm"
+				variant="outline"
+				onClick={() => preview.refetch()}
+			>
+				Retry related account
+			</Button>
+		);
+	if (account?.type !== "users" || !/^[1-9]\d*$/.test(account.id)) return null;
+	return (
+		<div className="flex flex-wrap items-center gap-3">
+			<Link
+				className={buttonVariants({ variant: "outline", size: "sm" })}
+				to={adminPages.users.path + "/" + account.id}
+			>
+				Manage related account
+			</Link>
+			<span className="text-muted-foreground text-sm">
+				{columnLabel(preview.data.data.account_status ?? "unknown")}
+			</span>
+		</div>
+	);
+}
+
 function RecordContextActions({ kind, row }) {
-	if (kind === "providers") return row.approval_status === "pending" ? <ProviderReview row={row} /> : null;
+	if (kind === "providers")
+		return (
+			<div className="flex w-full min-w-0 flex-col gap-3">
+				<ProviderAccount id={row.id} />
+				{row.approval_status === "pending" && <ProviderReview row={row} />}
+			</div>
+		);
 	return (
 		<RecordActions
 			kind={kind}
