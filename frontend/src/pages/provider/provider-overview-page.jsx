@@ -1,31 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useOutletContext } from "react-router";
-import { Download01Icon, Task01Icon } from "@hugeicons/core-free-icons";
+import { Task01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { OverviewKpiCard } from "@/features/dashboard/components/overview-kpi-card";
 import { ReportingPeriodPicker } from "@/features/dashboard/components/reporting-period-picker";
 import { ProviderOperationalQueue } from "@/features/provider/overview/components/provider-operational-queue.jsx";
 import { ProviderActivityFeed } from "@/features/provider/overview/components/provider-activity-feed.jsx";
-import { ProviderOverviewCharts } from "@/features/provider/overview/components/provider-overview-charts.jsx";
+import {
+	ProviderKpis,
+	ProviderOverviewCharts,
+} from "@/features/provider/overview/components/provider-overview-charts.jsx";
 import { ProviderOverviewCustomization } from "@/features/provider/overview/components/provider-overview-customization.jsx";
-import { isOverviewAccessError, providerOverview } from "@/features/provider/overview/api/provider-overview.api.js";
 import {
 	useProviderOverview,
 	useWorkspaceAccessErrors,
 } from "@/features/provider/overview/hooks/use-provider-overview.js";
-import { formatBookingValue, kpiPresentation } from "@/features/provider/overview/utils/provider-overview-model.js";
+import { ProviderReportExport } from "@/features/provider/reporting/components/provider-report-export.jsx";
 import { providerMaxReportingDays } from "@/features/provider/overview/utils/provider-overview-preferences.js";
 import { providerDestination } from "@/layouts/provider/provider-sidebar.jsx";
-import { bookingDrillDown } from "@/features/provider/bookings/utils/provider-booking-model.js";
 
 const actions = [
 	{ id: "create-space", destination: "spaces", label: "Create Space", suffix: "/new" },
@@ -37,7 +29,6 @@ const actions = [
 	{ id: "manage-deliveries", destination: "bookings", label: "Manage Deliveries" },
 	{ id: "open-ai", destination: "ai", label: "Open AI Assistant" },
 ];
-const exportLabels = { bookings: "Bookings", booking_value: "Booking Value" };
 const enabledActions = [
 	"create-space",
 	"create-service",
@@ -45,6 +36,7 @@ const enabledActions = [
 	"add-equipment",
 	"manage-availability",
 	"manage-bookings",
+	"open-ai",
 ];
 
 function QuickActions({ enabled = [] }) {
@@ -73,130 +65,6 @@ function QuickActions({ enabled = [] }) {
 				</Link>
 			))}
 		</nav>
-	);
-}
-
-function ExportReport({ period, onDenied }) {
-	const inFlight = useRef(null);
-	const [pending, setPending] = useState(false);
-	const [error, setError] = useState("");
-
-	useEffect(() => () => inFlight.current?.abort(), []);
-
-	async function download(report) {
-		if (inFlight.current) return;
-		const controller = new AbortController();
-		inFlight.current = controller;
-		setError("");
-		setPending(true);
-		try {
-			const blob = await providerOverview.exportReport(report, period, controller.signal);
-			const objectUrl = URL.createObjectURL(blob);
-			const link = document.createElement("a");
-			link.href = objectUrl;
-			link.download =
-				"provider-" + report.replaceAll("_", "-") + "-" + period.date_from + "-" + period.date_to + ".csv";
-			document.body.append(link);
-			link.click();
-			link.remove();
-			window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
-		} catch (failure) {
-			if (controller.signal.aborted) return;
-			if (isOverviewAccessError(failure)) onDenied(failure.status);
-			else
-				setError(
-					failure.status === 422
-						? "Could not export this date range. Try a shorter period."
-						: "Could not download this report. Try again.",
-				);
-		} finally {
-			inFlight.current = null;
-			if (!controller.signal.aborted) setPending(false);
-		}
-	}
-
-	return (
-		<>
-			<DropdownMenu>
-				<DropdownMenuTrigger
-					render={
-						<Button
-							variant="outline"
-							disabled={pending}
-						/>
-					}
-				>
-					<HugeiconsIcon
-						icon={Download01Icon}
-						aria-hidden="true"
-					/>
-					{pending ? "Exporting…" : "Export CSV"}
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end">
-					<DropdownMenuGroup>
-						{Object.entries(exportLabels).map(([id, label]) => (
-							<DropdownMenuItem
-								key={id}
-								onClick={() => void download(id)}
-							>
-								{label}
-							</DropdownMenuItem>
-						))}
-					</DropdownMenuGroup>
-				</DropdownMenuContent>
-			</DropdownMenu>
-			{error && (
-				<p
-					className="text-destructive basis-full text-sm"
-					role="alert"
-				>
-					{error}
-				</p>
-			)}
-		</>
-	);
-}
-
-function ProviderKpis({ definitions, data, pending, failed }) {
-	if (!definitions.length) return <p className="text-muted-foreground text-sm">No KPI cards selected.</p>;
-	if (failed) return null;
-	return (
-		<div
-			aria-busy={pending}
-			className="grid min-w-0 auto-rows-[9.25rem] gap-3 @[29.25rem]:grid-cols-2 @[44.25rem]:grid-cols-3 @[59.25rem]:grid-cols-4 [.compact_&]:auto-rows-[8.75rem]"
-		>
-			{definitions.map((definition) => {
-				if (pending || !data)
-					return (
-						<Skeleton
-							key={definition.id}
-							aria-label="Loading KPI"
-						/>
-					);
-				const metric = data.kpis.find(({ id }) => id === definition.id);
-				const trendId = definition.id + "_trend";
-				const presentation = kpiPresentation(
-					definition,
-					metric,
-					data.charts.find(({ id }) => id === trendId),
-				);
-				const target = bookingDrillDown(definition.id, data.period);
-				const reading = target
-					? { ...presentation.reading, drill_down: { path: target } }
-					: presentation.reading;
-				return (
-					<OverviewKpiCard
-						key={definition.id}
-						{...presentation}
-						reading={reading}
-						resolveDestination={() => target}
-						period={{ is_partial: false }}
-						formatValue={definition.unit === "JOD" ? formatBookingValue : undefined}
-						wrapValue={definition.unit === "JOD"}
-					/>
-				);
-			})}
-		</div>
 	);
 }
 
@@ -238,7 +106,8 @@ export function Component() {
 							save({ ...preferences, preset, custom: custom ?? preferences.custom })
 						}
 					/>
-					<ExportReport
+					<ProviderReportExport
+						key={[user.id, period.date_from, period.date_to].join(":")}
 						period={period}
 						onDenied={onDenied}
 					/>

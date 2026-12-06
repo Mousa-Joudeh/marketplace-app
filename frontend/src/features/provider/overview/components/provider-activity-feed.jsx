@@ -7,14 +7,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useProviderActivity, useWorkspaceAccessErrors } from "../hooks/use-provider-overview.js";
 import { activityTypes, providerTimestamp } from "../utils/provider-overview-model.js";
 
-export function ProviderActivityFeed({ accountId, period, onDenied }) {
+export function ProviderActivityFeed({ accountId, period, appliedPeriod, onDenied }) {
 	const [type, setType] = useState("");
 	const [range, setRange] = useState("recent");
-	const activity = useProviderActivity(accountId, { type, period: range === "period" ? period : null });
+	const activity = useProviderActivity(accountId, {
+		type,
+		period: appliedPeriod === undefined ? (range === "period" ? period : null) : appliedPeriod,
+	});
 	const denied = useWorkspaceAccessErrors(onDenied, activity.error);
-	const items =
+	const events =
 		activity.data?.pages.flatMap((page) => page.data).filter((item) => Object.hasOwn(activityTypes, item.type)) ??
 		[];
+	const items = [...new Map(events.map((event) => [event.id, event])).values()];
 	if (denied) return null;
 
 	return (
@@ -48,17 +52,19 @@ export function ProviderActivityFeed({ accountId, period, onDenied }) {
 							))}
 						</select>
 					</label>
-					<label className="grid gap-1 text-xs">
-						Activity dates
-						<select
-							value={range}
-							onChange={(event) => setRange(event.target.value)}
-							className="bg-background rounded-md border px-2 py-2 text-sm"
-						>
-							<option value="recent">All dates</option>
-							<option value="period">Reporting period</option>
-						</select>
-					</label>
+					{appliedPeriod === undefined && (
+						<label className="grid gap-1 text-xs">
+							Activity dates
+							<select
+								value={range}
+								onChange={(event) => setRange(event.target.value)}
+								className="bg-background rounded-md border px-2 py-2 text-sm"
+							>
+								<option value="recent">All dates</option>
+								<option value="period">Reporting period</option>
+							</select>
+						</label>
+					)}
 				</div>
 				{activity.isPending && (
 					<div
@@ -117,6 +123,14 @@ export function ProviderActivityFeed({ accountId, period, onDenied }) {
 											</Link>
 										) : (
 											<span className="text-muted-foreground font-normal">#{subject_id}</span>
+										)}
+										{event === "provider.review.replied" && (
+											<Link
+												to="/provider/reviews"
+												className="ml-2 font-normal underline"
+											>
+												Open Reviews
+											</Link>
 										)}
 									</p>
 									<time

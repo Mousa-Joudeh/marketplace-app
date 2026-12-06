@@ -31,7 +31,16 @@ export function ProviderQueueItems({ items, emptyMessage }) {
 										Booking #{booking_id}
 									</Link>
 								) : type === "unanswered_review" ? (
-									"Review #" + subject_id
+									<>
+										Review #{subject_id}
+										{" · "}
+										<Link
+											to="/provider/reviews"
+											className="underline"
+										>
+											Open Reviews
+										</Link>
+									</>
 								) : (
 									"Booking #" + booking_id
 								)}

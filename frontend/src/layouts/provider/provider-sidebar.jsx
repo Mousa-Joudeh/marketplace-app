@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router";
 import {
+	AiMagicIcon,
 	Analytics01Icon,
 	Briefcase01Icon,
 	Calendar03Icon,
@@ -58,12 +59,18 @@ const providerNavigation = [
 	[
 		"Business",
 		[
-			{ id: "analytics", label: "Analytics", path: "/provider/analytics" },
-			{ id: "finance", label: "Finance", path: "/provider/finance" },
-			{ id: "reviews", label: "Reviews", path: "/provider/reviews" },
+			{
+				id: "analytics",
+				label: "Analytics",
+				path: "/provider/analytics",
+				icon: Analytics01Icon,
+				available: true,
+			},
+			{ id: "finance", label: "Finance", path: "/provider/finance", icon: Briefcase01Icon, available: true },
+			{ id: "reviews", label: "Reviews", path: "/provider/reviews", icon: Camera01Icon, available: true },
 		],
 	],
-	["Intelligence", [{ id: "ai", label: "AI Assistant", path: "/provider/ai" }]],
+	["Intelligence", [{ id: "ai", label: "AI Assistant", path: "/provider/ai", icon: AiMagicIcon, available: true }]],
 	[
 		"Account",
 		[
@@ -75,7 +82,7 @@ const providerNavigation = [
 				available: true,
 			},
 			{ id: "portfolio", label: "Portfolio", path: "/provider/portfolio", icon: Camera01Icon, available: true },
-			{ id: "activity", label: "Activity", path: "/provider/activity" },
+			{ id: "activity", label: "Activity", path: "/provider/activity", icon: Calendar03Icon, available: true },
 			{
 				id: "security",
 				label: "Account Security",

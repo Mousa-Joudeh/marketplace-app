@@ -79,6 +79,31 @@ export const providerRoutes = [
 						lazy: () => import("@/pages/provider/provider-overview-page.jsx"),
 					},
 					{
+						path: "analytics",
+						handle: { providerLabel: "Analytics" },
+						lazy: () => import("@/pages/provider/provider-analytics-page.jsx"),
+					},
+					{
+						path: "finance",
+						handle: { providerLabel: "Finance" },
+						lazy: () => import("@/pages/provider/provider-finance-page.jsx"),
+					},
+					{
+						path: "reviews",
+						handle: { providerLabel: "Reviews" },
+						lazy: () => import("@/pages/provider/provider-reviews-page.jsx"),
+					},
+					{
+						path: "ai",
+						handle: { providerLabel: "AI Assistant" },
+						lazy: () => import("@/pages/provider/provider-ai-page.jsx"),
+					},
+					{
+						path: "activity",
+						handle: { providerLabel: "Activity" },
+						lazy: () => import("@/pages/provider/provider-activity-page.jsx"),
+					},
+					{
 						path: "profile",
 						handle: { providerLabel: "Business Profile" },
 						lazy: () => import("@/pages/provider/provider-profile-page.jsx"),

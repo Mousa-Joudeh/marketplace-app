@@ -60,3 +60,16 @@ P4 provides operational workflows. Non-critical visual refinements remain in P6.
 - **Message retry on navigation · Open.** The retry UUID, original payload and attachment stay in memory while the thread is mounted. Navigation discards that state. Reopen and inspect the thread before resending an unconfirmed message. Review a scoped draft strategy separately.
 - **Header Alerts · Verification open.** Playwright with mocked APIs verified that unfiltered Header alerts open booking details and typed unread-thread alerts open Messages. Denied and unavailable Header destinations still need verification against Laravel.
 - **Architecture and integration · Open.** Retain the P1–P3 Auth Layout, shared workspace utilities, picker, transport and component responsibility findings. P4 also shares file download UI through the bookings export component. Full Laravel integration, authorization and data reconciliation still require an authorized environment.
+
+## P5 reporting and AI follow-up
+
+The user reported that P4 manual smoke testing passed 10/10. All unresolved P1–P4 findings above remain open.
+
+P5 frontend regression passed 183 tests. Browser checks with mocked APIs covered Analytics comparisons and drill-downs, Finance CSV, review replies and conflicts, Activity pagination, AI advice and entitlement loss, and mobile navigation. Live Laravel verification remains open.
+
+- **Reporting and AI integration · Open for P7.** Verify live Laravel sessions, operational authorization, cross-Provider isolation, analytics and finance reconciliation, reply concurrency, CSV limits, activity cursor behavior, and AI entitlement and quota handling in an authorized environment. Live AI calls require separate approval.
+- **Contract limits.** Finance shows booking value and unavailable settlement status. Review events and queue items open the Reviews list. Delivery creation events lack a parent booking ID. AI advice is advisory and session-page only. Provisioning and billing remain deferred.
+- **Architecture and design · Open.** P5 reuses Overview workspace hooks and shares CSV download handling with Bookings. The AI booking picker adds another paginated picker variant. Include these consumers in the existing architectural review and defer visual refinements to P6.
+- **Anonymous review privacy · Open.** The Provider review payload includes the booking ID for anonymous reviews. The booking link, displayed dates, and review text can allow correlation with a customer. Verify the intended anonymity policy and have the backend enforce any required field restrictions.
+- **AI evidence validation · Open.** The frontend validates the response envelope and renders allowlisted evidence fields as text. Nested evidence shapes still rely on the backend contract. Add per-tool shape checks and malformed-evidence cases during the integration review.
+- **Bundle size · Open.** The existing production entry chunk exceeds Vite’s 500 kB warning threshold. Measure route load costs as part of the existing performance follow-up.

@@ -12,17 +12,45 @@ function dates(period) {
 	return { from: period.date_from, until: period.date_to };
 }
 
-export function dashboardPath(period, selection) {
-	const params = new URLSearchParams({ ...dates(period), compare: "previous" });
+function reportPath(path, period, selection, compare) {
+	const params = new URLSearchParams(dates(period));
+	if (compare) params.set("compare", "previous");
 	for (const field of ["kpi_ids", "chart_ids"]) {
 		for (const id of selection[field]) params.append(field + "[]", id);
 	}
-	return url("/dashboard", params);
+	return url(path, params);
+}
+
+export function dashboardPath(period, selection) {
+	return reportPath("/dashboard", period, selection, true);
+}
+
+async function downloadCsv(path, params, signal) {
+	const response = await fetch(url(path, { ...params, format: "csv" }), {
+		signal,
+		credentials: "same-origin",
+		redirect: "error",
+		cache: "no-store",
+		headers: { Accept: "application/json, text/csv" },
+	});
+	if (!response.ok) {
+		const body = response.headers.get("content-type")?.includes("application/json")
+			? await response.json().catch(() => null)
+			: null;
+		throw new ApiError(response.status, "Could not export this report.", body?.errors);
+	}
+	if (response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "text/csv") {
+		throw new Error("The server did not return a CSV file.");
+	}
+	return response.blob();
 }
 
 export const providerOverview = {
 	registry: (signal) => request(url("/dashboard/registry"), { signal }),
 	report: (period, selection, signal) => request(dashboardPath(period, selection), { signal }),
+	analytics: (period, selection, compare, signal) =>
+		request(reportPath("/analytics", period, selection, compare), { signal }),
+	financeExport: (period, signal) => downloadCsv("/finance/export", dates(period), signal),
 	queue: (signal) => request(url("/dashboard/operational-queue"), { signal }),
 	alerts: (type, signal) => request(url("/alerts", { type }), { signal }),
 	profile: (signal) => request(url("/profile"), { signal }),
@@ -35,23 +63,7 @@ export const providerOverview = {
 	},
 	async exportReport(report, period, signal) {
 		if (!reportTypes.has(report)) throw new Error("Choose a supported export.");
-		const response = await fetch(url("/analytics/export", { ...dates(period), report, format: "csv" }), {
-			signal,
-			credentials: "same-origin",
-			redirect: "error",
-			cache: "no-store",
-			headers: { Accept: "application/json, text/csv" },
-		});
-		if (!response.ok) {
-			const body = response.headers.get("content-type")?.includes("application/json")
-				? await response.json().catch(() => null)
-				: null;
-			throw new ApiError(response.status, "Could not export this report.", body?.errors);
-		}
-		if (response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "text/csv") {
-			throw new Error("The server did not return a CSV file.");
-		}
-		return response.blob();
+		return downloadCsv("/analytics/export", { ...dates(period), report }, signal);
 	},
 };
 
