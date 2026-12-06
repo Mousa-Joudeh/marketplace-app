@@ -245,6 +245,12 @@ function Application({ userId }) {
 					)}
 				</>
 			)}
+			<Link
+				className="text-sm underline"
+				to="/provider/onboarding/security"
+			>
+				Account Security
+			</Link>
 			<IdentityForm
 				label="Sign out"
 				onSubmit={signOut}

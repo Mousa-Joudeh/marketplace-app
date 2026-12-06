@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router";
-import { Analytics01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
+import {
+	Analytics01Icon,
+	Briefcase01Icon,
+	Calendar03Icon,
+	Camera01Icon,
+	Menu01Icon,
+	LockPasswordIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -12,16 +19,40 @@ const providerNavigation = [
 		[
 			{ id: "overview", label: "Overview", path: "/provider/overview", icon: Analytics01Icon, available: true },
 			{ id: "bookings", label: "Bookings", path: "/provider/bookings" },
-			{ id: "availability", label: "Availability", path: "/provider/availability" },
+			{
+				id: "availability",
+				label: "Availability",
+				path: "/provider/availability",
+				icon: Calendar03Icon,
+				available: true,
+			},
 		],
 	],
 	[
 		"Catalog",
 		[
-			{ id: "spaces", label: "Spaces", path: "/provider/catalog/spaces" },
-			{ id: "services", label: "Services", path: "/provider/catalog/services" },
-			{ id: "packages", label: "Packages", path: "/provider/catalog/packages" },
-			{ id: "equipment", label: "Equipment", path: "/provider/catalog/equipment" },
+			{ id: "spaces", label: "Spaces", path: "/provider/catalog/spaces", icon: Camera01Icon, available: true },
+			{
+				id: "services",
+				label: "Services",
+				path: "/provider/catalog/services",
+				icon: Briefcase01Icon,
+				available: true,
+			},
+			{
+				id: "packages",
+				label: "Packages",
+				path: "/provider/catalog/packages",
+				icon: Briefcase01Icon,
+				available: true,
+			},
+			{
+				id: "equipment",
+				label: "Equipment",
+				path: "/provider/catalog/equipment",
+				icon: Camera01Icon,
+				available: true,
+			},
 		],
 	],
 	[
@@ -36,10 +67,22 @@ const providerNavigation = [
 	[
 		"Account",
 		[
-			{ id: "profile", label: "Business Profile", path: "/provider/profile" },
-			{ id: "portfolio", label: "Portfolio", path: "/provider/portfolio" },
+			{
+				id: "profile",
+				label: "Business Profile",
+				path: "/provider/profile",
+				icon: Briefcase01Icon,
+				available: true,
+			},
+			{ id: "portfolio", label: "Portfolio", path: "/provider/portfolio", icon: Camera01Icon, available: true },
 			{ id: "activity", label: "Activity", path: "/provider/activity" },
-			{ id: "security", label: "Account Security", path: "/provider/account/security" },
+			{
+				id: "security",
+				label: "Account Security",
+				path: "/provider/account/security",
+				icon: LockPasswordIcon,
+				available: true,
+			},
 		],
 	],
 ];

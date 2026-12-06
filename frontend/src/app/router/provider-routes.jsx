@@ -2,6 +2,33 @@ import { Navigate } from "react-router";
 import { ProviderAuthLayout } from "@/layouts/provider/provider-auth-layout.jsx";
 import { RequireOperationalProvider } from "./guards/require-operational-provider.jsx";
 
+const catalogSections = [
+	["spaces", "Spaces", "Space"],
+	["services", "Services", "Service"],
+	["equipment", "Equipment", "Equipment"],
+	["packages", "Packages", "Package"],
+];
+
+const catalogRoutes = catalogSections.flatMap(([catalogType, label, singular]) => {
+	const path = "catalog/" + catalogType;
+	return [
+		{
+			path,
+			handle: { providerLabel: label, catalogType },
+			lazy: () => import("@/pages/provider/provider-catalog-list-page.jsx"),
+		},
+		...[
+			["new", "/new", "New " + singular],
+			["detail", "/:id", singular + " details"],
+			["edit", "/:id/edit", "Edit " + singular],
+		].map(([catalogMode, suffix, providerLabel]) => ({
+			path: path + suffix,
+			handle: { providerLabel, catalogType, catalogMode },
+			lazy: () => import("@/pages/provider/provider-catalog-item-page.jsx"),
+		})),
+	];
+});
+
 function ProviderRoutePending() {
 	return (
 		<p
@@ -35,6 +62,7 @@ export const providerRoutes = [
 			{ path: "reset-password", lazy: () => import("@/pages/provider/provider-reset-password-page.jsx") },
 			{ path: "verify-email", lazy: () => import("@/pages/provider/provider-verification-page.jsx") },
 			{ path: "onboarding", lazy: () => import("@/pages/provider/provider-onboarding-page.jsx") },
+			{ path: "onboarding/security", lazy: () => import("@/pages/provider/provider-security-page.jsx") },
 		],
 	},
 	{
@@ -49,6 +77,27 @@ export const providerRoutes = [
 						path: "overview",
 						handle: { providerLabel: "Overview" },
 						lazy: () => import("@/pages/provider/provider-overview-page.jsx"),
+					},
+					{
+						path: "profile",
+						handle: { providerLabel: "Business Profile" },
+						lazy: () => import("@/pages/provider/provider-profile-page.jsx"),
+					},
+					{
+						path: "portfolio",
+						handle: { providerLabel: "Portfolio" },
+						lazy: () => import("@/pages/provider/provider-portfolio-page.jsx"),
+					},
+					...catalogRoutes,
+					{
+						path: "availability",
+						handle: { providerLabel: "Availability" },
+						lazy: () => import("@/pages/provider/provider-availability-page.jsx"),
+					},
+					{
+						path: "account/security",
+						handle: { providerLabel: "Account Security" },
+						lazy: () => import("@/pages/provider/provider-security-page.jsx"),
 					},
 				],
 			},

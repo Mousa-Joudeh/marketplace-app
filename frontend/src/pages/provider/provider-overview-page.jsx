@@ -37,6 +37,7 @@ const actions = [
 	{ id: "open-ai", destination: "ai", label: "Open AI Assistant" },
 ];
 const exportLabels = { bookings: "Bookings", booking_value: "Booking Value" };
+const enabledActions = ["create-space", "create-service", "create-package", "add-equipment", "manage-availability"];
 
 function QuickActions({ enabled = [] }) {
 	const links = actions.flatMap((action) => {
@@ -240,7 +241,7 @@ export function Component() {
 				aria-label="Business KPIs"
 				className="@container flex min-w-0 flex-col gap-3"
 			>
-				<QuickActions />
+				<QuickActions enabled={enabledActions} />
 				<div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
 					<span>
 						{period.date_from} – {period.date_to} · {registry.timezone}
