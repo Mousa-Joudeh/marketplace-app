@@ -73,3 +73,23 @@ P5 frontend regression passed 183 tests. Browser checks with mocked APIs covered
 - **Anonymous review privacy · Open.** The Provider review payload includes the booking ID for anonymous reviews. The booking link, displayed dates, and review text can allow correlation with a customer. Verify the intended anonymity policy and have the backend enforce any required field restrictions.
 - **AI evidence validation · Open.** The frontend validates the response envelope and renders allowlisted evidence fields as text. Nested evidence shapes still rely on the backend contract. Add per-tool shape checks and malformed-evidence cases during the integration review.
 - **Bundle size · Open.** The existing production entry chunk exceeds Vite’s 500 kB warning threshold. Measure route load costs as part of the existing performance follow-up.
+
+## P6.1 shared shell and search
+
+The user reported that P5 manual smoke testing passed 10/10. All unresolved findings above remain open.
+
+- Provider search uses the owned booking and catalog list APIs. Booking matches use references. The palette displays up to five records per source with links to their existing detail pages.
+- Mocked browser regression covered Provider search and Admin sidebar modes, palette focus and payment lookup, preferences, Ask AI, notification read and clear, and sign-out. Desktop and mobile Admin headers and the desktop sidebar matched the pre-extraction markup rendered with the same fixtures.
+
+### P6.1 consolidated corrections
+
+The user reported passing manual checks for booking and all four catalog searches, no-results feedback, result navigation, alert filters and destinations, mobile drawer navigation, Ask AI navigation, Light/Dark/System, Compact Layout, Reduce Motion, High Contrast, and sidebar modes and preference persistence.
+
+Mocked browser checks verified the seven mobile header controls at 320, 375, and 425 px, Provider identity and account presentation, palette shortcuts and focus, and alert loading, empty, error, retry, cap, and navigation states. Admin desktop and mobile headers, desktop sidebar, and account menu screenshots matched before and after. Admin keyboard search, theme switching, and sign-out passed.
+
+- **Initial sidebar state · Open for the reported environment.** The initial-collapse report is separate from verified preference persistence. A desktop browser with mocked APIs rendered Expanded at 256 px with no saved Provider preference and restored all three saved modes on refresh. Capture storage, viewport, and first rendered width if the issue recurs in the affected session.
+- **Provider business logo · Open.** The authorized Provider profile responses expose the display name and omit a logo field. The shell displays business initials. Keep actual logo support open until an authorized contract supplies it.
+- **AI availability · Open.** The user reported that AI tools were unavailable. Ask AI navigation passed. Investigate entitlement, quota, and upstream configuration separately.
+- **Provider Settings · Proposed separately.** A landing page could link to Business Profile, Account Security, and Application Status and reuse Appearance Preferences.
+- **Search and Sidebar coupling · Open.** Provider search imports destination configuration from the Sidebar component. Move the configuration to a shared owner in a separately scoped change.
+- **Command palette responsibilities · Open.** The shared palette combines rendering, shortcut registration, focus management, selection, and execution handoff. Review those boundaries separately with keyboard and focus regression coverage.

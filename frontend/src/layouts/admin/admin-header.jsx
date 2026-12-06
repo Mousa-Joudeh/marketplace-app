@@ -1,7 +1,9 @@
-import { Cancel01Icon, ComputerIcon, Moon02Icon, Notification01Icon, Sun03Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Notification01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Toast } from "@base-ui/react/toast";
-import { usePreferences } from "@/app/providers/preferences";
+import { useState } from "react";
+import { ThemeSwitcher } from "@/layouts/shared/shell-actions";
+import { ShellHeader } from "@/layouts/shared/shell-chrome";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toastManager, useNotifications } from "@/store/notifications";
@@ -125,64 +127,28 @@ export function Toasts() {
 	);
 }
 
-const themes = {
-	system: { label: "System", icon: ComputerIcon, next: "dark" },
-	dark: { label: "Dark", icon: Moon02Icon, next: "light" },
-	light: { label: "Light", icon: Sun03Icon, next: "system" },
-};
-
-export function ThemeSwitcher() {
-	const { preferences, update } = usePreferences();
-	const { label, icon, next } = themes[preferences.theme];
-	const nextLabel = themes[next].label;
-	return (
-		<Button
-			variant="ghost"
-			size="icon"
-			aria-label={`Theme: ${label}`}
-			aria-description={`Switch to ${nextLabel} theme`}
-			title={`Theme: ${label} · Switch to ${nextLabel}`}
-			onClick={() => update("theme", next)}
-		>
-			<HugeiconsIcon
-				icon={icon}
-				aria-hidden="true"
-			/>
-		</Button>
-	);
-}
-
 export function AdminHeader({ control, resolveSearchPath }) {
 	const [preferencesOpen, setPreferencesOpen] = useState(false);
 	return (
-		<header className="bg-sidebar sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-5">
-			<div className="flex min-w-0 flex-1 items-center gap-2">
-				<MobileNavigation />
-				<div className="md:hidden">
-					<AdminBrand iconsOnly />
-				</div>
-				{control}
-				<AdminBreadcrumbs />
-			</div>
-			<div
-				role="group"
-				aria-label="Admin tools"
-				className="flex min-w-0 items-center gap-1 sm:gap-2"
-			>
-				<CommandPalette
-					resolvePath={resolveSearchPath}
-					onOpenPreferences={() => setPreferencesOpen(true)}
-				/>
-				<AskAiButton />
-				<ThemeSwitcher />
-				<AppearancePreferencesSheet
-					open={preferencesOpen}
-					onOpenChange={setPreferencesOpen}
-				/>
-				<NotificationMenu />
-				<AdminProfileDropdown />
-			</div>
-		</header>
+		<ShellHeader
+			mobile={<MobileNavigation />}
+			brand={<AdminBrand iconsOnly />}
+			control={control}
+			breadcrumbs={<AdminBreadcrumbs />}
+			toolsLabel="Admin tools"
+		>
+			<CommandPalette
+				resolvePath={resolveSearchPath}
+				onOpenPreferences={() => setPreferencesOpen(true)}
+			/>
+			<AskAiButton />
+			<ThemeSwitcher />
+			<AppearancePreferencesSheet
+				open={preferencesOpen}
+				onOpenChange={setPreferencesOpen}
+			/>
+			<NotificationMenu />
+			<AdminProfileDropdown />
+		</ShellHeader>
 	);
 }
-import { useState } from "react";

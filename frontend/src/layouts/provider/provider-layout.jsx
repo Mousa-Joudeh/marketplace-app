@@ -51,6 +51,7 @@ function ProviderWorkspace({ context }) {
 	}
 
 	if (denied) return null;
+	const businessName = profile.data?.data?.display_name;
 
 	const control = (
 		<SidebarControl
@@ -75,6 +76,8 @@ function ProviderWorkspace({ context }) {
 					<ProviderSidebar
 						mode={mode}
 						control={expanded ? control : null}
+						businessName={businessName}
+						approvalStatus={context.approvalStatus}
 					/>
 					<div className="min-w-0 md:pl-(--provider-sidebar-width)">
 						<ProviderHeader
@@ -82,13 +85,15 @@ function ProviderWorkspace({ context }) {
 							control={expanded ? null : control}
 							queue={queue}
 							onDenied={onDenied}
+							businessName={businessName}
+							approvalStatus={context.approvalStatus}
 						/>
 						<main
 							id="provider-content"
 							tabIndex={-1}
 							className="bg-background min-h-[calc(100dvh-4rem)] min-w-0 px-(--page-padding-inline) py-(--page-padding-block) md:px-(--page-padding-wide)"
 						>
-							<Outlet context={{ ...context, queue, businessName: profile.data?.data?.display_name }} />
+							<Outlet context={{ ...context, queue, businessName }} />
 						</main>
 					</div>
 				</MotionDiv>

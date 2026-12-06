@@ -101,7 +101,11 @@ function OperationalGate({ user }) {
 			</p>
 		);
 	}
-	return <Outlet context={{ user, registry: registry.data, onDenied }} />;
+	return (
+		<Outlet
+			context={{ user, registry: registry.data, approvalStatus: application.data.data.approval_status, onDenied }}
+		/>
+	);
 }
 
 export function RequireOperationalProvider() {
