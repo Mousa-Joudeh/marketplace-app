@@ -186,7 +186,11 @@ function actionsFor(kind, row) {
 	return [];
 }
 
-function RecordActions({ kind, row }) {
+export function reviewDecisionBody(status, reason, revision) {
+	return { status, reason, ...(revision > 0 ? { application_revision: revision } : {}) };
+}
+
+function RecordActions({ kind, row, application, onReviewConflict }) {
 	const [action, setAction] = useState(null);
 	const mutation = useWrite(kind);
 	const navigate = useNavigate();
@@ -204,11 +208,21 @@ function RecordActions({ kind, row }) {
 				id: row.id,
 				method: action.method ?? "PATCH",
 				action: action.action,
-				body: action.method === "DELETE" ? undefined : { status: action.status, ...(reason ? { reason } : {}) },
+				body:
+					action.action === "approval"
+						? reviewDecisionBody(action.status, reason, action.revision)
+						: action.method === "DELETE"
+							? undefined
+							: { status: action.status, ...(reason ? { reason } : {}) },
 			});
 			setAction(null);
 			if (action.method === "DELETE") navigate(adminPages.categories.path, { replace: true });
 		} catch (error) {
+			if (action.action === "approval" && (error.status === 409 || error.errors?.application_revision)) {
+				setAction(null);
+				onReviewConflict();
+				return;
+			}
 			form.setError(error.errors?.reason ? "reason" : "root", {
 				message: error.errors?.reason?.[0] ?? error.message,
 			});
@@ -222,7 +236,7 @@ function RecordActions({ kind, row }) {
 					variant={item.method === "DELETE" ? "destructive" : "outline"}
 					onClick={() => {
 						form.reset();
-						setAction(item);
+						setAction({ ...item, revision: application?.application_revision });
 					}}
 				>
 					{item.label}
@@ -237,7 +251,10 @@ function RecordActions({ kind, row }) {
 				>
 					<AlertDialogContent>
 						<AlertDialogTitle>{action.label}</AlertDialogTitle>
-						<AlertDialogDescription>{recordTitle(row)}</AlertDialogDescription>
+						<AlertDialogDescription>
+							{recordTitle(row)}
+							{action.revision > 0 ? ` · Application revision ${action.revision}` : ""}
+						</AlertDialogDescription>
 						<form
 							onSubmit={form.handleSubmit(submit)}
 							className="space-y-(--form-gap-tight)"
@@ -290,6 +307,77 @@ function RecordActions({ kind, row }) {
 				</AlertDialog>
 			)}
 		</div>
+	);
+}
+
+function ProviderReview({ row }) {
+	const [conflict, setConflict] = useState(false);
+	const application = useQuery({
+		queryKey: ["record", "providers", String(row.id), "application"],
+		queryFn: ({ signal }) => records.providerApplication(row.id, signal),
+		refetchOnWindowFocus: false,
+	});
+	const data = application.data?.data;
+	return (
+		<section
+			aria-label="Provider application"
+			className="w-full space-y-3"
+		>
+			<h2 className="font-semibold">Provider application</h2>
+			{conflict && (
+				<p
+					role="status"
+					className="text-sm"
+				>
+					The application or its eligibility changed. Review the current details before confirming another
+					decision.
+				</p>
+			)}
+			{application.isFetching && (
+				<Skeleton
+					aria-label="Loading application"
+					className="h-20"
+				/>
+			)}
+			{application.isError && (
+				<div
+					role="alert"
+					className="space-y-2"
+				>
+					<p>{application.error.message}</p>
+					<Button
+						variant="outline"
+						onClick={() => application.refetch()}
+					>
+						Retry application
+					</Button>
+				</div>
+			)}
+			{data && !application.isFetching && !application.isError && (
+				<>
+					<Fields row={data} />
+					<RecordActions
+						kind="providers"
+						row={{ ...row, approval_status: data.approval_status }}
+						application={data}
+						onReviewConflict={() => {
+							setConflict(true);
+							application.refetch();
+						}}
+					/>
+				</>
+			)}
+		</section>
+	);
+}
+
+function RecordContextActions({ kind, row }) {
+	if (kind === "providers") return row.approval_status === "pending" ? <ProviderReview row={row} /> : null;
+	return (
+		<RecordActions
+			kind={kind}
+			row={row}
+		/>
 	);
 }
 
@@ -438,7 +526,7 @@ export function ResourceDetail({ kind }) {
 							title={recordTitle(row)}
 							description={resourceDescriptions[kind].detail}
 						/>
-						<RecordActions
+						<RecordContextActions
 							key={id}
 							kind={kind}
 							row={row}
@@ -533,7 +621,7 @@ function RecordSheetDetails({ kind, id, mode, onClose }) {
 	return (
 		<div className="space-y-5">
 			{kind !== "categories" && (
-				<RecordActions
+				<RecordContextActions
 					kind={kind}
 					row={row}
 				/>
