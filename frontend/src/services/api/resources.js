@@ -26,6 +26,11 @@ export const records = {
 		await admin.me();
 		return (await loadMock()).detail(type, id);
 	},
+	async providerApplication(id, signal) {
+		if (!mockMode) return request(url("providers", id) + "/application", { signal });
+		const { data } = await records.detail("providers", id, signal);
+		return { data: { approval_status: data.approval_status, application_revision: 0 } };
+	},
 	async write(type, id, method, body, action) {
 		if (!mockMode) return write(url(type, id) + (action ? "/" + action : ""), method, body);
 		await admin.me();
