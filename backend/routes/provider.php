@@ -8,6 +8,7 @@ use App\Http\Controllers\Provider\ProviderBookingDeliveryController;
 use App\Http\Controllers\Provider\ProviderBookingMessageController;
 use App\Http\Controllers\Provider\ProviderCatalogController;
 use App\Http\Controllers\Provider\ProviderCatalogImageController;
+use App\Http\Controllers\Provider\ProviderCategoryController;
 use App\Http\Controllers\Provider\ProviderDashboardController;
 use App\Http\Controllers\Provider\ProviderDocumentController;
 use App\Http\Controllers\Provider\ProviderFinanceController;
@@ -47,6 +48,8 @@ Route::middleware(['auth:sanctum', EnsureProviderAccess::class])->prefix('provid
     });
 
     Route::middleware([EnsureProviderAccess::class.':verified', EnsureProviderAccess::class.':operational'])->group(function (): void {
+        Route::get('/categories', ProviderCategoryController::class)->name('categories.index');
+
         Route::get('/reviews', [ProviderReviewController::class, 'index'])->name('reviews.index');
         Route::get('/reviews/summary', [ProviderReviewController::class, 'summary'])->name('reviews.summary');
         Route::post('/reviews/{review}/reply', [ProviderReviewController::class, 'reply'])->whereNumber('review')->name('reviews.reply');

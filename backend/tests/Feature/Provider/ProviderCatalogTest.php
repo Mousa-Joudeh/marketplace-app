@@ -15,6 +15,104 @@ final class ProviderCatalogTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_category_discovery_requires_an_operational_verified_provider(): void
+    {
+        $path = '/api/provider/categories';
+        $this->getJson($path)->assertUnauthorized();
+
+        foreach (['admin', 'customer'] as $role) {
+            Auth::forgetGuards();
+            $this->actingAs(User::factory()->create([
+                'role' => $role, 'status' => 'active', 'email_verified_at' => now(),
+            ]), 'web');
+            $this->getJson($path)->assertForbidden();
+        }
+
+        [$owner, $profile] = self::provider();
+        foreach (['draft', 'pending', 'rejected'] as $status) {
+            $profile->forceFill(['approval_status' => $status])->saveOrFail();
+            Auth::forgetGuards();
+            $this->actingAs($owner->fresh(), 'web');
+            $this->getJson($path)->assertForbidden();
+        }
+
+        $profile->forceFill(['approval_status' => 'approved', 'provider_type' => null, 'reviewed_at' => null])->saveOrFail();
+        $owner->forceFill(['email_verified_at' => null])->saveOrFail();
+        Auth::forgetGuards();
+        $this->actingAs($owner->fresh(), 'web');
+        $this->getJson($path)->assertForbidden();
+
+        $owner->forceFill(['email_verified_at' => now(), 'status' => 'suspended'])->saveOrFail();
+        Auth::forgetGuards();
+        $this->actingAs($owner->fresh(), 'web');
+        $this->getJson($path)->assertForbidden();
+    }
+
+    public function test_category_discovery_paginates_active_categories_in_stable_order(): void
+    {
+        [$owner] = self::provider();
+        $this->actingAs($owner, 'web');
+        $key = 'category-'.Str::ulid();
+        $first = Category::create(['name' => 'First', 'slug' => $key.'-first', 'sort_order' => 4, 'is_active' => true]);
+        $second = Category::create(['name' => 'Second', 'slug' => $key.'-second', 'sort_order' => 4, 'is_active' => true]);
+        $earlier = Category::create(['name' => 'Earlier', 'slug' => $key.'-earlier', 'sort_order' => 1, 'is_active' => true]);
+        Category::create(['name' => 'Inactive', 'slug' => $key.'-inactive', 'sort_order' => 0, 'is_active' => false]);
+        Category::create(['name' => 'Deleted', 'slug' => $key.'-deleted', 'sort_order' => 0, 'is_active' => true])->delete();
+
+        $path = '/api/provider/categories?search='.$key.'&per_page=2';
+        $page = $this->getJson($path)->assertOk()
+            ->assertJsonPath('meta.total', 3)->assertJsonPath('meta.per_page', 2)
+            ->assertJsonPath('data', [$earlier->only(['id', 'name']), $first->only(['id', 'name'])]);
+
+        $next = $page->json('links.next');
+        $this->assertIsString($next);
+        $this->getJson($next)->assertOk()->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('data', [$second->only(['id', 'name'])]);
+        $this->getJson($path.'&page=3')->assertOk()->assertJsonPath('data', []);
+        $this->getJson('/api/provider/categories?search='.$key)->assertOk()->assertJsonPath('meta.per_page', 15);
+    }
+
+    public function test_category_discovery_searches_literal_characters_and_bounds_query_input(): void
+    {
+        [$owner] = self::provider();
+        $this->actingAs($owner, 'web');
+        $key = 'category-'.Str::ulid();
+        $literal = $key.'%_\\';
+        $category = Category::create(['name' => $literal.' target', 'slug' => $key.'-target', 'is_active' => true]);
+        Category::create(['name' => $key.'XX\\ decoy', 'slug' => $key.'-decoy', 'is_active' => true]);
+        Category::create(['name' => $key.'%_X decoy', 'slug' => $key.'-other', 'is_active' => true]);
+
+        $path = '/api/provider/categories?';
+        $this->getJson($path.http_build_query(['search' => $literal]))->assertOk()
+            ->assertJsonPath('data', [$category->only(['id', 'name'])]);
+        $this->getJson($path.'search='.Str::ulid())->assertOk()->assertJsonPath('data', [])
+            ->assertJsonPath('meta.total', 0);
+        $this->getJson($path.'search='.str_repeat('a', 101).'&page=10001&per_page=51&status=active')
+            ->assertUnprocessable()->assertJsonValidationErrors(['search', 'page', 'per_page', 'query']);
+        $this->getJson($path.'search%5B%5D=a&page=0&per_page=0')
+            ->assertUnprocessable()->assertJsonValidationErrors(['search', 'page', 'per_page']);
+    }
+
+    public function test_discovered_category_is_rechecked_when_creating_or_updating_catalog_items(): void
+    {
+        [$owner] = self::provider();
+        $this->actingAs($owner, 'web');
+        $category = self::category();
+        $replacementKey = 'replacement-'.Str::ulid();
+        $replacement = Category::create(['name' => $replacementKey, 'slug' => $replacementKey, 'is_active' => true]);
+        $space = $this->postJson('/api/provider/spaces', self::spaceFields($category) + ['daily_rate' => '135.750'])
+            ->assertCreated()->json('data.id');
+        $id = $this->getJson('/api/provider/categories?search='.$replacement->slug)
+            ->assertOk()->assertJsonPath('data.0.id', $replacement->id)->json('data.0.id');
+        $payload = array_replace(self::spaceFields($category), ['category_id' => $id]) + ['daily_rate' => '135.750'];
+        $this->postJson('/api/provider/spaces', $payload)->assertCreated();
+
+        $replacement->update(['is_active' => false]);
+        $this->postJson('/api/provider/spaces', $payload)->assertUnprocessable()->assertJsonValidationErrors('category_id');
+        $this->patchJson('/api/provider/spaces/'.$space, ['category_id' => $id])
+            ->assertUnprocessable()->assertJsonValidationErrors('category_id');
+    }
+
     public function test_daily_space_contract_filters_and_ownership(): void
     {
         [$owner] = self::provider();
