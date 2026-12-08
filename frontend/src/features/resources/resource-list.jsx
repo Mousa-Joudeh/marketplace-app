@@ -1,10 +1,10 @@
-import { adminPages, categoryCreatePath } from "@/config/admin-navigation";
+import { adminPages } from "@/config/admin-navigation";
 import { PageHeading } from "@/components/layout/page-heading";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from "@tanstack/react-table";
-import { Link, useSearchParams } from "react-router";
-import { ArrowDown, ArrowDownUp, ArrowUp, Download } from "lucide-react";
+import { useSearchParams } from "react-router";
+import { ArrowDown, ArrowDownUp, ArrowUp, Building2, Download, Layers, Package, Wrench } from "lucide-react";
 import { Download01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { records } from "@/services/api/resources";
@@ -21,16 +21,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
 	columnLabel,
 	formatValue,
+	formatRecordedAmount,
+	managementResources,
+	managementColumnLabel,
 	providerDrilldowns,
+	recordTitle,
 	providerInitials,
 	providerListFilters,
 	providerRecordPage,
 	providerTabs,
+	readRecordDataset,
 	resourceDescriptions,
 	resources,
 	valueAt,
 } from "./resources";
 import { ProviderKpiStrip } from "./provider-kpi-strip";
+import { ManagementResourceList } from "./management-resource-list";
 import { RecordLink, RecordMenu, RecordSheet, useRecordSheet } from "./record-sheet";
 import { BulkReviews } from "./bulk-reviews";
 import {
@@ -41,7 +47,8 @@ import {
 } from "@/components/data-display/record-pagination";
 import { downloadCsv } from "@/lib/download-csv";
 
-function SearchField({ value, onSearch, limit, resetVersion, providers }) {
+function SearchField({ value, onSearch, limit, resetVersion, providers, placeholder }) {
+	const compact = providers || Boolean(placeholder);
 	const [search, setSearch] = useState({ value, resetVersion, draft: value });
 	if (search.value !== value || search.resetVersion !== resetVersion) {
 		const preserveDraft = search.resetVersion === resetVersion && search.draft.trim() === value;
@@ -59,10 +66,10 @@ function SearchField({ value, onSearch, limit, resetVersion, providers }) {
 		<FilterField
 			id="resource-search"
 			label="Search"
-			className={providers ? "w-full sm:w-60 [&>label]:sr-only" : "w-full sm:w-52"}
+			className={compact ? "w-full sm:w-60 [&>label]:sr-only" : "w-full sm:w-52"}
 		>
 			<div className="relative">
-				{providers && (
+				{compact && (
 					<HugeiconsIcon
 						icon={Search01Icon}
 						className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -74,8 +81,8 @@ function SearchField({ value, onSearch, limit, resetVersion, providers }) {
 					type="search"
 					value={draft}
 					maxLength={limit}
-					className={providers ? "pl-9" : undefined}
-					placeholder={providers ? "Name or city" : undefined}
+					className={compact ? "pl-9" : undefined}
+					placeholder={providers ? "Name or city" : placeholder}
 					onChange={(event) => {
 						const draft = event.target.value;
 						setSearch((current) => ({ ...current, draft }));
@@ -128,6 +135,7 @@ function Filter({ name, label = columnLabel(name), options, value, onChange, com
 				<Input
 					id={"filter-" + name}
 					type={options}
+					maxLength={name === "status" && options === "text" ? 255 : undefined}
 					min={options === "number" ? 1 : undefined}
 					placeholder={name === "parent_id" ? "root or ID" : undefined}
 					value={value}
@@ -145,23 +153,46 @@ const providerStatusTone = {
 	draft: "capitalize bg-muted text-muted-foreground",
 };
 
-function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) {
+const managementStatusTone = {
+	active: providerStatusTone.approved,
+	confirmed: providerStatusTone.approved,
+	completed: providerStatusTone.approved,
+	pending: providerStatusTone.pending,
+	failed: providerStatusTone.rejected,
+	cancelled: providerStatusTone.rejected,
+	rejected: providerStatusTone.rejected,
+	published: providerStatusTone.approved,
+	suspended: providerStatusTone.rejected,
+	inactive: providerStatusTone.draft,
+	hidden: providerStatusTone.pending,
+	draft: providerStatusTone.draft,
+};
+const resourceIcons = { categories: Layers, spaces: Building2, services: Wrench, packages: Package };
+
+function RecordsTable({ kind, rows, controlledSorting, onControlledSortingChange }) {
 	const providers = kind === "providers";
+	const controlled = Boolean(onControlledSortingChange);
+	const management = Object.hasOwn(managementResources, kind) ? managementResources[kind] : null;
+	const striped = providers || Boolean(management);
+	const fields = management?.columns ?? resources[kind].columns;
+	const ResourceIcon = resourceIcons[kind];
 	const [sorting, setSorting] = useState([]);
 	const [selected, setSelected] = useState({});
 	const [previousRows, setPreviousRows] = useState(rows);
-	if (providers && previousRows !== rows) {
+	if (striped && previousRows !== rows) {
 		setPreviousRows(rows);
 		setSelected(Object.fromEntries(rows.filter(({ id }) => selected[id]).map(({ id }) => [id, true])));
 	}
 	const sheet = useRecordSheet();
 	const columns = useMemo(() => {
-		const recordColumns = resources[kind].columns.map((key, index) => ({
+		const recordColumns = fields.map((key, index) => ({
 			id: key,
 			accessorFn: (row) => valueAt(row, key),
 			header: ({ column }) => {
 				const heading =
-					(providers && { display_name: "Provider", created_at: "Profile created" }[key]) || columnLabel(key);
+					(providers && { display_name: "Provider", created_at: "Profile created" }[key]) ||
+					(management ? managementColumnLabel(kind, key) : columnLabel(key));
+				if (management && !controlled) return heading;
 				const direction = column.getIsSorted();
 				const SortIcon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowDownUp;
 				return (
@@ -170,7 +201,7 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 						size="sm"
 						onClick={column.getToggleSortingHandler()}
 						aria-label={
-							(providers ? "Sort by " : "Sort this page by ") +
+							(controlled ? "Sort by " : "Sort this page by ") +
 							heading +
 							(direction ? ", " + direction : "")
 						}
@@ -180,28 +211,43 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 				);
 			},
 			cell: ({ row, getValue, table }) => {
-				const value = formatValue(getValue(), key);
+				const value = ["amount", "total_amount"].includes(key)
+					? formatRecordedAmount(getValue(), row.original.currency)
+					: formatValue(getValue(), key);
+				const avatar = providers
+					? row.original.logo_url
+					: kind === "users"
+						? row.original.avatar_path
+						: undefined;
 				if (index === 0)
 					return (
 						<div className="flex items-center gap-2">
-							{providers && (
+							{(providers || kind === "users") && (
 								<Avatar
 									size="sm"
 									aria-hidden="true"
 								>
-									{row.original.logo_url && (
+									{avatar && (
 										<AvatarImage
-											src={row.original.logo_url}
+											src={avatar}
 											alt=""
 										/>
 									)}
 									<AvatarFallback>{providerInitials(value)}</AvatarFallback>
 								</Avatar>
 							)}
+							{ResourceIcon && (
+								<span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-md">
+									<ResourceIcon
+										className="size-4"
+										aria-hidden="true"
+									/>
+								</span>
+							)}
 							<RecordLink
 								kind={kind}
 								id={row.original.id}
-								name={value}
+								name={kind === "reviews" ? recordTitle(row.original) : value}
 								onOpen={table.options.meta.openRecord}
 							/>
 						</div>
@@ -210,12 +256,26 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 					return (
 						<Badge
 							variant="outline"
-							className={providers ? providerStatusTone[value] : undefined}
+							className={
+								providers ? providerStatusTone[value] : management && managementStatusTone[getValue()]
+							}
 						>
 							{value}
 						</Badge>
 					);
 				}
+				if (management && key === "is_active") {
+					const status = getValue() ? "active" : "inactive";
+					return (
+						<Badge
+							variant="outline"
+							className={managementStatusTone[status]}
+						>
+							{status}
+						</Badge>
+					);
+				}
+				if (management && key === "parent_id") return getValue() == null ? "Top level" : "ID " + value;
 				return value;
 			},
 		}));
@@ -227,9 +287,13 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 					<RecordMenu
 						kind={kind}
 						id={row.original.id}
-						name={formatValue(valueAt(row.original, resources[kind].columns[0]))}
+						name={
+							kind === "reviews"
+								? recordTitle(row.original)
+								: formatValue(valueAt(row.original, fields[0]))
+						}
 						onOpen={table.options.meta.openRecord}
-						detailsTo={providers ? adminPages.providers.path + "/" + row.original.id : undefined}
+						detailsTo={striped ? adminPages[kind].path + "/" + row.original.id : undefined}
 					/>
 				</div>
 			),
@@ -247,7 +311,12 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 				),
 				cell: ({ row }) => (
 					<Checkbox
-						aria-label={"Select " + formatValue(valueAt(row.original, resources[kind].columns[0]))}
+						aria-label={
+							"Select " +
+							(kind === "reviews"
+								? recordTitle(row.original)
+								: formatValue(valueAt(row.original, fields[0])))
+						}
 						checked={row.getIsSelected()}
 						onCheckedChange={(checked) => row.toggleSelected(checked)}
 					/>
@@ -255,20 +324,20 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 			},
 			...recordColumns,
 		];
-	}, [kind, providers]);
+	}, [controlled, fields, kind, management, providers, ResourceIcon, striped]);
 	const table = useReactTable({
 		data: rows,
 		columns,
 		meta: { openRecord: sheet.open },
-		state: { sorting: providerSorting ?? sorting, rowSelection: selected },
-		onSortingChange: onProviderSortingChange ?? setSorting,
+		state: { sorting: controlledSorting ?? sorting, rowSelection: selected },
+		onSortingChange: onControlledSortingChange ?? setSorting,
 		onRowSelectionChange: setSelected,
 		getRowId: (row) => String(row.id),
 		getCoreRowModel: getCoreRowModel(),
-		getSortedRowModel: providers ? undefined : getSortedRowModel(),
-		manualSorting: providers,
-		enableMultiSort: !providers,
-		enableSortingRemoval: !providers,
+		getSortedRowModel: striped ? undefined : getSortedRowModel(),
+		manualSorting: striped,
+		enableMultiSort: !controlled,
+		enableSortingRemoval: !controlled,
 	});
 	const selection = table.getSelectedRowModel().rows.map((row) => row.original);
 	return (
@@ -288,7 +357,9 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 					<Button
 						size="sm"
 						variant="outline"
-						onClick={() => downloadRecords(kind + "-selected", resources[kind].columns, selection)}
+						onClick={() =>
+							downloadRecords(kind + "-selected", management?.exportColumns ?? fields, selection)
+						}
 						disabled={!selection.length}
 					>
 						{providers ? (
@@ -318,21 +389,26 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 				/>
 			)}
 			<Table
-				aria-label={providers ? "Provider records" : undefined}
-				className={providers ? "border-separate border-spacing-y-0.5 whitespace-nowrap" : undefined}
+				aria-label={
+					providers ? "Provider records" : management ? resources[kind].title + " records" : undefined
+				}
+				className={striped ? "border-separate border-spacing-y-0.5 whitespace-nowrap" : undefined}
 			>
-				<TableHeader className={providers ? "[&_th]:text-muted-foreground" : undefined}>
+				<TableHeader className={striped ? "[&_th]:text-muted-foreground" : undefined}>
 					{table.getHeaderGroups().map((group) => (
 						<TableRow
 							key={group.id}
-							className={providers ? "hover:bg-transparent" : undefined}
+							className={striped ? "hover:bg-transparent" : undefined}
 						>
 							{group.headers.map((header) => (
 								<TableHead
 									key={header.id}
-									className={providers && header.id === "selection" ? "w-10" : undefined}
+									className={striped && header.id === "selection" ? "w-10" : undefined}
 									aria-sort={
-										{ asc: "ascending", desc: "descending" }[header.column.getIsSorted()] ?? "none"
+										management && !controlled
+											? undefined
+											: ({ asc: "ascending", desc: "descending" }[header.column.getIsSorted()] ??
+												"none")
 									}
 								>
 									{flexRender(header.column.columnDef.header, header.getContext())}
@@ -345,9 +421,9 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 					{table.getRowModel().rows.map((row) => (
 						<TableRow
 							key={row.id}
-							data-state={providers && row.getIsSelected() ? "selected" : undefined}
+							data-state={striped && row.getIsSelected() ? "selected" : undefined}
 							className={
-								providers
+								striped
 									? "odd:bg-muted/45 odd:hover:bg-muted/70 data-[state=selected]:bg-primary/10 h-[48px]"
 									: row.getIsSelected()
 										? "bg-primary/8 hover:bg-primary/12"
@@ -358,7 +434,7 @@ function RecordsTable({ kind, rows, providerSorting, onProviderSortingChange }) 
 								<TableCell
 									key={cell.id}
 									className={
-										providers
+										striped
 											? "py-1 first:rounded-s-lg last:rounded-e-lg [&_button]:whitespace-nowrap"
 											: undefined
 									}
@@ -395,20 +471,8 @@ function downloadRecords(name, columns, rows) {
 function providerDatasetQuery(filters, enabled = true) {
 	return {
 		queryKey: ["records", "providers", filters],
-		queryFn: async ({ signal }) => {
-			const load = (page) => records.list("providers", { status: "all", ...filters, page }, signal);
-			const first = await load(1);
-			const rows = new Map(first.data.map((row) => [String(row.id), row]));
-			for (let start = 2; start <= first.last_page; start += 4) {
-				const pages = await Promise.all(
-					Array.from({ length: Math.min(4, first.last_page - start + 1) }, (_, index) => load(start + index)),
-				);
-				for (const page of pages) {
-					for (const row of page.data) rows.set(String(row.id), row);
-				}
-			}
-			return [...rows.values()];
-		},
+		queryFn: ({ signal }) =>
+			readRecordDataset((page) => records.list("providers", { status: "all", ...filters, page }, signal)),
 		staleTime: 60_000,
 		refetchOnWindowFocus: false,
 		enabled,
@@ -690,8 +754,8 @@ function ProvidersList() {
 								key={JSON.stringify([filters, page, size])}
 								kind="providers"
 								rows={result.data}
-								providerSorting={sorting}
-								onProviderSortingChange={changeSort}
+								controlledSorting={sorting}
+								onControlledSortingChange={changeSort}
 							/>
 							{!result.data.length && (
 								<p className="text-muted-foreground p-4 text-sm">
@@ -716,6 +780,14 @@ function ProvidersList() {
 }
 
 export function ResourceList({ kind }) {
+	if (Object.hasOwn(managementResources, kind)) {
+		return (
+			<ManagementResourceList
+				kind={kind}
+				{...{ SearchField, Filter, RecordsTable, downloadRecords }}
+			/>
+		);
+	}
 	return kind === "providers" ? <ProvidersList /> : <GenericResourceList kind={kind} />;
 }
 
@@ -781,15 +853,6 @@ function GenericResourceList({ kind }) {
 						<Download />
 						{exporting ? "Exporting…" : "Export CSV"}
 					</Button>
-					{kind === "categories" && (
-						<Button
-							variant="outline"
-							render={<Link to={categoryCreatePath} />}
-							nativeButton={false}
-						>
-							Create category
-						</Button>
-					)}
 				</div>
 			</div>
 			<div className="flex flex-wrap items-end gap-3">
