@@ -1,16 +1,12 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-	AlertDialog,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { records } from "@/services/api/resources";
 import { useNotifications } from "@/store/notifications";
+import { moderateReviewBatch } from "./resources";
 
 export function BulkReviews({ rows, onDone }) {
 	const client = useQueryClient();
@@ -19,39 +15,49 @@ export function BulkReviews({ rows, onDone }) {
 	const [reason, setReason] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [results, setResults] = useState([]);
-	const candidates = rows.filter((row) => row.status !== target);
-	function open(status) {
+	const [candidates, setCandidates] = useState([]);
+	const submitting = useRef(false);
+	const trigger = useRef(null);
+	const reasonId = useId();
+	const retryable = results.filter((row) => !row.success && row.retryable);
+	function open(status, button) {
+		trigger.current = button;
+		setCandidates(rows.filter((row) => row.status !== status));
 		setReason("");
 		setResults([]);
 		setTarget(status);
 	}
-	async function submit(event) {
-		event.preventDefault();
-		if (busy || !reason.trim()) return;
+	async function submit(attempts) {
+		if (submitting.current || !reason.trim() || !attempts.length) return;
+		submitting.current = true;
 		setBusy(true);
-		const outcomes = [];
-		for (const row of candidates) {
-			try {
-				await records.write("reviews", row.id, "PATCH", { status: target, reason: reason.trim() }, "status");
-				outcomes.push({ id: row.id, title: row.title, message: "Updated", success: true });
-			} catch (error) {
-				outcomes.push({
-					id: row.id,
-					title: row.title,
-					message: error.message,
-					success: false,
-				});
-			}
+		const all = await moderateReviewBatch(attempts, results, (id) =>
+			records.write("reviews", id, "PATCH", { status: target, reason: reason.trim() }, "status"),
+		);
+		setResults(all);
+		const updated = all.filter((row) => row.success).length;
+		notify("Review moderation finished", updated + " updated · " + (all.length - updated) + " failed");
+		try {
+			await Promise.all(
+				["records", "record"].map((key) =>
+					client.invalidateQueries({ queryKey: [key, "reviews"], refetchType: "none" }),
+				),
+			);
+		} finally {
+			submitting.current = false;
+			setBusy(false);
 		}
-		setResults(outcomes);
-		const updated = outcomes.filter((row) => row.success).length;
-		notify("Review moderation finished", updated + " updated · " + (outcomes.length - updated) + " failed");
-		await Promise.all(["records", "record"].map((key) => client.invalidateQueries({ queryKey: [key] })));
-		setBusy(false);
 	}
 	function close() {
 		setTarget("");
-		if (results.length) onDone();
+		if (results.length) {
+			onDone();
+			void Promise.all(
+				["records", "record"].map((key) =>
+					client.refetchQueries({ queryKey: [key, "reviews"], type: "active" }),
+				),
+			);
+		}
 	}
 	return (
 		<>
@@ -61,7 +67,7 @@ export function BulkReviews({ rows, onDone }) {
 						size="sm"
 						variant="outline"
 						disabled={rows.every((row) => row.status === "hidden")}
-						onClick={() => open("hidden")}
+						onClick={(event) => open("hidden", event.currentTarget)}
 					>
 						Hide selected
 					</Button>
@@ -69,26 +75,29 @@ export function BulkReviews({ rows, onDone }) {
 						size="sm"
 						variant="outline"
 						disabled={rows.every((row) => row.status === "published")}
-						onClick={() => open("published")}
+						onClick={(event) => open("published", event.currentTarget)}
 					>
 						Publish selected
 					</Button>
 				</div>
 			)}
 			{target && (
-				<AlertDialog
+				<Dialog
 					open
 					onOpenChange={(openState) => {
-						if (!openState && !busy) close();
+						if (!openState && !submitting.current) close();
 					}}
 				>
-					<AlertDialogContent>
-						<AlertDialogTitle>{target === "hidden" ? "Hide reviews" : "Publish reviews"}</AlertDialogTitle>
-						<AlertDialogDescription>
+					<DialogContent finalFocus={() => (trigger.current?.isConnected ? trigger.current : undefined)}>
+						<DialogTitle>{target === "hidden" ? "Hide reviews" : "Publish reviews"}</DialogTitle>
+						<DialogDescription>
 							{results.length
-								? "Results for each review."
+								? results.filter((row) => row.success).length +
+									" updated · " +
+									results.filter((row) => !row.success).length +
+									" failed."
 								: candidates.length + " reviews will be submitted individually."}
-						</AlertDialogDescription>
+						</DialogDescription>
 						{results.length ? (
 							<>
 								<ul className="max-h-64 space-y-2 overflow-auto">
@@ -101,17 +110,37 @@ export function BulkReviews({ rows, onDone }) {
 										</li>
 									))}
 								</ul>
-								<Button onClick={close}>Done</Button>
+								<div className="flex flex-wrap justify-end gap-2">
+									{retryable.length > 0 && (
+										<Button
+											variant="outline"
+											disabled={busy}
+											onClick={() => submit(retryable)}
+										>
+											{busy ? "Retrying…" : "Retry failed reviews"}
+										</Button>
+									)}
+									<Button
+										disabled={busy}
+										onClick={close}
+									>
+										Done
+									</Button>
+								</div>
 							</>
 						) : (
 							<form
-								onSubmit={submit}
+								onSubmit={(event) => {
+									event.preventDefault();
+									void submit(candidates);
+								}}
 								className="space-y-3"
 							>
-								<Label htmlFor="bulk-reason">Reason *</Label>
+								<Label htmlFor={reasonId}>Reason *</Label>
 								<Textarea
-									id="bulk-reason"
+									id={reasonId}
 									required
+									disabled={busy}
 									maxLength={1000}
 									value={reason}
 									onChange={(event) => setReason(event.target.value)}
@@ -134,8 +163,8 @@ export function BulkReviews({ rows, onDone }) {
 								</div>
 							</form>
 						)}
-					</AlertDialogContent>
-				</AlertDialog>
+					</DialogContent>
+				</Dialog>
 			)}
 		</>
 	);
