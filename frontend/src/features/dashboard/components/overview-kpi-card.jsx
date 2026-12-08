@@ -25,14 +25,14 @@ const icons = { ai: AiMagicIcon, marketplace: Briefcase01Icon, bookings: Calenda
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const signed = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2, signDisplay: "exceptZero" });
 
-export function KpiTrend({ points, expanded }) {
+export function KpiTrend({ points, expanded, label = "Daily trend for the selected period" }) {
 	const gradient = "overview-trend-" + useId();
 
 	return (
 		<div
 			className={expanded ? "h-full min-h-0 min-w-0" : "h-9 min-w-0"}
 			role="img"
-			aria-label="Daily trend for the selected period"
+			aria-label={label}
 		>
 			<ResponsiveContainer
 				width="100%"
@@ -165,9 +165,10 @@ export function OverviewKpiCard({
 	expanded,
 	placement,
 	resolveDestination,
+	formatValue = number.format,
+	wrapValue = false,
 }) {
-	const value =
-		reading?.state === "available" && Number.isFinite(reading.value) ? number.format(reading.value) : null;
+	const value = reading?.state === "available" && Number.isFinite(reading.value) ? formatValue(reading.value) : null;
 	const comparison = reading?.comparison;
 	const hasPrevious = comparison?.state === "available" && Number.isFinite(comparison.value);
 	const hasComparison = value !== null && hasPrevious && Number.isFinite(comparison.absolute_change);
@@ -224,7 +225,7 @@ export function OverviewKpiCard({
 								<div className="px-2">
 									<dt>Previous period</dt>
 									<dd className="text-foreground mt-1 font-medium tabular-nums">
-										{number.format(comparison.value)}
+										{formatValue(comparison.value)}
 									</dd>
 								</div>
 							)}
@@ -232,7 +233,7 @@ export function OverviewKpiCard({
 								<div className="px-2">
 									<dt>Highest daily value</dt>
 									<dd className="text-foreground mt-1 font-medium tabular-nums">
-										{number.format(peak)}
+										{formatValue(peak)}
 									</dd>
 								</div>
 							)}
@@ -242,6 +243,7 @@ export function OverviewKpiCard({
 						<div className="min-h-0 flex-1 pb-1">
 							<KpiTrend
 								points={points}
+								label={trend?.label}
 								expanded
 							/>
 						</div>
@@ -255,6 +257,7 @@ export function OverviewKpiCard({
 							unavailable={unavailable}
 							change={change}
 							expanded
+							wrapValue={wrapValue}
 						/>
 					</div>
 				</div>
@@ -269,11 +272,15 @@ export function OverviewKpiCard({
 								value={value}
 								unavailable={unavailable}
 								change={change}
+								wrapValue={wrapValue}
 							/>
 						</div>
 						{hasChart && (
 							<div className="w-[34%] max-w-28 min-w-12 shrink-0">
-								<KpiTrend points={points} />
+								<KpiTrend
+									points={points}
+									label={trend?.label}
+								/>
 							</div>
 						)}
 					</div>
@@ -284,7 +291,7 @@ export function OverviewKpiCard({
 	);
 }
 
-function MetricValue({ value, unavailable, change, expanded }) {
+function MetricValue({ value, unavailable, change, expanded, wrapValue }) {
 	return (
 		<>
 			<p
@@ -293,8 +300,12 @@ function MetricValue({ value, unavailable, change, expanded }) {
 				className={
 					value === null
 						? "text-muted-foreground truncate text-sm"
-						: "truncate leading-tight font-semibold tracking-tight tabular-nums " +
-							(expanded ? "text-[2rem]" : "text-[1.75rem]")
+						: "leading-tight font-semibold tracking-tight tabular-nums " +
+							(wrapValue
+								? "text-xl wrap-anywhere"
+								: expanded
+									? "truncate text-[2rem]"
+									: "truncate text-[1.75rem]")
 				}
 			>
 				{value ?? unavailable}

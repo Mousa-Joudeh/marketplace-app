@@ -51,6 +51,8 @@ Identity is required for both types. Businesses also require registration eviden
 
 ## Spaces, services, equipment and packages
 
+GET /api/provider/categories returns active, non-deleted categories for an active, email-verified, Admin-approved Provider. Each data item has id and name only. The response includes links and meta. Results are ordered by sort_order then id. Optional search is a literal substring of name or slug (up to 100 characters). Page must be 1–10,000 and per_page 1–50 (default 15). Unsupported or invalid query inputs return 422. Use the returned id as category_id. Catalog creation and updates validate the selected category again when saving.
+
 **Implemented in M2.** All routes in this section and the next two require an active, email-verified, Admin-approved Provider. IDs must be numeric and in the caller's scope. JSON lists use Laravel resource pagination with data, links and meta. Catalog collections accept search (title and slug where available), status, category_id, page, per_page (default 15, maximum 50), and sort (created_at, updated_at, title, or a minus prefix for descending). The default is descending created_at with an ID tie-breaker.
 
 | Resource under `/api/provider` | Methods | Inputs and effects |

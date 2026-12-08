@@ -49,7 +49,7 @@ function calendarDate(value) {
 	return new TZDate(year, month - 1, day, timeZone);
 }
 
-export function ReportingPeriodPicker({ preset, period, today, open, onOpenChange, onChange }) {
+export function ReportingPeriodPicker({ preset, period, today, open, onOpenChange, onChange, maxDays }) {
 	const showTwo = useSyncExternalStore(subscribeToWidth, canShowTwoMonths, () => false);
 	const [draft, setDraft] = useState();
 	const [focusCalendar, setFocusCalendar] = useState(false);
@@ -57,7 +57,7 @@ export function ReportingPeriodPicker({ preset, period, today, open, onOpenChang
 	const todayDate = calendarDate(today);
 	const selection =
 		draft?.from && draft.to ? { date_from: ammanDate(draft.from), date_to: ammanDate(draft.to) } : null;
-	const error = selection ? validateReportingPeriod(selection, today) : "";
+	const error = selection ? validateReportingPeriod(selection, today, maxDays) : "";
 
 	function openRange(next, details) {
 		if (!next) return;

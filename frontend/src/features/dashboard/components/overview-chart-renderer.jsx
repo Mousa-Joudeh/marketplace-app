@@ -132,7 +132,7 @@ function CompositionChart({ type, model, large }) {
 	);
 }
 
-export function OverviewChartRenderer({ type, model, large }) {
+export function OverviewChartRenderer({ type, model, large, formatValue }) {
 	const uid = useId().replace(/[^a-z0-9-]/gi, "");
 	if (["pie", "donut"].includes(type)) {
 		if (!(model.total > 0))
@@ -241,13 +241,14 @@ export function OverviewChartRenderer({ type, model, large }) {
 										: ticks
 								}
 								width={horizontal ? 112 : 42}
-								allowDecimals={false}
+								allowDecimals={Boolean(formatValue)}
 							/>
 							<Tooltip
 								content={
 									<OverviewChartTooltip
 										entries={model.entries}
 										isDate={model.isDate}
+										formatValue={formatValue}
 									/>
 								}
 							/>

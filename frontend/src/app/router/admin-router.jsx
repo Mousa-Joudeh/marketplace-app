@@ -18,6 +18,7 @@ import { RequireAdmin } from "./guards/require-admin";
 import { resolveAdminDestination, resolveAdminReturnUrl } from "./admin-return-url";
 import { WorkQueuePage } from "@/features/dashboard/operations";
 import { resources } from "@/features/resources/resources";
+import { providerRoutes } from "./provider-routes.jsx";
 
 const breadcrumb = (label) => ({ breadcrumb: label });
 const pageRoute = (key) => ({ path: adminPages[key].path, handle: breadcrumb(adminPages[key].label) });
@@ -131,6 +132,7 @@ export const router = createBrowserRouter([
 	{ path: ADMIN_SIGN_IN_PATH, Component: AdminSignInRoute },
 	{ path: ADMIN_MFA_PATH, Component: AdminMfaRoute },
 	{ path: ADMIN_FORGOT_PASSWORD_PATH, Component: ForgotPasswordPage },
+	...providerRoutes,
 	...protectedRoutes,
 ]);
 
