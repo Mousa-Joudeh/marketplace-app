@@ -16,7 +16,7 @@ use Illuminate\Http\JsonResponse;
 
 class UserController extends Controller
 {
-    private const LIST_FIELDS = ['id', 'name', 'email', 'city', 'role', 'status', 'created_at'];
+    private const LIST_FIELDS = ['id', 'name', 'email', 'avatar_path', 'city', 'role', 'status', 'created_at'];
 
     public function index(ListUsersRequest $request, MarketplacePerformanceQuery $performance): JsonResponse
     {
