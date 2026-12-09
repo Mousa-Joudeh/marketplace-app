@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { scrubCustomerResetUrl } from "./features/auth/customer-reset-link.js";
 import { capturePasswordResetLink } from "./features/auth/password-reset-link.js";
 import { captureProviderAuthLink } from "./features/provider/identity/utils/provider-auth-links.js";
 import { brand } from "./config/brand";
@@ -7,6 +8,7 @@ import "./styles/globals.css";
 
 document.title = brand.name;
 
+scrubCustomerResetUrl(window.location, window.history);
 capturePasswordResetLink(window.location, window.history);
 captureProviderAuthLink(window.location, window.history);
 

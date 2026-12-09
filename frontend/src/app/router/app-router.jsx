@@ -1,5 +1,5 @@
 import { PageHeading } from "@/components/layout/page-heading";
-import { createBrowserRouter, Link, Navigate, useLocation } from "react-router";
+import { createBrowserRouter, Link } from "react-router";
 import { SettingsPage } from "@/pages/admin/settings-page";
 import { AdminLayout } from "@/layouts/admin/admin-layout";
 import { adminPages, categoryCreatePath } from "@/config/admin-navigation";
@@ -18,6 +18,7 @@ import { RequireAdmin } from "./guards/require-admin";
 import { resolveAdminDestination, resolveAdminReturnUrl } from "./admin-return-url";
 import { WorkQueuePage } from "@/features/dashboard/operations";
 import { resources } from "@/features/resources/resources";
+import { customerRoutes } from "./customer-routes.jsx";
 import { providerRoutes } from "./provider-routes.jsx";
 
 const breadcrumb = (label) => ({ breadcrumb: label });
@@ -116,24 +117,22 @@ function AdminMfaRoute() {
 	return <MfaPage resolveReturnUrl={resolveReturnUrl} />;
 }
 
-function AdminEntryRedirect() {
-	const { search, hash } = useLocation();
-	return (
-		<Navigate
-			replace
-			to={{ pathname: ADMIN_HOME_PATH, search, hash }}
-		/>
-	);
-}
-
 export const router = createBrowserRouter([
-	{ path: "/", Component: AdminEntryRedirect },
+	customerRoutes,
 	{ path: ADMIN_RESET_PASSWORD_PATH, Component: ResetPasswordPage },
 	{ path: ADMIN_SIGN_IN_PATH, Component: AdminSignInRoute },
 	{ path: ADMIN_MFA_PATH, Component: AdminMfaRoute },
 	{ path: ADMIN_FORGOT_PASSWORD_PATH, Component: ForgotPasswordPage },
 	...providerRoutes,
 	...protectedRoutes,
+	{
+		path: "*",
+		element: null,
+		loader: () => {
+			throw new Response(null, { status: 404, statusText: "Not Found" });
+		},
+		ErrorBoundary: () => <p role="alert">Page not found.</p>,
+	},
 ]);
 
 function AdminRoutePending() {
