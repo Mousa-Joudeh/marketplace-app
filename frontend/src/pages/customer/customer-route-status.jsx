@@ -1,9 +1,9 @@
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 import { useTranslation } from "react-i18next";
 
 function CustomerRouteStatus({ title, message }) {
 	const { t } = useTranslation();
-	return createElement("main", null, createElement("h1", null, t(title)), createElement("p", null, t(message)));
+	return createElement(Fragment, null, createElement("h1", null, t(title)), createElement("p", null, t(message)));
 }
 
 export function CustomerLoginEntry() {

@@ -1,5 +1,5 @@
-import { createElement } from "react";
-import { Outlet, replace, useLoaderData, useRevalidator } from "react-router";
+import { createElement, Fragment } from "react";
+import { Outlet, replace, useLoaderData, useLocation, useNavigation, useRevalidator } from "react-router";
 import { useTranslation } from "react-i18next";
 import { request as apiRequest } from "../../../services/api/client.js";
 
@@ -26,9 +26,11 @@ export async function loadCustomerAccess({ request }) {
 export function RequireCustomer() {
 	const { access } = useLoaderData();
 	const { revalidate, state } = useRevalidator();
+	const { pathname } = useLocation();
+	const navigation = useNavigation();
 	const { t } = useTranslation();
 
-	if (state !== "idle") {
+	if (state !== "idle" || navigation.location?.pathname === pathname) {
 		return createElement("p", { role: "status" }, t("customerRoute.checkingSession"));
 	}
 	if (access === "allowed") {
@@ -38,7 +40,7 @@ export function RequireCustomer() {
 		return createElement("p", { role: "alert" }, t("customerRoute.accessDenied"));
 	}
 	return createElement(
-		"main",
+		Fragment,
 		null,
 		createElement("p", { role: "alert" }, t("customerRoute.sessionUnavailable")),
 		createElement("button", { type: "button", onClick: revalidate }, t("customerRoute.retry")),

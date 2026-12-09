@@ -76,6 +76,12 @@ Confirm each integrated endpoint through the workflow in [AGENTS.md](AGENTS.md#a
 
 Use `createBrowserRouter` and `RouterProvider` in Data Mode. Compose nested layouts, route guards, lazy-loaded route modules, and route-level boundaries for failures and missing pages. Loaders can coordinate navigation or prefetch through the same TanStack Query keys and cache. TanStack Query owns server-data freshness and mutations. Preserve incoming URLs and existing routing behavior during migration.
 
+The public, authentication, and guarded account routes share `CustomerLayout` and its single main landmark. Customer pages and project workspaces have no main sidebar. The layout moves focus to main after a completed pathname change, preserves native fragment navigation, and provides the `#customer-main` target for a future skip link.
+
+Use mounted Customer route definitions for Navbar and Footer destinations, with React Router `NavLink` for active links and `aria-current`. Explore groups Explore All (`/explore`), Spaces (`/spaces`), Services (`/services`), and Packages (`/packages`). Creatives (`/creatives`) and Companies (`/companies`) are independent destinations. Reserved destinations stay out of rendered navigation until their routes are implemented.
+
+The Customer overlay fixture at `/src/layouts/customer/tests/customer-portals.browser.html` is served by Vite during development. It uses the existing Customer locale provider and shared UI primitives. The app router and production build have no entry for it.
+
 The Admin shell lives in `src/layouts/admin/admin-layout.jsx`. The shell reads the desktop sidebar default from Appearance Preferences. A single click can override it for the mounted shell. Selecting a new default in Appearance Preferences or saving a mode from the sidebar menu clears the temporary override. Reloading uses the saved default. Keep the existing stored values `expanded`, `icons`, and `hidden`. The mobile navigation drawer has independent open state.
 
 The Appearance Preferences sheet and Settings page share the same controls and provider. Save theme choices and explicit sidebar defaults locally through that provider. The provider combines the saved motion preference with the system setting for the shell, Ask AI, and authentication entrance. Compact density and high contrast apply through centralized CSS tokens.
