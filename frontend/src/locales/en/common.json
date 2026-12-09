@@ -1,0 +1,22 @@
+{
+	"languageSelector": {
+		"label": "Language",
+		"en": "English",
+		"ar": "Arabic"
+	},
+	"customerRoute": {
+		"home": "Welcome to Capture",
+		"loading": "Loading page…",
+		"error": "This page could not be loaded.",
+		"login": "Customer sign-in",
+		"loginUnavailable": "Customer sign-in is not available yet.",
+		"reset": "Reset your password",
+		"resetUnavailable": "Customer password recovery is not available yet.",
+		"account": "Customer account",
+		"accountUnavailable": "Customer account features are not available yet.",
+		"checkingSession": "Checking your session…",
+		"accessDenied": "An active Customer account is required.",
+		"sessionUnavailable": "We could not verify your session.",
+		"retry": "Retry"
+	}
+}

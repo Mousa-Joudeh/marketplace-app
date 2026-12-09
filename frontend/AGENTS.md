@@ -49,3 +49,21 @@ These instructions apply to work under `frontend/` and supplement the repository
 - Preserve existing tracked and untracked work, including `Marketplace_Backend_Documentation.md`. Never discard, reset, or overwrite user changes to simplify delivery.
 - Check existing local and remote-tracking branch names before proposing a branch. Create or switch branches, stage, commit, push, merge, or open pull requests only with authorization for the action.
 - Review staged and unstaged changes and include untracked paths in the final scope check. When authorized to stage, use exact approved paths and review the staged diff. Keep commits focused and exclude credentials, environment files, database dumps, and temporary artifacts.
+
+## React Engineering Standards
+
+- Follow official React documentation (https://react.dev/) and established React community best practices.
+- Use the existing Admin frontend as the implementation reference for naming, architecture, composition, API integration, and state ownership.
+- Preserve approved architecture. Report existing anti-patterns instead of copying them.
+- Apply SOLID, SRP, DRY, KISS, YAGNI, composition, colocation, and secure-by-design principles pragmatically.
+- Prefer the simplest correct implementation. Avoid premature abstractions, unnecessary hooks, wrapper components, dependencies, and files.
+- Give each file a single, clearly defined responsibility.
+- Follow React purity, immutability, Rules of Hooks, and state ownership principles.
+- Avoid redundant state, unnecessary effects, and premature memoization.
+- Keep UI, API contracts, state management, and business responsibilities appropriately separated.
+- Reuse existing components and infrastructure before introducing alternatives.
+- Keep Laravel authoritative for business rules, authorization, pricing, and eligibility.
+- Follow official documentation for the installed library versions.
+- Never suppress lint errors to hide implementation defects.
+- Preserve Admin and Provider behavior during Customer development.
+- Follow existing approval, testing, security, Git, and token-efficiency requirements.

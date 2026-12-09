@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<title>Customer overlay regression fixture</title>
+	</head>
+	<body>
+		<div id="fixture"></div>
+		<script type="module">
+			import { createElement as h, StrictMode } from "react";
+			import { createRoot } from "react-dom/client";
+			import { CustomerLocaleProvider } from "../../../app/providers/customer-locale-provider.jsx";
+			import {
+				Dialog,
+				DialogClose,
+				DialogContent,
+				DialogDescription,
+				DialogTitle,
+				DialogTrigger,
+			} from "../../../components/ui/dialog.jsx";
+			import {
+				DropdownMenu,
+				DropdownMenuContent,
+				DropdownMenuItem,
+				DropdownMenuTrigger,
+			} from "../../../components/ui/dropdown-menu.jsx";
+			import {
+				Select,
+				SelectContent,
+				SelectGroup,
+				SelectItem,
+				SelectTrigger,
+				SelectValue,
+			} from "../../../components/ui/select.jsx";
+			import { changeCustomerLanguage } from "../../../lib/i18n/i18n.js";
+			import "../../../styles/globals.css";
+
+			function OverlayFixture() {
+				return h(
+					"main",
+					{ style: { display: "grid", placeContent: "center", minBlockSize: "100dvh", gap: "1rem" } },
+					h("h1", null, "Customer overlay regression fixture"),
+					h("button", { type: "button", onClick: () => changeCustomerLanguage("en") }, "English"),
+					h("button", { type: "button", onClick: () => changeCustomerLanguage("ar") }, "Arabic"),
+					h(
+						Dialog,
+						null,
+						h(DialogTrigger, null, "Open dialog"),
+						h(
+							DialogContent,
+							null,
+							h(DialogTitle, null, "Fixture dialog"),
+							h(DialogDescription, null, "Verify modal focus and dismissal."),
+							h(DialogClose, null, "Close dialog"),
+							h("button", { type: "button" }, "Last dialog control"),
+						),
+					),
+					h(
+						DropdownMenu,
+						null,
+						h(DropdownMenuTrigger, null, "Open menu"),
+						h(
+							DropdownMenuContent,
+							{ side: "inline-end", align: "start" },
+							h(DropdownMenuItem, null, "First menu item"),
+							h(DropdownMenuItem, { inset: true }, "Second menu item"),
+						),
+					),
+					h(
+						Select,
+						{ defaultValue: "first" },
+						h(SelectTrigger, { "aria-label": "Fixture select" }, h(SelectValue)),
+						h(
+							SelectContent,
+							{ side: "inline-end", align: "start", alignItemWithTrigger: false },
+							h(
+								SelectGroup,
+								null,
+								h(SelectItem, { value: "first" }, "First option"),
+								h(SelectItem, { value: "second" }, "Second option"),
+							),
+						),
+					),
+				);
+			}
+
+			createRoot(document.getElementById("fixture")).render(
+				h(StrictMode, null, h(CustomerLocaleProvider, null, h(OverlayFixture))),
+			);
+		</script>
+	</body>
+</html>
