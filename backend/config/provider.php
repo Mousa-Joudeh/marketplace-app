@@ -3,6 +3,7 @@
 return [
     'verification' => [
         'origin' => env('PROVIDER_VERIFICATION_ORIGIN', env('APP_URL', 'http://localhost')),
+        'customer_origin' => env('CUSTOMER_VERIFICATION_ORIGIN', env('APP_URL', 'http://localhost')),
         'expires' => 60,
     ],
     'password_reset' => [

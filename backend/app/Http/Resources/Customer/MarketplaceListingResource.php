@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Resources\Customer;
+
+use App\Models\Package;
+use App\Models\Service;
+use App\Models\Space;
+use App\Services\Provider\ProviderCatalogImages;
+use App\Services\Provider\ProviderProfileSummary;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+final class MarketplaceListingResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $listing = $this->resource;
+        $type = $listing->getTable();
+        $pricing = match (true) {
+            $listing instanceof Space => ['hourly_rate' => $listing->hourly_rate, 'daily_rate' => $listing->daily_rate],
+            $listing instanceof Service => ['price' => $listing->price, 'unit' => $listing->pricing_unit, 'add_on_only' => $listing->is_addon_only],
+            $listing instanceof Package => ['price' => $listing->price, 'unit' => 'fixed'],
+        };
+
+        return [
+            'id' => (string) $listing->id,
+            'type' => $type,
+            'slug' => $listing->slug,
+            'title' => $listing->title,
+            'description' => $listing->description,
+            'category' => $listing->category->only(['name', 'slug']),
+            'provider' => [
+                'slug' => $listing->providerProfile->slug,
+                'display_name' => ProviderProfileSummary::publicText($listing->providerProfile->display_name),
+            ],
+            'pricing' => ['currency' => 'JOD'] + $pricing,
+            'details' => match (true) {
+                $listing instanceof Space => $listing->only(['city', 'district', 'capacity', 'area_sqm', 'amenities', 'house_rules', 'latitude', 'longitude']),
+                $listing instanceof Service => $listing->only(['service_kind', 'location_mode', 'deliverables', 'scope_limits', 'client_requirements', 'estimated_duration_minutes']),
+                $listing instanceof Package => $listing->only(['deliverables', 'scope_limits', 'client_requirements', 'session_duration_minutes', 'max_participants']),
+            },
+            'images' => $listing->catalogImages->filter(fn ($image) => ProviderCatalogImages::isManagedKey($image->storage_key ?? '')
+                && str_starts_with($image->storage_key, 'provider-catalog/v1/'.$listing->provider_profile_id.'/'))->map(fn ($image) => [
+                    'url' => route('marketplace.image', ['type' => $type, 'slug' => $listing->slug, 'image' => $image->id], absolute: false),
+                    'alt_text' => $image->alt_text,
+                    'caption' => $image->caption,
+                ])->values(),
+        ];
+    }
+}

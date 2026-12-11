@@ -187,6 +187,24 @@ class AdminMarketplaceActivityTest extends TestCase
         }
     }
 
+    public function test_customer_suspension_revokes_sessions_and_rotates_remember_token(): void
+    {
+        $admin = $this->signIn();
+        $customer = User::factory()->create();
+        $token = $customer->getRememberToken();
+        $session = bin2hex(random_bytes(20));
+        DB::table('sessions')->insert([
+            'id' => $session, 'user_id' => $customer->id, 'last_activity' => now()->timestamp, 'payload' => '',
+        ]);
+
+        $url = '/api/admin/users/'.$customer->id.'/status';
+        $this->actingAs($admin, 'web')->patchJson($url, $this->decision('suspended'))->assertOk();
+        $this->assertDatabaseMissing('sessions', ['id' => $session]);
+        $this->assertNotSame($token, $customer->fresh()->getRememberToken());
+        $this->patchJson($url, $this->decision('active'))->assertOk();
+        $this->assertDatabaseMissing('sessions', ['id' => $session]);
+    }
+
     public function test_concurrent_provider_decisions_record_only_the_committed_winner(): void
     {
         $db = DB::connection();

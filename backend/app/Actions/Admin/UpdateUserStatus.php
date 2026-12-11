@@ -25,7 +25,7 @@ class UpdateUserStatus
             abort_if($previousStatus === $status, 409, 'The account already has this status.');
 
             $account->status = $status;
-            if ($status === 'suspended' && $account->role === 'provider') {
+            if ($status === 'suspended') {
                 $account->setRememberToken(Str::random(60));
                 $this->sessions->revokeAll($account);
             }

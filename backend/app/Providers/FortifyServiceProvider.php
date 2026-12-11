@@ -128,8 +128,15 @@ class FortifyServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('customer-verification', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
+        RateLimiter::for('customer-verification-resend', fn (Request $request): array => [
+            Limit::perHour(3)->by('account:'.$request->user()->getAuthIdentifier()),
+            Limit::perHour(10)->by('ip:'.$request->ip()),
+        ]);
+
         VerifyEmail::createUrlUsing(function (User $user): string {
-            $origin = rtrim(config('provider.verification.origin'), '/');
+            $customer = $user->role === 'customer';
+            $origin = rtrim(config($customer ? 'provider.verification.customer_origin' : 'provider.verification.origin'), '/');
             $parts = parse_url($origin);
             $host = $parts['host'] ?? null;
             $scheme = $parts['scheme'] ?? null;
@@ -141,7 +148,7 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             return $origin.URL::temporarySignedRoute(
-                'verification.verify',
+                $customer ? 'customer.verification.verify' : 'verification.verify',
                 now()->addMinutes(config('provider.verification.expires')),
                 ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())],
                 absolute: false,
@@ -152,7 +159,7 @@ class FortifyServiceProvider extends ServiceProvider
             $path = match ($user->role) {
                 'admin' => '/admin/reset-password',
                 'provider' => '/provider/reset-password',
-                'customer' => '/reset-password',
+                'customer' => '/auth/reset-password',
                 default => null,
             };
             $url = config('provider.password_reset.destinations.'.$user->role);

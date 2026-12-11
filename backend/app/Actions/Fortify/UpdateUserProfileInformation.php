@@ -41,6 +41,12 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                     'email' => 'Provider email addresses cannot be changed through this endpoint.',
                 ])->errorBag('updateProfileInformation');
             }
+            if ($emailChanged && $account->role === 'customer') {
+                throw ValidationException::withMessages([
+                    'email' => 'Customer email changes require verification of the new address.',
+                ])->errorBag('updateProfileInformation');
+            }
+
             if ($emailChanged) {
                 Password::broker(config('fortify.passwords'))->deleteToken($account);
             }
