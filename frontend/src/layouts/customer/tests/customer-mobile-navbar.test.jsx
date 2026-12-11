@@ -1,0 +1,46 @@
+import { createElement } from "react";
+import { renderToReadableStream } from "react-dom/server";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, expect, it, vi } from "vitest";
+import { CustomerLocaleProvider } from "../../../app/providers/customer-locale-provider.jsx";
+import { CustomerMobileNavbar } from "../customer-mobile-navbar.jsx";
+import { customerRoutes } from "../../../app/router/customer-routes.jsx";
+import { changeCustomerLanguage } from "../../../lib/i18n/i18n.js";
+
+afterEach(() => changeCustomerLanguage("en"));
+
+async function renderRoute(path, routes = [customerRoutes]) {
+	const router = createMemoryRouter(routes, { initialEntries: [path] });
+	try {
+		await vi.waitFor(() => expect(router.state.initialized).toBe(true));
+		const stream = await renderToReadableStream(createElement(RouterProvider, { router }));
+		await stream.allReady;
+		return new Response(stream).text();
+	} finally {
+		router.dispose();
+	}
+}
+
+function renderMobileNavbar() {
+	return renderRoute("/", [
+		{ path: "/", element: createElement(CustomerLocaleProvider, null, createElement(CustomerMobileNavbar)) },
+	]);
+}
+
+it("renders a closed mobile menu trigger with unavailable Search disabled", async () => {
+	const markup = await renderMobileNavbar();
+	expect(markup).toMatch(
+		/aria-label="Open menu"[^>]*aria-haspopup="dialog"|aria-haspopup="dialog"[^>]*aria-label="Open menu"/,
+	);
+	expect(markup).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Search"/);
+	expect(markup).not.toContain('role="dialog"');
+});
+
+it("localizes the mobile menu trigger", async () => {
+	await changeCustomerLanguage("ar");
+	expect(await renderMobileNavbar()).toContain('aria-label="فتح القائمة"');
+});
+
+it.each(["/auth/login", "/auth/reset-password"])("keeps the mobile menu outside %s", async (path) => {
+	expect(await renderRoute(path)).not.toContain('aria-label="Open menu"');
+});

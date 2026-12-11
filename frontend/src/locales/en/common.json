@@ -14,6 +14,16 @@
 		"login": "Log in",
 		"signup": "Sign up"
 	},
+	"customerMobileNavbar": {
+		"title": "Menu",
+		"open": "Open menu",
+		"close": "Close",
+		"spaces": "Spaces",
+		"services": "Services",
+		"packages": "Packages",
+		"exploreAll": "Explore All",
+		"previewHint": "Shows an image preview only. This destination is unavailable."
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",

@@ -1,8 +1,30 @@
-import { createElement, Fragment, Suspense, useEffect, useRef } from "react";
+import { createElement, Fragment, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { Outlet, useLocation, useNavigation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CustomerLocaleProvider } from "../../app/providers/customer-locale-provider.jsx";
 import { CustomerDesktopNavbar } from "./customer-desktop-navbar.jsx";
+import { CustomerMobileNavbar } from "./customer-mobile-navbar.jsx";
+
+const mobileNavQuery = "(width <= 820px)";
+
+function subscribeToMobileNav(onChange) {
+	const query = window.matchMedia(mobileNavQuery);
+	query.addEventListener("change", onChange);
+	return () => query.removeEventListener("change", onChange);
+}
+
+function isMobileViewport() {
+	return window.matchMedia(mobileNavQuery).matches;
+}
+
+function isMobileServerViewport() {
+	return false;
+}
+
+function MobileNavigation() {
+	const isMobile = useSyncExternalStore(subscribeToMobileNav, isMobileViewport, isMobileServerViewport);
+	return isMobile && createElement(CustomerMobileNavbar);
+}
 
 function CustomerPagePending() {
 	const { t } = useTranslation();
@@ -49,6 +71,7 @@ export function CustomerLayout() {
 			Fragment,
 			null,
 			pathname === "/" && createElement(CustomerDesktopNavbar),
+			pathname === "/" && createElement(MobileNavigation),
 			createElement(
 				"main",
 				{ id: "customer-main", ref: main, tabIndex: -1 },

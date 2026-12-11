@@ -14,6 +14,16 @@
 		"login": "دخول",
 		"signup": "إنشاء حساب"
 	},
+	"customerMobileNavbar": {
+		"title": "القائمة",
+		"open": "فتح القائمة",
+		"close": "إغلاق",
+		"spaces": "المساحات",
+		"services": "الخدمات",
+		"packages": "الباقات",
+		"exploreAll": "استكشف الكل",
+		"previewHint": "يعرض معاينة للصورة فقط. هذه الوجهة غير متاحة."
+	},
 	"customerRoute": {
 		"home": "مرحبًا بك في كابتشر",
 		"loading": "جارٍ تحميل الصفحة…",
