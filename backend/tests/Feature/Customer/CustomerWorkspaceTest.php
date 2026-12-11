@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Customer;
 
+use App\Actions\Booking\TransitionBooking;
+
 use App\Models\Category;
 use App\Models\User;
 use App\Services\Provider\ProviderBookingActivity;
@@ -63,6 +65,10 @@ final class CustomerWorkspaceTest extends TestCase
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.type', 'booking.confirmed')
             ->assertJsonPath('data.0.booking_id', (string) $own->id)
             ->assertJsonMissingPath('data.0.metadata')->assertJsonMissingPath('data.0.actor_id');
+        TransitionBooking::audit('admin.booking.cancelled', $own, $owner->id, ['after' => 'cancelled']);
+        TransitionBooking::audit('admin.booking.cancelled', $foreign, $otherOwner->id, ['after' => 'cancelled']);
+        $this->getJson('/api/customer/activity?type=booking.cancelled')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.booking_id', (string) $own->id);
         $this->getJson('/api/customer/activity?type=booking.rejected')->assertJsonCount(0, 'data');
         $this->getJson('/api/customer/activity?per_page=51')->assertUnprocessable();
     }

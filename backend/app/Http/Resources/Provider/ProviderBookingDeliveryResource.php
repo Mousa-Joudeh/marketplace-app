@@ -19,6 +19,9 @@ final class ProviderBookingDeliveryResource extends JsonResource
         return [
             ...$delivery->only(['id', 'title', 'notes', 'source_type', 'delivery_type', 'booking_item_id', 'previous_delivery_id']),
             'delivered_at' => $delivery->delivered_at->toISOString(),
+            'review_state' => $delivery->review_state,
+            'review_due_at' => $delivery->review_due_at?->toISOString(),
+            'reviewed_at' => $delivery->reviewed_at?->toISOString(),
             'external_url' => $safeLink ? $url : null,
             'file' => $uploaded ? [
                 'name' => $delivery->original_name,

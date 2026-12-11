@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 final class CustomerIdentityTest extends TestCase
@@ -52,6 +53,65 @@ final class CustomerIdentityTest extends TestCase
             'name' => 'Synthetic customer', 'email' => fake()->unique()->safeEmail(),
         ])->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->assertSame($customer->email, $customer->fresh()->email);
+    }
+
+    public function test_html_verification_resumes_after_login_without_forwarding_the_signed_url(): void
+    {
+        config(['provider.password_reset.destinations.customer' => 'https://app.example.test/auth/reset-password']);
+        $customer = User::factory()->unverified()->create(['status' => 'active']);
+        $link = URL::temporarySignedRoute('customer.verification.verify', now()->addMinutes(10), [
+            'id' => $customer->id, 'hash' => sha1($customer->email),
+        ], absolute: false);
+        $resume = '/api/customer/email/verification-resume';
+
+        $this->getJson($link)->assertUnauthorized();
+        $this->get($link.'&next=https://untrusted.example.test')->assertForbidden()
+            ->assertSessionMissing('customer_verification_resume');
+        $this->head($link)->assertStatus(405)->assertSessionMissing('customer_verification_resume');
+        $this->get($link)->assertRedirect('https://app.example.test/auth/login?resume=email-verification')
+            ->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertFalse($customer->fresh()->hasVerifiedEmail());
+
+        $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+        $this->postJson('/login', ['email' => $customer->email, 'password' => 'password'])->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $this->get($resume.'?return_to=https://untrusted.example.test')->assertRedirect($link)
+            ->assertSessionMissing('customer_verification_resume');
+        $this->get($link)->assertNoContent();
+        $this->assertTrue($customer->fresh()->hasVerifiedEmail());
+        $this->getJson($resume)->assertNotFound();
+    }
+
+    public function test_verification_resume_fails_closed_for_untrusted_configuration_or_wrong_account(): void
+    {
+        $customer = User::factory()->unverified()->create(['status' => 'active']);
+        $other = User::factory()->unverified()->create(['status' => 'active']);
+        $link = URL::temporarySignedRoute('customer.verification.verify', now()->addMinutes(10), [
+            'id' => $customer->id, 'hash' => sha1($customer->email),
+        ], absolute: false);
+        config(['provider.password_reset.destinations.customer' => 'https://app.example.test/auth/reset-password?next=unsafe']);
+        $this->get($link)->assertStatus(503)->assertSessionMissing('customer_verification_resume');
+        config(['provider.password_reset.destinations.customer' => 'https://app.example.test/auth/reset-password']);
+        $this->get($link)->assertRedirect();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $this->actingAs($other, 'web')->getJson('/api/customer/email/verification-resume')->assertForbidden();
+        $this->assertFalse($customer->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_legacy_full_name_edits_clear_stale_customer_split_names_without_changing_email(): void
+    {
+        $account = User::factory()->create(['status' => 'active']);
+        $account->forceFill(['name' => 'Original Customer', 'first_name' => 'Original', 'last_name' => 'Customer'])->saveOrFail();
+        $this->actingAs($account, 'web')->putJson('/user/profile-information', [
+            'name' => 'Original Customer', 'email' => $account->email,
+        ])->assertOk();
+        $this->assertSame('Original', $account->fresh()->first_name);
+        $this->putJson('/user/profile-information', ['name' => 'New display name', 'email' => $account->email])->assertOk();
+        $updated = $account->fresh();
+        $this->assertSame('New display name', $updated->name);
+        $this->assertNull($updated->first_name);
+        $this->assertNull($updated->last_name);
+        $this->assertSame($account->email, $updated->email);
     }
 
     public function test_sessions_are_owned_and_revocation_requires_recent_password(): void

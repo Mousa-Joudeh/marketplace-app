@@ -22,6 +22,11 @@ final class WorkspaceController
         'provider.booking.accepted' => 'booking.confirmed',
         'provider.booking.rejected' => 'booking.rejected',
         'provider.booking_delivery.created' => 'delivery.created',
+        'customer.booking.withdraw' => 'booking.withdrawn',
+        'customer.booking.request_cancellation' => 'booking.cancellation_requested',
+        'admin.booking.cancelled' => 'booking.cancelled',
+        'admin.booking.cancellation_rejected' => 'booking.cancellation_rejected',
+        'customer.booking.complete' => 'booking.completed',
     ];
 
     public function favorites(Request $request, PublicCatalog $catalog): JsonResponse
@@ -98,7 +103,7 @@ final class WorkspaceController
         $events = MarketplaceActivityEvent::query()
             ->where(function (Builder $query) use ($bookings, $deliveries): void {
                 $query->where(fn (Builder $booking) => $booking->where('subject_type', 'bookings')
-                    ->whereIn('event_type', ['provider.booking.accepted', 'provider.booking.rejected'])
+                    ->whereIn('event_type', array_keys(array_diff_key(self::EVENTS, ['provider.booking_delivery.created' => true])))
                     ->whereIn('subject_id', $bookings))
                     ->orWhere(fn (Builder $delivery) => $delivery->where('subject_type', 'booking_deliveries')
                         ->where('event_type', 'provider.booking_delivery.created')->whereIn('subject_id', $deliveries));

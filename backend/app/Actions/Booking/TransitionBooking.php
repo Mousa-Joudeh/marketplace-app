@@ -5,11 +5,14 @@ namespace App\Actions\Booking;
 use App\Models\Booking;
 use App\Models\MarketplaceActivityEvent;
 use App\Models\User;
+use App\Services\Provider\ProviderScheduling;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
 final class TransitionBooking
 {
+    public function __construct(private ProviderScheduling $scheduling) {}
+
     public function customer(User $actor, string $id, string $action): Booking
     {
         return DB::transaction(function () use ($actor, $id, $action): Booking {
@@ -100,8 +103,9 @@ final class TransitionBooking
         if ($booking->status === 'completed') {
             return;
         }
-        abort_unless($booking->status === 'confirmed' && ! $booking->ends_at?->isFuture()
+        abort_unless($booking->status === 'confirmed'
             && ($booking->cancellation_request['state'] ?? null) !== 'pending', 409, 'The booking is not ready for completion.');
+        $this->scheduling->assertElapsedReservations($booking);
         $active = $booking->deliveries()->whereDoesntHave('nextDeliveries')->limit(2)->get();
         abort_unless($active->count() === 1 && $active[0]->booking_item_id === null
             && $active[0]->delivery_type === 'final' && $active[0]->review_state === 'approved',
