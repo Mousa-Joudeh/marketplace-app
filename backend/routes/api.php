@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CurrentAdminController;
+use App\Http\Controllers\Admin\CustomerPrivacyController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DashboardPreferencesController;
 use App\Http\Controllers\Admin\DashboardRegistryController;
@@ -30,6 +31,7 @@ Route::get('/user', function (Request $request) {
 })->middleware(['auth:sanctum', EnsureAccountIsActive::class]);
 
 require __DIR__.'/provider.php';
+require __DIR__.'/customer.php';
 
 Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class, 'can:access-admin'])->group(function () {
     Route::get('/activity', MarketplaceActivityController::class)->name('admin.activity');
@@ -81,6 +83,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
         ->whereIn('type', array_keys(CatalogController::MODELS))
         ->whereNumber('item')
         ->name('admin.catalog.update-status');
+    Route::get('/customer-privacy', [CustomerPrivacyController::class, 'index'])->name('admin.customer-privacy.index');
+    Route::patch('/customer-privacy/{customer}/{type}', [CustomerPrivacyController::class, 'decide'])
+        ->whereNumber('customer')->whereIn('type', ['export', 'deletion'])->name('admin.customer-privacy.decide');
     Route::get('/users', [UserController::class, 'index'])->name('admin.users.index');
     Route::get('/users/{user}', [UserController::class, 'show'])
         ->whereNumber('user')
@@ -92,6 +97,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])
         ->whereNumber('booking')
         ->name('admin.bookings.show');
+    Route::post('/bookings/{booking}/cancellation', [BookingController::class, 'cancellation'])
+        ->whereNumber('booking')->name('admin.bookings.cancellation');
     Route::get('/payments', [PaymentController::class, 'index'])->name('admin.payments.index');
     Route::get('/payments/{payment}', [PaymentController::class, 'show'])
         ->whereNumber('payment')

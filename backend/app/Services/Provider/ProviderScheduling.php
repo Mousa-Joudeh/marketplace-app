@@ -272,6 +272,23 @@ final class ProviderScheduling
         return $duration === null ? $intervals : [[$start, $start->addMinutes($duration)]];
     }
 
+    /** The caller must hold the booking lock until the transition commits. */
+    public function assertElapsedReservations(Booking $booking): void
+    {
+        $now = CarbonImmutable::now('UTC');
+        $error = 'Completion requires known reservation intervals that have ended.';
+        abort_if($this->reservation(null, $booking->starts_at, $booking->ends_at, 1, $now, null) !== null, 409, $error);
+
+        $items = $booking->items()->orderBy('id')->limit(251)->lockForUpdate()->get();
+        abort_if($items->count() > 250, 409, $error);
+        foreach ($items as $item) {
+            // Both the persisted bounds and any more specific reservation snapshot must have elapsed.
+            $persisted = $this->reservation(null, $item->starts_at ?? $booking->starts_at,
+                $item->ends_at ?? $booking->ends_at, $item->quantity, $now, null);
+            abort_if($persisted !== null || $this->itemReservations($item, $booking, null, $now, null, strict: true) !== [], 409, $error);
+        }
+    }
+
     public function protectArchive(ProviderProfile $profile, Model $resource): void
     {
         $key = $this->resourceKey($resource);
@@ -544,7 +561,7 @@ final class ProviderScheduling
         });
     }
 
-    private function itemReservations(BookingItem $item, Booking $booking, ?string $key, CarbonImmutable $from, ?CarbonImmutable $until): array
+    private function itemReservations(BookingItem $item, Booking $booking, ?string $key, CarbonImmutable $from, ?CarbonImmutable $until, bool $strict = false): array
     {
         $windows = $item->details_snapshot['reservation_intervals'] ?? null;
         if ($windows === null) {
@@ -560,7 +577,8 @@ final class ProviderScheduling
                 foreach ($windows as $window) {
                     $start = $window['starts_at'] ?? null;
                     $end = $window['ends_at'] ?? null;
-                    if (! is_string($start) || ! is_string($end) || $start === '' || $end === '') {
+                    if (! is_string($start) || ! is_string($end) || $start === '' || $end === ''
+                        || ($strict && (! $this->absoluteReservationInstant($start) || ! $this->absoluteReservationInstant($end)))) {
                         return [$this->reservation($key, null, null, $item->quantity, $from, $until)];
                     }
                     $entry = $this->reservation($key, CarbonImmutable::parse($start, 'UTC'), CarbonImmutable::parse($end, 'UTC'),
@@ -577,6 +595,17 @@ final class ProviderScheduling
         }
 
         return [$this->reservation($key, null, null, $item->quantity, $from, $until)];
+    }
+
+    private function absoluteReservationInstant(string $value): bool
+    {
+        if (! preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})?\z/', $value)) {
+            return false;
+        }
+
+        $parsed = date_parse($value);
+
+        return $parsed['warning_count'] === 0 && $parsed['error_count'] === 0;
     }
 
     private function reservation(?string $key, mixed $start, mixed $end, int $quantity, CarbonImmutable $from, ?CarbonImmutable $until): ?array

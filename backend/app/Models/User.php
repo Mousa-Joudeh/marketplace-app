@@ -42,6 +42,12 @@ class User extends Authenticatable
         'google_id',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        'pending_email',
+        'pending_email_token_digest',
+        'pending_email_expires_at',
+        'privacy_requests',
+        'privacy_preferences',
+        'notification_preferences',
     ];
 
     /**
@@ -53,6 +59,10 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'pending_email_expires_at' => 'immutable_datetime',
+            'privacy_preferences' => 'array',
+            'notification_preferences' => 'array',
+            'privacy_requests' => 'array',
             'password' => 'hashed',
         ];
     }

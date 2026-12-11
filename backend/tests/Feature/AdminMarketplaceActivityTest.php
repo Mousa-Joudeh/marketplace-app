@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Psr\Log\NullLogger;
 use Symfony\Component\Process\Process;
+use Tests\Feature\Customer\CustomerBookingAccessTest;
 use Tests\TestCase;
 
 class AdminMarketplaceActivityTest extends TestCase
@@ -185,6 +186,53 @@ class AdminMarketplaceActivityTest extends TestCase
             DB::disableQueryLog();
             DB::flushQueryLog();
         }
+    }
+
+    public function test_customer_workflow_audit_projections_and_pending_cancellation_queue_are_admin_only(): void
+    {
+        $admin = $this->signIn();
+        [$customer, , $booking] = CustomerBookingAccessTest::reservation();
+        $booking->forceFill(['cancellation_request' => [
+            'state' => 'pending', 'source' => 'customer', 'private_metadata' => 'Must not be returned',
+        ]])->saveOrFail();
+        (new MarketplaceActivityEvent)->forceFill([
+            'event_type' => 'customer.booking.request_cancellation', 'actor_id' => $customer->id,
+            'subject_type' => 'bookings', 'subject_id' => $booking->id, 'occurred_at' => now()->subMinute(),
+            'metadata' => ['before' => 'confirmed', 'after' => 'confirmed', 'private_metadata' => 'Must not be returned'],
+        ])->saveOrFail();
+
+        $this->getJson('/api/admin/bookings?cancellation_state=pending')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.cancellation_request.state', 'pending')
+            ->assertJsonMissingPath('data.0.cancellation_request.private_metadata');
+        $this->getJson('/api/admin/bookings?cancellation_state=rejected')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/admin/bookings?cancellation_state=invalid')->assertUnprocessable();
+        $event = 'customer.booking.request_cancellation';
+        $this->getJson('/api/admin/audit-log?type='.$event)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.metadata.after', 'confirmed')->assertJsonMissingPath('data.0.metadata.private_metadata');
+        $this->getJson('/api/admin/activity?type='.$event)->assertUnprocessable();
+        $this->assertSame('admin', $admin->role);
+
+        app('auth')->forgetGuards();
+        $this->actingAs($customer, 'web')->getJson('/api/admin/audit-log?type='.$event)->assertForbidden();
+        $this->getJson('/api/admin/bookings?cancellation_state=pending')->assertForbidden();
+    }
+
+    public function test_customer_suspension_revokes_sessions_and_rotates_remember_token(): void
+    {
+        $admin = $this->signIn();
+        $customer = User::factory()->create();
+        $token = $customer->getRememberToken();
+        $session = bin2hex(random_bytes(20));
+        DB::table('sessions')->insert([
+            'id' => $session, 'user_id' => $customer->id, 'last_activity' => now()->timestamp, 'payload' => '',
+        ]);
+
+        $url = '/api/admin/users/'.$customer->id.'/status';
+        $this->actingAs($admin, 'web')->patchJson($url, $this->decision('suspended'))->assertOk();
+        $this->assertDatabaseMissing('sessions', ['id' => $session]);
+        $this->assertNotSame($token, $customer->fresh()->getRememberToken());
+        $this->patchJson($url, $this->decision('active'))->assertOk();
+        $this->assertDatabaseMissing('sessions', ['id' => $session]);
     }
 
     public function test_concurrent_provider_decisions_record_only_the_committed_winner(): void

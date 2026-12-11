@@ -12,6 +12,7 @@ class Package extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'translations',
         'title',
         'deliverables',
         'price',
@@ -31,6 +32,7 @@ class Package extends Model
     protected function casts(): array
     {
         return [
+            'translations' => 'array',
             'price' => 'decimal:3',
             'session_duration_minutes' => 'integer',
             'max_participants' => 'integer',

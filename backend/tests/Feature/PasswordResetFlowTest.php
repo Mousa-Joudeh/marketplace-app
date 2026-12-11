@@ -163,7 +163,7 @@ class PasswordResetFlowTest extends TestCase
 
     public function test_mail_uses_the_trusted_role_destination_and_refuses_log_transport(): void
     {
-        $paths = ['admin' => '/admin/reset-password', 'provider' => '/provider/reset-password', 'customer' => '/reset-password'];
+        $paths = ['admin' => '/admin/reset-password', 'provider' => '/provider/reset-password', 'customer' => '/auth/reset-password'];
         foreach ($paths as $role => $path) {
             $user = User::factory()->create(['role' => $role, 'status' => 'active']);
             $token = Password::broker()->createToken($user);

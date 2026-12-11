@@ -12,6 +12,7 @@ class Space extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'translations',
         'title',
         'slug',
         'description',
@@ -35,6 +36,7 @@ class Space extends Model
     protected function casts(): array
     {
         return [
+            'translations' => 'array',
             'hourly_rate' => 'decimal:3',
             'daily_rate' => 'decimal:3',
             'latitude' => 'decimal:6',

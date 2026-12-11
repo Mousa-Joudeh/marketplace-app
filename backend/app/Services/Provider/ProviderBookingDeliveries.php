@@ -40,9 +40,14 @@ final class ProviderBookingDeliveries
                 $previous = isset($fields['previous_delivery_id'])
                     ? $booking->deliveries()->findOrFail($fields['previous_delivery_id'])
                     : null;
+                abort_if($previous?->review_state === 'approved', 409, 'An approved delivery cannot be superseded.');
                 $itemId = isset($fields['booking_item_id'])
                     ? $booking->items()->findOrFail($fields['booking_item_id'])->id
                     : $previous?->booking_item_id;
+                if ($previous === null) {
+                    abort_if($booking->deliveries()->where('booking_item_id', $itemId)
+                        ->whereNotNull('review_state')->exists(), 409, 'A reviewed delivery requires a version reference.');
+                }
                 if ($previous !== null) {
                     abort_if($previous->booking_item_id !== $itemId || $previous->nextDeliveries()->exists()
                         || ($previous->delivery_type === 'final' && $fields['delivery_type'] === 'draft'),

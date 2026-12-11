@@ -41,12 +41,13 @@ class CreateNewUser implements CreatesNewUsers
         $password = Hash::make($input['password']);
 
         return DB::transaction(function () use ($input, $password): User {
-            $user = User::create([
+            $user = new User([
                 'name' => $input['name'],
                 'email' => $input['email'],
                 'password' => $password,
             ]);
-            abort_unless($user->exists, 500, 'The account could not be registered.');
+            $user->forceFill(['role' => 'customer', 'status' => 'active']);
+            abort_unless($user->save(), 500, 'The account could not be registered.');
             $this->activity->record('user.registered', 'users', $user, $user->getKey());
 
             return $user;

@@ -22,6 +22,7 @@ class ListBookingsRequest extends FormRequest
         return [
             'search' => ['nullable', 'string', 'max:32'],
             'status' => ['sometimes', 'required', 'string', 'max:255'],
+            'cancellation_state' => ['sometimes', Rule::in(['pending', 'approved', 'rejected'])],
             'provider_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'date_from' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'date_to' => [

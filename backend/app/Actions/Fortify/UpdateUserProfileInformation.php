@@ -41,6 +41,12 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                     'email' => 'Provider email addresses cannot be changed through this endpoint.',
                 ])->errorBag('updateProfileInformation');
             }
+            if ($emailChanged && $account->role === 'customer') {
+                throw ValidationException::withMessages([
+                    'email' => 'Customer email changes require verification of the new address.',
+                ])->errorBag('updateProfileInformation');
+            }
+
             if ($emailChanged) {
                 Password::broker(config('fortify.passwords'))->deleteToken($account);
             }
@@ -48,10 +54,13 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             if ($emailChanged && $account instanceof MustVerifyEmail) {
                 $this->updateVerifiedUser($account, $input);
             } else {
-                abort_unless($account->forceFill([
-                    'name' => $input['name'],
-                    'email' => $input['email'],
-                ])->save(), 500, 'The account profile could not be saved.');
+                $details = ['name' => $input['name'], 'email' => $input['email']];
+                if ($account->role === 'customer' && $input['name'] !== $account->name
+                    && ($account->first_name !== null || $account->last_name !== null)) {
+                    // A legacy full-name edit does not provide reliable split-name components.
+                    $details += ['first_name' => null, 'last_name' => null];
+                }
+                abort_unless($account->forceFill($details)->save(), 500, 'The account profile could not be saved.');
             }
         });
     }

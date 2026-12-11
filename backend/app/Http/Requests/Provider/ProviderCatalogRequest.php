@@ -29,6 +29,12 @@ final class ProviderCatalogRequest extends FormRequest
         $text = ['nullable', 'string', 'max:5000'];
         $lead = ['nullable', 'integer', 'between:0,8760'];
         $days = ['nullable', 'integer', 'between:0,365'];
+        $translations = [
+            'translations' => ['sometimes', 'nullable', 'array:en,ar'],
+            'translations.*' => ['required', 'array:title,description'],
+            'translations.*.title' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'translations.*.description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+        ];
 
         return [
             'title' => [$required, 'required', 'string', 'max:255'],
@@ -36,6 +42,7 @@ final class ProviderCatalogRequest extends FormRequest
             'description' => $text,
             ...match ($type) {
                 'spaces' => [
+                    ...$translations,
                     'hourly_rate' => ['nullable', ...$money, 'gt:0'],
                     'daily_rate' => ['nullable', ...$money, 'gt:0'],
                     'address' => [$required, 'required', 'string', 'max:255'],
@@ -53,6 +60,7 @@ final class ProviderCatalogRequest extends FormRequest
                     'max_booking_minutes' => $minutes,
                 ],
                 'services' => [
+                    ...$translations,
                     'service_kind' => [$required, 'required', 'string', 'max:120'],
                     'location_mode' => [$required, 'required', Rule::in(['remote', 'onsite', 'customer_location'])],
                     'pricing_unit' => [$required, 'required', Rule::in(['fixed', 'hourly'])],
@@ -81,6 +89,7 @@ final class ProviderCatalogRequest extends FormRequest
                     'usage_notes' => $text,
                 ],
                 'packages' => [
+                    ...$translations,
                     'deliverables' => [$required, 'required', 'string', 'max:5000'],
                     'price' => [$required, 'required', ...$money, 'gt:0'],
                     'scope_limits' => $text,

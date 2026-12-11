@@ -19,6 +19,10 @@ class AiSession extends Model
         return [
             'inputs' => 'array',
             'output' => 'array',
+            'feedback_rating' => 'integer',
+            'feedback_at' => 'datetime',
+            'turn_index' => 'integer',
+            'cost_amount' => 'decimal:6',
             'input_tokens' => 'integer',
             'output_tokens' => 'integer',
             'started_at' => 'datetime',

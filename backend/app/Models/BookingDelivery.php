@@ -25,6 +25,8 @@ class BookingDelivery extends Model
     {
         return [
             'delivered_at' => 'datetime',
+            'review_due_at' => 'datetime',
+            'reviewed_at' => 'datetime',
             'size_bytes' => 'integer',
         ];
     }

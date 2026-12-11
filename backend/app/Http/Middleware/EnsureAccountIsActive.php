@@ -25,7 +25,7 @@ class EnsureAccountIsActive
     public static function pendingCredential(User $user): string
     {
         return hash_hmac('sha256', $user->id.'|'.$user->getAuthPassword().'|'
-            .($user->role === 'provider' ? $user->getRememberToken() : ''), config('app.key'));
+            .(in_array($user->role, ['customer', 'provider'], true) ? $user->getRememberToken() : ''), config('app.key'));
     }
 
     private function fortify(Request $request, Closure $next): Response
@@ -35,7 +35,7 @@ class EnsureAccountIsActive
         }
 
         $user = $request->user('web');
-        abort_if($user?->role === 'provider' && $user->status !== 'active', 403, 'An active account is required.');
+        abort_if($user && in_array($user->role, ['customer', 'provider'], true) && $user->status !== 'active', 403, 'An active account is required.');
 
         if ($request->routeIs('two-factor.login.store') && $request->session()->has('login.id')) {
             return (new User)->getConnection()->transaction(function () use ($request, $next): Response {

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Booking\TransitionBooking;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CancelBookingRequest;
 use App\Http\Requests\Admin\ListBookingsRequest;
 use App\Http\Requests\Admin\ShowAdminRecordRequest;
 use App\Models\Booking;
@@ -12,15 +14,24 @@ use App\Services\Admin\BookingPerformanceQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 
 class BookingController extends Controller
 {
     private const LIST_FIELDS = [
         'id', 'reference', 'status', 'customer_id', 'provider_profile_id',
-        'starts_at', 'ends_at', 'total_amount', 'currency', 'created_at',
+        'starts_at', 'ends_at', 'total_amount', 'currency', 'created_at', 'cancellation_request',
     ];
 
     private const PARTICIPANTS = ['customer:id,name', 'providerProfile:id,display_name'];
+
+    public function cancellation(CancelBookingRequest $request, TransitionBooking $action, string $booking): JsonResponse
+    {
+        $record = $action->decideCancellation($request->user(), $booking,
+            $request->validated('decision') === 'approve', $request->validated('reason'));
+
+        return response()->json(['data' => $this->projectCancellation($record)->only(['id', 'status', 'cancelled_at', 'cancellation_request'])]);
+    }
 
     public function index(ListBookingsRequest $request, BookingPerformanceQuery $performance): JsonResponse
     {
@@ -34,6 +45,10 @@ class BookingController extends Controller
 
         if (isset($filters['status'])) {
             $query->where('status', $filters['status']);
+        }
+
+        if (isset($filters['cancellation_state'])) {
+            $query->where('cancellation_request->state', $filters['cancellation_state']);
         }
 
         if (isset($filters['provider_id'])) {
@@ -63,7 +78,7 @@ class BookingController extends Controller
 
         $bookings = $query->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(15, self::LIST_FIELDS)
-            ->appends($filters);
+            ->appends($filters)->through($this->projectCancellation(...));
 
         return response()->json($bookings);
     }
@@ -105,6 +120,17 @@ class BookingController extends Controller
             'rejected_at', 'updated_at',
         ]);
 
-        return response()->json(['data' => $record]);
+        return response()->json(['data' => $this->projectCancellation($record)]);
+    }
+
+    private function projectCancellation(Booking $booking): Booking
+    {
+        if ($booking->cancellation_request !== null) {
+            $booking->cancellation_request = Arr::only($booking->cancellation_request, [
+                'state', 'source', 'requested_at', 'decided_at',
+            ]);
+        }
+
+        return $booking;
     }
 }

@@ -12,6 +12,7 @@ class Category extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'translations',
         'name',
         'slug',
         'description',
@@ -24,6 +25,7 @@ class Category extends Model
     protected function casts(): array
     {
         return [
+            'translations' => 'array',
             'sort_order' => 'integer',
             'is_active' => 'boolean',
         ];
