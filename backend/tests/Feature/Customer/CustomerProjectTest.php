@@ -35,6 +35,9 @@ final class CustomerProjectTest extends TestCase
         $this->getJson($base.'?search=100%25')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonMissingPath('data.0.brief');
         $this->getJson($url)->assertOk()->assertJsonPath('data.brief', $fields['brief']);
+        $plan = ['revision' => 0, 'requirements' => [], 'milestones' => []];
+        $this->patchJson($url.'/planning', $plan)->assertOk()->assertJsonPath('data.planning_revision', 1);
+        $this->patchJson($url.'/planning', $plan)->assertConflict();
         $this->putJson($url.'/bookings/'.$foreign->id)->assertNotFound();
         $this->putJson($url.'/bookings/'.$booking->id)->assertNoContent();
         $this->putJson($url.'/bookings/'.$booking->id)->assertNoContent();

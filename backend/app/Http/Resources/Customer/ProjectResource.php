@@ -16,7 +16,7 @@ final class ProjectResource extends JsonResource
             'target_delivery_date' => $this->target_delivery_date?->toDateString(),
             'updated_at' => $this->updated_at?->toISOString(),
             $this->mergeWhen(! $request->routeIs('customer.projects.index'), fn () => $this->only([
-                'brief', 'brand_name', 'objective', 'target_audience', 'target_channels', 'planned_deliverables',
+                'brief', 'brand_name', 'objective', 'target_audience', 'target_channels', 'planned_deliverables', 'planning', 'planning_revision',
             ])),
         ];
     }

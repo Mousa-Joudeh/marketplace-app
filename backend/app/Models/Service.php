@@ -12,6 +12,7 @@ class Service extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'translations',
         'title',
         'service_kind',
         'location_mode',
@@ -34,6 +35,7 @@ class Service extends Model
     protected function casts(): array
     {
         return [
+            'translations' => 'array',
             'price' => 'decimal:3',
             'is_addon_only' => 'boolean',
             'estimated_duration_minutes' => 'integer',

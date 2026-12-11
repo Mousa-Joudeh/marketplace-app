@@ -27,10 +27,13 @@ final class PublicMarketplaceTest extends TestCase
             'capacity' => 4, 'check_in_instructions' => 'Internal fixture', 'provider_managed' => true,
         ];
         $published = $provider->spaces()->forceCreate($fields + ['slug' => 'm1-'.Str::ulid(), 'status' => 'published']);
+        $published->forceFill(['translations' => ['ar' => ['title' => 'استوديو تجريبي']]])->saveOrFail();
         $hidden = $provider->spaces()->forceCreate($fields + ['slug' => 'm1-'.Str::ulid(), 'status' => 'hidden']);
         $url = '/api/marketplace/listings/spaces';
         $filter = '?'.http_build_query(['search' => '100%', 'category' => $category->slug, 'sort' => 'title']);
 
+        $this->getJson($url.'?'.http_build_query(['lang' => 'ar', 'search' => 'تجريبي']))->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'استوديو تجريبي');
         $this->getJson($url.$filter)->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.slug', $published->slug)->assertJsonMissingPath('data.0.details.check_in_instructions');
         $this->getJson('/api/marketplace/listings?category='.$category->slug)->assertOk()

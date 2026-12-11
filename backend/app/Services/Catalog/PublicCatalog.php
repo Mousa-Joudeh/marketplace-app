@@ -28,7 +28,14 @@ final class PublicCatalog
         $query = $this->eligible($type);
         if (isset($filters['search'])) {
             $pattern = self::literalSearch($filters['search']);
-            $query->where(fn (Builder $listing) => $listing->whereLike('title', $pattern)->orWhereLike('description', $pattern));
+            $query->where(function (Builder $listing) use ($pattern, $filters): void {
+                $listing->whereLike('title', $pattern)->orWhereLike('description', $pattern);
+                if (isset($filters['lang'])) {
+                    $lang = $filters['lang'];
+                    $listing->orWhereLike('translations->'.$lang.'->title', $pattern)
+                        ->orWhereLike('translations->'.$lang.'->description', $pattern);
+                }
+            });
         }
         if (isset($filters['category'])) {
             $query->whereHas('category', fn (Builder $category) => $category->where('slug', $filters['category']));
@@ -54,7 +61,7 @@ final class PublicCatalog
     public function withPresentation(Builder $query, bool $detail = false): Builder
     {
         return $query->with([
-            'category:id,name,slug',
+            'category:id,name,slug,translations',
             'providerProfile:id,slug,display_name',
             'catalogImages' => fn ($images) => $images->orderByDesc('is_cover')->orderBy('sort_order')->orderBy('id')->limit($detail ? 24 : 1),
         ]);
@@ -71,6 +78,11 @@ final class PublicCatalog
     public function providers(): Builder
     {
         return ProviderProfile::query()->operational();
+    }
+
+    public static function localized(Model $record, string $field, ?string $language): ?string
+    {
+        return $record->translations[$language][$field] ?? $record->{$field};
     }
 
     public static function literalSearch(string $text): string

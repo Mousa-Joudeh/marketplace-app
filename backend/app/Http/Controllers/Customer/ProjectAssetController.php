@@ -115,6 +115,40 @@ final class ProjectAssetController
         return response()->noContent();
     }
 
+    public function share(Request $request, string $project, string $asset, string $booking): Response
+    {
+        return $this->setShare($request, $project, $asset, $booking, true);
+    }
+
+    public function unshare(Request $request, string $project, string $asset, string $booking): Response
+    {
+        return $this->setShare($request, $project, $asset, $booking, false);
+    }
+
+    private function setShare(Request $request, string $project, string $asset, string $booking, bool $share): Response
+    {
+        BookingController::validateFields($request->all(), []);
+        DB::transaction(function () use ($request, $project, $asset, $booking, $share): void {
+            $record = BookingController::lockCustomer($request)->projects()->lockForUpdate()->findOrFail($project);
+            $target = $record->bookings()->where('customer_id', $request->user()->id)->lockForUpdate()->findOrFail($booking);
+            $file = $record->assets()->lockForUpdate()->findOrFail($asset);
+            $current = (string) $file->shared_booking_id;
+            if ($share) {
+                abort_if($record->status === 'archived' || ! in_array($target->status, ['pending', 'confirmed'], true)
+                    || $this->managedKey($file) === null || ($current !== '' && $current !== (string) $target->id),
+                    409, 'The asset cannot be shared with this booking.');
+            }
+            if (($share && $current === (string) $target->id) || (! $share && $current === '')) {
+                return;
+            }
+            abort_if(! $share && $current !== (string) $target->id, 404);
+            $file->forceFill(['shared_booking_id' => $share ? $target->id : null, 'shared_at' => $share ? now('UTC') : null])->saveOrFail();
+            BookingController::auditDownload($share ? 'customer.project_asset.shared' : 'customer.project_asset.unshared', $file, $request);
+        }, 3);
+
+        return response()->noContent();
+    }
+
     private function managedKey(ProjectAsset $asset): ?string
     {
         $key = $asset->storage_key;
@@ -127,6 +161,8 @@ final class ProjectAssetController
     {
         return [
             'id' => (string) $asset->id,
+            'shared_booking_id' => $asset->shared_booking_id === null ? null : (string) $asset->shared_booking_id,
+            'shared_at' => $asset->shared_at?->toISOString(),
             'original_name' => basename(str_replace('\\', '/', $asset->original_name)),
             ...$asset->only(['display_name', 'asset_type', 'description', 'mime_type', 'size_bytes', 'created_at']),
             'download_path' => $this->managedKey($asset) === null ? null

@@ -21,6 +21,22 @@ final class ProjectRequest extends FormRequest
 
     public function rules(): array
     {
+        if ($this->routeIs('customer.projects.planning')) {
+            return [
+                'revision' => ['required', 'integer', 'between:0,4294967294'],
+                'requirements' => ['present', 'array', 'list', 'max:50'],
+                'requirements.*' => ['required', 'array:id,text,done'],
+                'requirements.*.id' => ['required', 'uuid', 'distinct'],
+                'requirements.*.text' => ['required', 'string', 'max:255'],
+                'requirements.*.done' => ['required', 'boolean'],
+                'milestones' => ['present', 'array', 'list', 'max:30'],
+                'milestones.*' => ['required', 'array:id,title,due_date'],
+                'milestones.*.id' => ['required', 'uuid', 'distinct'],
+                'milestones.*.title' => ['required', 'string', 'max:255'],
+                'milestones.*.due_date' => ['required', 'date_format:Y-m-d'],
+            ];
+        }
+
         $update = $this->routeIs('customer.projects.update');
         $presence = $update ? 'sometimes' : 'required';
 

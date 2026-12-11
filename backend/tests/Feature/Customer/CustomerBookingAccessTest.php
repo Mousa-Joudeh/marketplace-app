@@ -4,6 +4,7 @@ namespace Tests\Feature\Customer;
 
 use App\Models\User;
 use App\Services\Provider\ProviderBookingFiles;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -38,7 +39,12 @@ final class CustomerBookingAccessTest extends TestCase
         [$customer, , $own] = self::reservation();
         [$foreignCustomer, $provider, $foreign] = self::reservation();
         $foreignProject = $foreignCustomer->projects()->create(['title' => 'Legacy foreign project', 'brief' => 'Synthetic']);
-        $own->forceFill(['project_id' => $foreignProject->id])->saveOrFail();
+        try {
+            $own->forceFill(['project_id' => $foreignProject->id])->saveOrFail();
+            $this->fail('An unrelated project was linked to the booking.');
+        } catch (QueryException $exception) {
+            $this->assertContains($exception->errorInfo[1], [1216, 1452]);
+        }
         $own->payments()->forceCreate([
             'reference' => 'fixture-'.Str::ulid(), 'method' => 'stripe', 'status' => 'paid',
             'currency' => 'JOD', 'amount' => '45.500', 'transaction_type' => 'charge',

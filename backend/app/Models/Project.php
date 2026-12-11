@@ -27,6 +27,8 @@ class Project extends Model
     {
         return [
             'budget' => 'decimal:3',
+            'planning' => 'array',
+            'planning_revision' => 'integer',
             'target_channels' => 'array',
             'planned_deliverables' => 'array',
             'target_delivery_date' => 'date',

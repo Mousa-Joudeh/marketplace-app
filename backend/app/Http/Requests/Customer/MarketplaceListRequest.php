@@ -13,6 +13,7 @@ final class MarketplaceListRequest extends FormRequest
         return [
             'page' => ['sometimes', 'integer', 'between:1,1000'],
             'per_page' => ['sometimes', 'integer', 'between:1,50'],
+            'lang' => ['sometimes', Rule::in(['en', 'ar'])],
         ] + match ($this->route()->getActionMethod()) {
             'listings' => [
                 'search' => ['sometimes', 'string', 'min:1', 'max:100'],
@@ -29,6 +30,7 @@ final class MarketplaceListRequest extends FormRequest
             ],
             'categories' => ['search' => ['sometimes', 'string', 'min:1', 'max:100']],
             'reviews' => ['rating' => ['sometimes', 'integer', 'between:1,5']],
+            default => [],
         };
     }
 

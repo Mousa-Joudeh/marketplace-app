@@ -5,6 +5,7 @@ use App\Http\Controllers\Provider\ProviderAiController;
 use App\Http\Controllers\Provider\ProviderAvailabilityController;
 use App\Http\Controllers\Provider\ProviderBookingController;
 use App\Http\Controllers\Provider\ProviderBookingDeliveryController;
+use App\Http\Controllers\Provider\ProviderProjectAssetController;
 use App\Http\Controllers\Provider\ProviderBookingMessageController;
 use App\Http\Controllers\Provider\ProviderCatalogController;
 use App\Http\Controllers\Provider\ProviderCatalogImageController;
@@ -81,6 +82,9 @@ Route::middleware(['auth:sanctum', EnsureProviderAccess::class])->prefix('provid
                 Route::patch('/messages/{message}/read', [ProviderBookingMessageController::class, 'read'])->whereNumber('message')->name('messages.read');
                 Route::get('/messages/{message}/attachment', [ProviderBookingMessageController::class, 'attachment'])->whereNumber('message')->name('messages.attachment');
 
+                Route::get('/project-assets', [ProviderProjectAssetController::class, 'index'])->name('project-assets.index');
+                Route::get('/project-assets/{asset}/file', [ProviderProjectAssetController::class, 'download'])
+                    ->whereNumber('asset')->name('project-assets.download');
                 Route::get('/deliveries', [ProviderBookingDeliveryController::class, 'index'])->name('deliveries.index');
                 Route::post('/deliveries', [ProviderBookingDeliveryController::class, 'store'])->name('deliveries.store');
                 Route::get('/deliveries/{delivery}', [ProviderBookingDeliveryController::class, 'show'])->whereNumber('delivery')->name('deliveries.show');

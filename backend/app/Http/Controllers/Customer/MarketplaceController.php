@@ -35,7 +35,7 @@ final class MarketplaceController
         return response()->json(['data' => $groups]);
     }
 
-    public function listing(PublicCatalog $catalog, string $type, string $slug): MarketplaceListingResource
+    public function listing(MarketplaceListRequest $request, PublicCatalog $catalog, string $type, string $slug): MarketplaceListingResource
     {
         return new MarketplaceListingResource($catalog->find($type, $slug));
     }
@@ -49,15 +49,18 @@ final class MarketplaceController
         if (isset($filters['search'])) {
             $query->where(fn (Builder $category) => $category
                 ->whereLike('name', PublicCatalog::literalSearch($filters['search']))
-                ->orWhereLike('slug', PublicCatalog::literalSearch($filters['search'])));
+                ->orWhereLike('slug', PublicCatalog::literalSearch($filters['search']))
+                ->when(isset($filters['lang']), fn ($localized) => $localized->orWhereLike(
+                    'translations->'.$filters['lang'].'->name', PublicCatalog::literalSearch($filters['search']),
+                )));
         }
 
         return response()->json($query->orderBy('sort_order')->orderBy('id')
             ->paginate($filters['per_page'] ?? 15)->withQueryString()->through(fn (Category $category) => [
                 'slug' => $category->slug,
                 'parent_slug' => $category->parent?->slug,
-                'name' => $category->name,
-                'description' => $category->description,
+                'name' => PublicCatalog::localized($category, 'name', $filters['lang'] ?? null),
+                'description' => PublicCatalog::localized($category, 'description', $filters['lang'] ?? null),
                 'icon_key' => $category->icon_key,
             ]));
     }

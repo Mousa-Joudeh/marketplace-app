@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Customer\AccountController;
+use App\Http\Controllers\Customer\AccountPrivacyController;
 use App\Http\Controllers\Customer\AvailabilityController;
 use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\Customer\BookingDeliveryController;
@@ -20,6 +21,17 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('customer')->name('customer.')
     ->middleware(['auth:sanctum', EnsureCustomerAccess::class])->group(function (): void {
         Route::get('me', [AccountController::class, 'show'])->name('me');
+        Route::patch('me', [AccountController::class, 'update'])->name('account.update');
+        Route::middleware([EnsureCustomerAccess::class.':session', 'password.confirm'])->group(function (): void {
+            Route::post('account/email/change', [AccountController::class, 'requestEmail'])
+                ->middleware('throttle:3,60,customer-email-change')->name('account.email.request');
+            Route::post('account/email/confirm', [AccountController::class, 'confirmEmail'])
+                ->middleware('throttle:5,15,customer-email-confirm')->name('account.email.confirm');
+            Route::post('privacy/{type}', [AccountPrivacyController::class, 'store'])
+                ->whereIn('type', ['export', 'deletion'])->name('privacy.request');
+            Route::get('privacy/export', [AccountPrivacyController::class, 'export'])->name('privacy.export');
+        });
+        Route::get('privacy', [AccountPrivacyController::class, 'show'])->name('privacy.show');
         Route::post('email/verification-notification', [VerificationController::class, 'resend'])
             ->middleware('throttle:customer-verification-resend')->name('verification.send');
         Route::get('sessions', [ProviderSessionController::class, 'index'])
@@ -48,12 +60,15 @@ Route::prefix('customer')->name('customer.')
                 Route::patch('/', [ProjectController::class, 'update'])->name('update');
                 Route::delete('/', [ProjectController::class, 'destroy'])->name('destroy');
                 Route::post('duplicate', [ProjectController::class, 'duplicate'])->name('duplicate');
+                Route::patch('planning', [ProjectController::class, 'planning'])->name('planning');
                 Route::put('bookings/{booking}', [ProjectController::class, 'linkBooking'])->whereNumber('booking')->name('bookings.link');
                 Route::delete('bookings/{booking}', [ProjectController::class, 'unlinkBooking'])->whereNumber('booking')->name('bookings.unlink');
                 Route::get('assets', [ProjectAssetController::class, 'index'])->name('assets.index');
                 Route::post('assets', [ProjectAssetController::class, 'store'])->middleware('throttle:10,1')->name('assets.store');
                 Route::get('assets/{asset}/file', [ProjectAssetController::class, 'download'])->whereNumber('asset')->name('assets.download');
                 Route::delete('assets/{asset}', [ProjectAssetController::class, 'destroy'])->whereNumber('asset')->name('assets.destroy');
+                Route::put('assets/{asset}/share/{booking}', [ProjectAssetController::class, 'share'])->whereNumber(['asset', 'booking'])->name('assets.share');
+                Route::delete('assets/{asset}/share/{booking}', [ProjectAssetController::class, 'unshare'])->whereNumber(['asset', 'booking'])->name('assets.unshare');
             });
         });
 

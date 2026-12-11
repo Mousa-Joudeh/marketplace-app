@@ -18,6 +18,10 @@ class SaveCategoryRequest extends FormRequest
             'icon_key' => ['sometimes', 'nullable', 'string', 'max:120'],
             'sort_order' => ['sometimes', 'required', 'integer', 'between:-2147483648,2147483647'],
             'is_active' => ['sometimes', 'required', 'boolean'],
+            'translations' => ['sometimes', 'nullable', 'array:en,ar'],
+            'translations.*' => ['required', 'array:name,description'],
+            'translations.*.name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'translations.*.description' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];
     }
 }

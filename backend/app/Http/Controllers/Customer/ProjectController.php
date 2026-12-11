@@ -56,7 +56,7 @@ final class ProjectController
             $data += $defaults;
         }
         $project = DB::transaction(fn () => BookingController::lockCustomer($request)->projects()
-            ->forceCreate($data + ['status' => 'draft']), 3);
+            ->forceCreate($data + ['status' => 'draft', 'planning_revision' => 0]), 3);
 
         return $this->response($project, 201);
     }
@@ -76,6 +76,24 @@ final class ProjectController
         return $this->response($updated);
     }
 
+    public function planning(ProjectRequest $request, string $project): JsonResponse
+    {
+        $record = DB::transaction(function () use ($request, $project): Project {
+            BookingController::lockCustomer($request);
+            $record = $this->owned($request, $project, true);
+            abort_if($record->status === 'archived' || $record->planning_revision !== (int) $request->validated('revision'),
+                409, 'The project plan is archived or has changed.');
+            $record->forceFill([
+                'planning' => $request->safe()->only(['requirements', 'milestones']),
+                'planning_revision' => $record->planning_revision + 1,
+            ])->saveOrFail();
+
+            return $record;
+        }, 3);
+
+        return $this->response($record);
+    }
+
     public function duplicate(Request $request, string $project): JsonResponse
     {
         $fields = BookingController::validateFields($request->all(), [
@@ -86,7 +104,7 @@ final class ProjectController
             $original = $this->owned($request, $project, true);
             $brief = $original->only($original->getFillable());
 
-            return $customer->projects()->forceCreate($fields + $brief + ['status' => 'draft']);
+            return $customer->projects()->forceCreate($fields + $brief + ['status' => 'draft', 'planning_revision' => 0]);
         }, 3);
 
         return $this->response($copy, 201);

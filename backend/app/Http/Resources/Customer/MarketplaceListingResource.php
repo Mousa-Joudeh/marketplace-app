@@ -5,6 +5,7 @@ namespace App\Http\Resources\Customer;
 use App\Models\Package;
 use App\Models\Service;
 use App\Models\Space;
+use App\Services\Catalog\PublicCatalog;
 use App\Services\Provider\ProviderCatalogImages;
 use App\Services\Provider\ProviderProfileSummary;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ final class MarketplaceListingResource extends JsonResource
     {
         $listing = $this->resource;
         $type = $listing->getTable();
+        $language = $request->query('lang');
         $pricing = match (true) {
             $listing instanceof Space => ['hourly_rate' => $listing->hourly_rate, 'daily_rate' => $listing->daily_rate],
             $listing instanceof Service => ['price' => $listing->price, 'unit' => $listing->pricing_unit, 'add_on_only' => $listing->is_addon_only],
@@ -26,9 +28,9 @@ final class MarketplaceListingResource extends JsonResource
             'id' => (string) $listing->id,
             'type' => $type,
             'slug' => $listing->slug,
-            'title' => $listing->title,
-            'description' => $listing->description,
-            'category' => $listing->category->only(['name', 'slug']),
+            'title' => PublicCatalog::localized($listing, 'title', $language),
+            'description' => PublicCatalog::localized($listing, 'description', $language),
+            'category' => ['name' => PublicCatalog::localized($listing->category, 'name', $language), 'slug' => $listing->category->slug],
             'provider' => [
                 'slug' => $listing->providerProfile->slug,
                 'display_name' => ProviderProfileSummary::publicText($listing->providerProfile->display_name),
