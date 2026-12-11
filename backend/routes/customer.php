@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Customer\AccountController;
+use App\Http\Controllers\Customer\AvailabilityController;
 use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\Customer\BookingDeliveryController;
 use App\Http\Controllers\Customer\BookingMessageController;
+use App\Http\Controllers\Customer\BookingQuoteController;
 use App\Http\Controllers\Customer\MarketplaceController;
 use App\Http\Controllers\Customer\ProjectAssetController;
 use App\Http\Controllers\Customer\ProjectController;
@@ -25,6 +27,10 @@ Route::prefix('customer')->name('customer.')
         Route::delete('sessions/{session}', [ProviderSessionController::class, 'destroy'])
             ->where('session', '[A-Za-z0-9_-]{1,1024}')
             ->middleware([EnsureCustomerAccess::class.':session', 'password.confirm'])->name('sessions.destroy');
+
+        Route::post('quotes/{type}/{slug}', BookingQuoteController::class)
+            ->whereIn('type', array_keys(PublicCatalog::TYPES))->where('slug', '[^/]{1,255}')
+            ->middleware('throttle:15,1,customer-quote')->name('quotes.store');
 
         Route::get('activity', [WorkspaceController::class, 'activity'])->name('activity');
         Route::get('favorites', [WorkspaceController::class, 'favorites'])->name('favorites.index');
@@ -69,6 +75,9 @@ Route::prefix('customer')->name('customer.')
     });
 
 Route::prefix('marketplace')->name('marketplace.')->group(function (): void {
+    Route::get('listings/{type}/{slug}/availability', AvailabilityController::class)
+        ->whereIn('type', array_keys(PublicCatalog::TYPES))->where('slug', '[^/]{1,255}')
+        ->middleware('throttle:30,1,marketplace-availability')->name('availability');
     Route::get('categories', [MarketplaceController::class, 'categories'])->name('categories');
     Route::get('providers', [MarketplaceController::class, 'providers'])->name('providers');
     Route::get('providers/{slug}/reviews', [MarketplaceController::class, 'reviews'])
