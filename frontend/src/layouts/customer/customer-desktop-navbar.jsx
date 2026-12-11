@@ -1,0 +1,202 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import logo from "../../assets/brand/capture-navbar.png";
+import { customerLoginPath } from "../../app/router/guards/require-customer.jsx";
+import { changeCustomerLanguage } from "../../lib/i18n/i18n.js";
+import styles from "./customer-desktop-navbar.module.css";
+
+const sections = ["explore", "creatives", "companies"];
+
+const iconPaths = {
+	search: (
+		<>
+			<circle
+				cx="11"
+				cy="11"
+				r="7"
+			/>
+			<path d="m20 20-4-4" />
+		</>
+	),
+	globe: (
+		<>
+			<circle
+				cx="12"
+				cy="12"
+				r="9"
+			/>
+			<path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+		</>
+	),
+	arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
+};
+
+function NavbarIcon({ name }) {
+	return (
+		<svg
+			className={name === "arrow" ? styles.arrow : undefined}
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.8"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+		>
+			{iconPaths[name]}
+		</svg>
+	);
+}
+
+export function CustomerDesktopNavbar() {
+	const { t, i18n } = useTranslation();
+	const isArabic = i18n.resolvedLanguage === "ar";
+	const [solid, setSolid] = useState(() => typeof window !== "undefined" && window.scrollY > 40);
+	const finder = useRef(null);
+	const hovered = useRef(null);
+	const focused = useRef(null);
+	const links = useRef(null);
+
+	useEffect(() => {
+		function updateScroll() {
+			setSolid(window.scrollY > 40);
+		}
+		window.addEventListener("scroll", updateScroll, { passive: true });
+		return () => window.removeEventListener("scroll", updateScroll);
+	}, []);
+
+	function updateFinder() {
+		const target = hovered.current ?? focused.current;
+		const marker = finder.current;
+		marker.dataset.visible = Boolean(target);
+		if (target) {
+			marker.style.left = target.offsetLeft + "px";
+			marker.style.width = target.offsetWidth + "px";
+		}
+	}
+
+	useEffect(() => {
+		const observer = new ResizeObserver(updateFinder);
+		observer.observe(links.current);
+		return () => observer.disconnect();
+	}, []);
+
+	return (
+		<header className={styles.header}>
+			<nav
+				className={styles.nav}
+				data-solid={solid}
+				aria-label={t("customerNavbar.label")}
+			>
+				<Link
+					to="/"
+					className={styles.logo}
+				>
+					<img
+						src={logo}
+						alt="Capture"
+						width="694"
+						height="212"
+					/>
+				</Link>
+				<div
+					ref={links}
+					className={styles.links}
+					onPointerLeave={() => {
+						hovered.current = null;
+						updateFinder();
+					}}
+					onBlur={(event) => {
+						if (!event.currentTarget.contains(event.relatedTarget)) {
+							focused.current = null;
+							updateFinder();
+						}
+					}}
+				>
+					{sections.map((section) => (
+						<button
+							key={section}
+							type="button"
+							aria-disabled="true"
+							onPointerEnter={(event) => {
+								if (event.pointerType !== "touch") {
+									hovered.current = event.currentTarget;
+									updateFinder();
+								}
+							}}
+							onFocus={(event) => {
+								focused.current = event.currentTarget;
+								updateFinder();
+							}}
+						>
+							{t("customerNavbar." + section)}
+							{section === "explore" && (
+								<>
+									{" "}
+									<span aria-hidden="true">+</span>
+								</>
+							)}
+						</button>
+					))}
+					<span
+						ref={finder}
+						className={styles.finder}
+						aria-hidden="true"
+					/>
+				</div>
+				<div className={styles.tools}>
+					<button
+						className={styles.control + " " + styles.search}
+						type="button"
+						disabled
+						aria-label={t("customerNavbar.search")}
+					>
+						<NavbarIcon name="search" />
+						<span>{t("customerNavbar.search")}</span>
+					</button>
+					<button
+						className={styles.control + " " + styles.language}
+						type="button"
+						aria-label={t("customerNavbar.switchLanguage")}
+						onClick={() => changeCustomerLanguage(isArabic ? "en" : "ar")}
+					>
+						<NavbarIcon name="globe" />
+						<span
+							className={styles.languageCode}
+							lang="en"
+							data-current={!isArabic}
+						>
+							EN
+						</span>
+						<span
+							className={styles.divider}
+							aria-hidden="true"
+						/>
+						<span
+							className={styles.languageCode}
+							lang="ar"
+							data-current={isArabic}
+						>
+							AR
+						</span>
+					</button>
+					<Link
+						className={styles.login}
+						to={customerLoginPath}
+					>
+						{t("customerNavbar.login")}
+					</Link>
+					<button
+						className={styles.signup}
+						type="button"
+						disabled
+					>
+						{t("customerNavbar.signup")}
+						<NavbarIcon name="arrow" />
+					</button>
+				</div>
+			</nav>
+		</header>
+	);
+}

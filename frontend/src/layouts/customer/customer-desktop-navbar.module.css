@@ -1,0 +1,256 @@
+.header {
+	display: none;
+}
+
+@media (width > 820px) {
+	.header {
+		display: block;
+		height: 76px;
+		background: #09090b;
+	}
+}
+
+.nav {
+	--ink: #09090b;
+	--red: #ff3b30;
+	--ease: cubic-bezier(0.77, 0, 0.18, 1);
+	position: fixed;
+	inset: 0 0 auto;
+	z-index: 50;
+	display: flex;
+	align-items: center;
+	gap: clamp(12px, 3vw, 44px);
+	padding: 16px clamp(18px, 4vw, 60px);
+	color: #fff;
+	background: transparent;
+	line-height: 1.5;
+	white-space: nowrap;
+	transition:
+		background 300ms,
+		padding 300ms var(--ease);
+}
+
+.nav[data-solid="true"] {
+	padding-block: 9px;
+	background: rgb(9 9 11 / 92%);
+	backdrop-filter: blur(10px);
+}
+
+.logo {
+	position: relative;
+	flex: none;
+	padding: 7px 11px;
+}
+
+.logo::before {
+	position: absolute;
+	inset: 0;
+	content: "";
+	pointer-events: none;
+	background:
+		linear-gradient(var(--red) 0 0) top left / 10px 2px,
+		linear-gradient(var(--red) 0 0) top left / 2px 10px,
+		linear-gradient(var(--red) 0 0) bottom right / 10px 2px,
+		linear-gradient(var(--red) 0 0) bottom right / 2px 10px;
+	background-repeat: no-repeat;
+}
+
+.logo img {
+	width: 92px;
+	height: auto;
+}
+
+.links {
+	position: relative;
+	display: flex;
+	gap: 6px;
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.links button {
+	padding: 9px 14px;
+}
+
+.finder {
+	--stroke: linear-gradient(var(--red) 0 0);
+	position: absolute;
+	inset: 2px auto 2px 0;
+	width: 0;
+	opacity: 0;
+	pointer-events: none;
+	background:
+		var(--stroke) top left / 8px 1.5px,
+		var(--stroke) top left / 1.5px 8px,
+		var(--stroke) top right / 8px 1.5px,
+		var(--stroke) top right / 1.5px 8px,
+		var(--stroke) bottom left / 8px 1.5px,
+		var(--stroke) bottom left / 1.5px 8px,
+		var(--stroke) bottom right / 8px 1.5px,
+		var(--stroke) bottom right / 1.5px 8px;
+	background-repeat: no-repeat;
+	transition:
+		left 350ms var(--ease),
+		width 350ms var(--ease),
+		opacity 200ms;
+}
+
+.finder[data-visible="true"] {
+	opacity: 1;
+}
+
+.tools {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin-inline-start: auto;
+	font-size: 14px;
+}
+
+.tools svg {
+	flex: none;
+	width: 19px;
+	height: 19px;
+}
+
+.control,
+.login,
+.signup {
+	display: inline-flex;
+	min-height: 44px;
+	align-items: center;
+	justify-content: center;
+}
+
+.control {
+	gap: 8px;
+	border: 1px solid #ffffff32;
+	border-radius: 5px;
+	padding: 9px 13px;
+	font-size: 13px;
+	font-weight: 600;
+	transition:
+		background 250ms,
+		border-color 250ms;
+}
+
+.search {
+	transition:
+		background 250ms,
+		border-color 250ms,
+		color 250ms;
+}
+
+.search:hover {
+	border-color: #fff9;
+	background: #ffffff15;
+}
+
+.language {
+	gap: 7px;
+	cursor: pointer;
+}
+
+.language:hover,
+.language:focus-visible {
+	border-color: #fff9;
+	background: #ffffff15;
+}
+
+.languageCode {
+	color: #b4b4bc;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+}
+
+.languageCode[data-current="true"] {
+	color: #fff;
+}
+
+.divider {
+	width: 1px;
+	height: 15px;
+	background: #ffffff38;
+}
+
+.login {
+	margin-inline-start: 6px;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	padding: 9px 11px;
+	font-weight: 600;
+}
+
+.login:hover {
+	border-color: #ffffff65;
+	background: #ffffff10;
+}
+
+.signup {
+	gap: 8px;
+	margin-inline-start: 4px;
+	border-radius: 4px;
+	padding: 10px 15px;
+	color: var(--ink);
+	background: var(--red);
+	font-weight: 700;
+	transition:
+		background 250ms,
+		color 250ms;
+}
+
+.signup:hover {
+	color: var(--ink);
+	background: #fff;
+}
+
+.nav button:disabled,
+.nav button[aria-disabled="true"] {
+	cursor: default;
+}
+
+.nav :focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+}
+
+.nav:dir(rtl) .arrow {
+	transform: scaleX(-1);
+}
+
+@media (width <= 1200px) {
+	.tools {
+		gap: 5px;
+	}
+
+	.control {
+		padding: 8px 10px;
+	}
+}
+
+@media (width <= 1080px) {
+	.nav {
+		gap: 12px;
+	}
+
+	.search span {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nav,
+	.finder,
+	.control,
+	.signup {
+		transition: none;
+	}
+}
+
+:global(.reduce-motion) .nav,
+:global(.reduce-motion) .finder,
+:global(.reduce-motion) .control,
+:global(.reduce-motion) .signup {
+	transition: none;
+}

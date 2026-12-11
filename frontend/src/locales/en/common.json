@@ -4,6 +4,16 @@
 		"en": "English",
 		"ar": "Arabic"
 	},
+	"customerNavbar": {
+		"label": "Main",
+		"explore": "Explore",
+		"creatives": "Creatives",
+		"companies": "Companies",
+		"search": "Search",
+		"switchLanguage": "Switch to Arabic",
+		"login": "Log in",
+		"signup": "Sign up"
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",

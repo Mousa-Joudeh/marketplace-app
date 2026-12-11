@@ -4,6 +4,16 @@
 		"en": "الإنجليزية",
 		"ar": "العربية"
 	},
+	"customerNavbar": {
+		"label": "الرئيسية",
+		"explore": "استكشف",
+		"creatives": "المبدعون",
+		"companies": "الشركات",
+		"search": "بحث",
+		"switchLanguage": "التبديل إلى الإنجليزية",
+		"login": "دخول",
+		"signup": "إنشاء حساب"
+	},
 	"customerRoute": {
 		"home": "مرحبًا بك في كابتشر",
 		"loading": "جارٍ تحميل الصفحة…",
