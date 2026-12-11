@@ -11,6 +11,8 @@ use App\Http\Controllers\Customer\BookingQuoteController;
 use App\Http\Controllers\Customer\MarketplaceController;
 use App\Http\Controllers\Customer\ProjectAssetController;
 use App\Http\Controllers\Customer\ProjectController;
+use App\Http\Controllers\Customer\ReviewController;
+use App\Http\Controllers\Customer\TrialAiController;
 use App\Http\Controllers\Customer\VerificationController;
 use App\Http\Controllers\Customer\WorkspaceController;
 use App\Http\Requests\Customer\FavoriteRequest;
@@ -44,6 +46,11 @@ Route::prefix('customer')->name('customer.')
         Route::post('quotes/{type}/{slug}', BookingQuoteController::class)
             ->whereIn('type', array_keys(PublicCatalog::TYPES))->where('slug', '[^/]{1,255}')
             ->middleware('throttle:15,1,customer-quote')->name('quotes.store');
+
+        Route::get('ai/trial', [TrialAiController::class, 'status'])->name('ai.trial');
+        Route::get('ai/sessions', [TrialAiController::class, 'index'])->name('ai.sessions.index');
+        Route::get('ai/sessions/{session}', [TrialAiController::class, 'show'])->whereNumber('session')->name('ai.sessions.show');
+        Route::patch('ai/sessions/{session}/feedback', [TrialAiController::class, 'feedback'])->whereNumber('session')->name('ai.sessions.feedback');
 
         Route::get('activity', [WorkspaceController::class, 'activity'])->name('activity');
         Route::get('favorites', [WorkspaceController::class, 'favorites'])->name('favorites.index');
@@ -82,6 +89,10 @@ Route::prefix('customer')->name('customer.')
                 Route::post('complete', [BookingLifecycleController::class, 'complete'])->name('complete');
                 Route::post('deliveries/{delivery}/review', [BookingLifecycleController::class, 'review'])
                     ->whereNumber('delivery')->name('deliveries.review');
+                Route::get('review', [ReviewController::class, 'show'])->name('review.show');
+                Route::post('review', [ReviewController::class, 'store'])->middleware('throttle:5,1,customer-review')->name('review.store');
+                Route::get('review/media/{image}', [ReviewController::class, 'ownedMedia'])
+                    ->where('image', '[0-9a-z]{26}')->name('review.media');
                 Route::get('items', [BookingController::class, 'items'])->name('items');
                 Route::get('payments', [BookingController::class, 'payments'])->name('payments');
                 Route::get('messages', [BookingMessageController::class, 'index'])->name('messages.index');

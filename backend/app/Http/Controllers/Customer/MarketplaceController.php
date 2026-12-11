@@ -115,6 +115,7 @@ final class MarketplaceController
                 'title' => ProviderProfileSummary::publicText($review->title),
                 'comment' => ProviderProfileSummary::publicText($review->comment),
                 'provider_reply' => ProviderProfileSummary::publicText($review->provider_reply),
+                'is_anonymous' => $review->is_anonymous,
                 'reviewed_at' => $review->created_at?->toISOString(),
             ]);
 
