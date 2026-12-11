@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Booking\TransitionBooking;
+use App\Http\Requests\Admin\CancelBookingRequest;
+
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListBookingsRequest;
 use App\Http\Requests\Admin\ShowAdminRecordRequest;
@@ -21,6 +24,14 @@ class BookingController extends Controller
     ];
 
     private const PARTICIPANTS = ['customer:id,name', 'providerProfile:id,display_name'];
+
+    public function cancellation(CancelBookingRequest $request, TransitionBooking $action, string $booking): JsonResponse
+    {
+        $record = $action->decideCancellation($request->user(), $booking,
+            $request->validated('decision') === 'approve', $request->validated('reason'));
+
+        return response()->json(['data' => $record->only(['id', 'status', 'cancelled_at', 'cancellation_request'])]);
+    }
 
     public function index(ListBookingsRequest $request, BookingPerformanceQuery $performance): JsonResponse
     {

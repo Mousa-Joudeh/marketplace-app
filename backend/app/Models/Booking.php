@@ -21,6 +21,7 @@ class Booking extends Model
     {
         return [
             'total_amount' => 'decimal:3',
+            'cancellation_request' => 'array',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'delivery_due_at' => 'datetime',

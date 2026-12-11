@@ -5,6 +5,7 @@ use App\Http\Controllers\Customer\AccountPrivacyController;
 use App\Http\Controllers\Customer\AvailabilityController;
 use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\Customer\BookingDeliveryController;
+use App\Http\Controllers\Customer\BookingLifecycleController;
 use App\Http\Controllers\Customer\BookingMessageController;
 use App\Http\Controllers\Customer\BookingQuoteController;
 use App\Http\Controllers\Customer\MarketplaceController;
@@ -76,6 +77,11 @@ Route::prefix('customer')->name('customer.')
             Route::get('/', [BookingController::class, 'index'])->name('index');
             Route::prefix('{booking}')->where(['booking' => '[0-9]+'])->group(function (): void {
                 Route::get('/', [BookingController::class, 'show'])->name('show');
+                Route::post('withdraw', [BookingLifecycleController::class, 'withdraw'])->name('withdraw');
+                Route::post('cancellation-request', [BookingLifecycleController::class, 'requestCancellation'])->name('cancellation-request');
+                Route::post('complete', [BookingLifecycleController::class, 'complete'])->name('complete');
+                Route::post('deliveries/{delivery}/review', [BookingLifecycleController::class, 'review'])
+                    ->whereNumber('delivery')->name('deliveries.review');
                 Route::get('items', [BookingController::class, 'items'])->name('items');
                 Route::get('payments', [BookingController::class, 'payments'])->name('payments');
                 Route::get('messages', [BookingMessageController::class, 'index'])->name('messages.index');

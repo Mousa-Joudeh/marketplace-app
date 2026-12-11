@@ -67,6 +67,9 @@ final class BookingDeliveryController
         return [
             ...$delivery->only(['id', 'title', 'source_type', 'delivery_type', 'booking_item_id', 'previous_delivery_id', 'delivered_at']),
             'external_url' => $safe ? $url : null,
+            'review_state' => $delivery->review_state,
+            'review_due_at' => $delivery->review_due_at?->toISOString(),
+            'reviewed_at' => $delivery->reviewed_at?->toISOString(),
             'file' => $upload ? [
                 'name' => $delivery->original_name,
                 'mime_type' => $delivery->mime_type,

@@ -27,7 +27,7 @@ final class BookingResource extends JsonResource
             ],
             $this->mergeWhen($detail, fn () => $booking->only([
                 'agreed_scope', 'subtotal_amount', 'discount_amount', 'participant_count',
-                'delivery_due_at', 'payment_due_at',
+                'delivery_due_at', 'payment_due_at', 'cancellation_request',
             ])),
         ];
     }

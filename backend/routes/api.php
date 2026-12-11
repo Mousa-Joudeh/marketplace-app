@@ -97,6 +97,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])
         ->whereNumber('booking')
         ->name('admin.bookings.show');
+    Route::post('/bookings/{booking}/cancellation', [BookingController::class, 'cancellation'])
+        ->whereNumber('booking')->name('admin.bookings.cancellation');
     Route::get('/payments', [PaymentController::class, 'index'])->name('admin.payments.index');
     Route::get('/payments/{payment}', [PaymentController::class, 'show'])
         ->whereNumber('payment')
