@@ -110,6 +110,59 @@
 		},
 		"prompts": ["What are you creating?", "Find a daylight studio", "Find your next creative collaborator"]
 	},
+	"creativeGoals": {
+		"eyebrow": "01 / START WITH YOUR IDEA",
+		"title": "What are you making?",
+		"intro": "A project starts with a purpose, not a product category. Choose a creative goal and see the pieces you may need.",
+		"preview": "Creative goal showroom",
+		"goals": {
+			"product": {
+				"label": "Product Shoot",
+				"headline": "Put the product first.",
+				"description": "Find a studio, a photographer, and the right setup to show what makes your product different."
+			},
+			"social": {
+				"label": "Social Content",
+				"headline": "Make it worth replaying.",
+				"description": "Bring the location, videographer, and edit together for content made for the feed."
+			},
+			"film": {
+				"label": "Film Production",
+				"headline": "Set the scene.",
+				"description": "Bring locations, crew, and production support together around your story."
+			},
+			"portrait": {
+				"label": "Portrait",
+				"headline": "Find your light.",
+				"description": "Choose a space and a photographer suited to the kind of portrait you want to make."
+			},
+			"podcast": {
+				"label": "Podcast",
+				"headline": "Make it heard.",
+				"description": "Look for a quiet room, audio expertise, and a setup that keeps the conversation clear."
+			},
+			"campaign": {
+				"label": "Brand Campaign",
+				"headline": "Give the idea a presence.",
+				"description": "Bring creative partners and production services together around a consistent campaign."
+			}
+		},
+		"queries": {
+			"studio": "Studio",
+			"photography": "Photography",
+			"photographer": "Photographer",
+			"video": "Video",
+			"videographer": "Videographer",
+			"location": "Location",
+			"production": "Production",
+			"daylight": "Daylight",
+			"portrait": "Portrait",
+			"podcast": "Podcast",
+			"audio": "Audio",
+			"campaign": "Campaign",
+			"creative": "Creative"
+		}
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",
