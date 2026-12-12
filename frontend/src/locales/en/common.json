@@ -223,6 +223,54 @@
 			}
 		}
 	},
+	"productionPackages": {
+		"eyebrow": "PRODUCTION ASSEMBLY",
+		"heading": "Production packages. Made to fit.",
+		"description": "The right pieces. One complete production. Less coordination, more creation.",
+		"explore": "Explore Packages",
+		"examples": "Illustrative package types",
+		"stage": "Production assembly",
+		"illustrative": "ILLUSTRATIVE EXAMPLE",
+		"disclaimer": "These examples illustrate how a production can come together. Browse marketplace packages for actual offers.",
+		"matching": "Find similar packages",
+		"play": "Play package rotation",
+		"pause": "Pause package rotation",
+		"brand-campaign": {
+			"summary": "Shape a clear visual story for your brand across stills and motion.",
+			"title": "Brand Campaign",
+			"layer0": "Creative direction",
+			"layer1": "Photography",
+			"layer2": "Video production"
+		},
+		"product-launch": {
+			"summary": "Give a new product a polished visual debut, from the studio setup to the final shot.",
+			"title": "Product Launch",
+			"layer0": "Product studio",
+			"layer1": "Product photography",
+			"layer2": "Lighting setup"
+		},
+		"wedding-production": {
+			"summary": "Capture the day as it unfolds and bring its best moments together in the edit.",
+			"title": "Wedding Production",
+			"layer0": "Photography",
+			"layer1": "Cinematography",
+			"layer2": "Editing"
+		},
+		"social-media-production": {
+			"summary": "Create a cohesive set of short-form content ready for your social channels.",
+			"title": "Social Media Production",
+			"layer0": "Content creation",
+			"layer1": "Reels production",
+			"layer2": "Post-production"
+		},
+		"podcast-production": {
+			"summary": "Set up a focused recording session and turn the conversation into a polished episode.",
+			"title": "Podcast Production",
+			"layer0": "Recording studio",
+			"layer1": "Audio equipment",
+			"layer2": "Editing"
+		}
+	},
 	"servicesDiscovery": {
 		"session": "Per session",
 		"close": "Close service preview",
