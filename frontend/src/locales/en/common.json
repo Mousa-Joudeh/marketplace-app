@@ -247,6 +247,48 @@
 		"empty": "No published spaces yet.",
 		"retry": "Retry"
 	},
+	"customerServices": {
+		"title": "Hire the craft",
+		"explore": "Explore services",
+		"craftTypes": "Creative crafts",
+		"crafts": {
+			"photography": {
+				"label": "Photography",
+				"description": "Products, people, places",
+				"query": "photography"
+			},
+			"video": {
+				"label": "Video",
+				"description": "Films, reels, event coverage",
+				"query": "video"
+			},
+			"sound": {
+				"label": "Sound",
+				"description": "Recording and mixing",
+				"query": "sound"
+			},
+			"lighting": {
+				"label": "Lighting",
+				"description": "Setups and operators",
+				"query": "lighting"
+			},
+			"editing": {
+				"label": "Editing",
+				"description": "Cut, color and delivery",
+				"query": "editing"
+			},
+			"artDirection": {
+				"label": "Art direction",
+				"description": "Concept, set and styling",
+				"query": "art direction"
+			},
+			"motionGraphics": {
+				"label": "Motion graphics",
+				"description": "Animation, titles and visual effects",
+				"query": "motion graphics"
+			}
+		}
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",

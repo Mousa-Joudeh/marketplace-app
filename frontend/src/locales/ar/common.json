@@ -247,6 +247,48 @@
 		"empty": "لا توجد مساحات منشورة بعد.",
 		"retry": "إعادة المحاولة"
 	},
+	"customerServices": {
+		"title": "استأجر الحِرفة",
+		"explore": "استكشف الخدمات",
+		"craftTypes": "الحِرف الإبداعية",
+		"crafts": {
+			"photography": {
+				"label": "تصوير",
+				"description": "منتجات، ناس، أماكن",
+				"query": "تصوير"
+			},
+			"video": {
+				"label": "فيديو",
+				"description": "أفلام وريلز وتغطيات",
+				"query": "فيديو"
+			},
+			"sound": {
+				"label": "صوت",
+				"description": "تسجيل وميكساج",
+				"query": "صوت"
+			},
+			"lighting": {
+				"label": "إضاءة",
+				"description": "تجهيز وفنيين",
+				"query": "إضاءة"
+			},
+			"editing": {
+				"label": "مونتاج",
+				"description": "قص وتلوين وتسليم",
+				"query": "مونتاج"
+			},
+			"artDirection": {
+				"label": "إخراج فني",
+				"description": "فكرة وديكور وتنسيق",
+				"query": "إخراج فني"
+			},
+			"motionGraphics": {
+				"label": "موشن جرافيك",
+				"description": "تحريك وعناوين ومؤثرات بصرية",
+				"query": "موشن جرافيك"
+			}
+		}
+	},
 	"customerRoute": {
 		"home": "مرحبًا بك في كابتشر",
 		"loading": "جارٍ تحميل الصفحة…",
