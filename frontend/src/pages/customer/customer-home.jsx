@@ -1,3 +1,4 @@
+import { PackagesDiscovery } from "../../features/customer/home/packages/packages-discovery.jsx";
 import { ProductionPackages } from "../../features/customer/home/production-packages/production-packages.jsx";
 import { ServicesDiscovery } from "../../features/customer/home/services/services-discovery.jsx";
 import { CustomerServices } from "../../features/customer/home/services/customer-services.jsx";
@@ -21,6 +22,7 @@ export function Component() {
 			<CustomerServices />
 			<ServicesDiscovery />
 			<ProductionPackages />
+			<PackagesDiscovery />
 		</>
 	);
 }

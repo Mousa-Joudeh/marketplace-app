@@ -271,6 +271,25 @@
 			"layer2": "المونتاج"
 		}
 	},
+	"packagesDiscovery": {
+		"loading": "جارٍ تحميل الباقات",
+		"error": "تعذّر تحميل الباقات.",
+		"empty": "لا توجد باقات متاحة بعد.",
+		"gallery": "معرض الباقات",
+		"view": "عرض الباقة",
+		"close": "إغلاق معاينة الباقة",
+		"position": "موضع الباقة",
+		"previous": "الباقة السابقة",
+		"next": "الباقة التالية",
+		"price": "سعر الباقة",
+		"duration": "مدة الجلسة",
+		"minutes": "{{number}} د",
+		"participants": "الحد الأقصى للمشاركين",
+		"provider": "المزوّد",
+		"deliverables": "المخرجات",
+		"scopeLimits": "حدود نطاق العمل",
+		"requirements": "متطلبات العميل"
+	},
 	"servicesDiscovery": {
 		"session": "لكل جلسة",
 		"close": "إغلاق معاينة الخدمة",

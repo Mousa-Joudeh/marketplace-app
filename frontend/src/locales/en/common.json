@@ -271,6 +271,25 @@
 			"layer2": "Editing"
 		}
 	},
+	"packagesDiscovery": {
+		"loading": "Loading packages",
+		"error": "Could not load packages.",
+		"empty": "No packages are available yet.",
+		"gallery": "Packages gallery",
+		"view": "View package",
+		"close": "Close package preview",
+		"position": "Package position",
+		"previous": "Previous package",
+		"next": "Next package",
+		"price": "Package price",
+		"duration": "Session duration",
+		"minutes": "{{number}} min",
+		"participants": "Max participants",
+		"provider": "Provider",
+		"deliverables": "Deliverables",
+		"scopeLimits": "Scope limits",
+		"requirements": "Client requirements"
+	},
 	"servicesDiscovery": {
 		"session": "Per session",
 		"close": "Close service preview",
