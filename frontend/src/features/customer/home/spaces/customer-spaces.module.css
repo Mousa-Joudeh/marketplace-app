@@ -49,52 +49,13 @@
 }
 
 .explore {
-	display: inline-flex;
-	min-height: 44px;
-	align-items: center;
-	gap: 16px;
+	--cta-height: 44px;
+	--cta-gap: 16px;
 	margin-block-start: 14px;
-	border: 1px solid #1717173d;
-	border-radius: 4px;
-	padding: 10px 12px 10px 16px;
-	color: #121212;
-	font-size: 14px;
-	font-weight: 650;
-}
-
-.actionEnd {
-	display: inline-grid;
-	width: 30px;
-	height: 30px;
-	flex: none;
-	place-items: center;
-	border: 1px solid currentColor;
-	border-radius: 3px;
-	transition:
-		background 0.25s,
-		color 0.25s,
-		border-color 0.25s,
-		transform 0.3s;
-}
-
-.actionEnd svg {
-	width: 16px;
-	height: 16px;
-}
-
-.section:dir(rtl) .actionEnd svg {
-	transform: scaleX(-1);
-}
-
-.explore:is(:hover, :focus-visible) .actionEnd {
-	transform: translateX(2px);
-	border-color: var(--ink);
-	background: var(--ink);
-	color: #fff;
-}
-
-.section:dir(rtl) .explore:is(:hover, :focus-visible) .actionEnd {
-	transform: translateX(-2px);
+	--cta-radius: 4px;
+	--cta-padding: 10px 12px 10px 16px;
+	--cta-size: 14px;
+	--cta-weight: 650;
 }
 
 .rooms {

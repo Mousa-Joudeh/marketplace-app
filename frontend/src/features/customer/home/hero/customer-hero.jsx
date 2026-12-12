@@ -1,3 +1,6 @@
+import { CalendarDays } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
 import { useCustomerSearch } from "../../search/customer-search-provider.jsx";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Select } from "@base-ui/react/select";
@@ -266,16 +269,15 @@ function HeroSearch({ onFocusChange, onDropdownChange, onHoverChange }) {
 					</span>
 				)}
 			</label>
-			<button
+			<CustomerButton
+				variant="primary"
+				icon={ArrowRight}
+				directional
 				className={styles.searchButton}
 				type="submit"
 			>
-				{t("customerHero.search")}{" "}
-				<Icon
-					name="arrow"
-					className={styles.directional}
-				/>
-			</button>
+				{t("customerHero.search")}
+			</CustomerButton>
 		</form>
 	);
 }
@@ -405,20 +407,17 @@ export function CustomerHero() {
 							</p>
 						</div>
 					</div>
-					<button
+					<CustomerButton
+						leadingIcon={CalendarDays}
+						icon={ArrowRight}
+						directional
+						iconFrame
 						type="button"
 						className={styles.plan}
 						aria-disabled="true"
 					>
-						<Icon name="plan" />
 						{t("customerHero.plan")}
-						<span className={styles.planArrow}>
-							<Icon
-								name="arrow"
-								className={styles.directional}
-							/>
-						</span>
-					</button>
+					</CustomerButton>
 				</div>
 
 				<div className={styles.subject}>

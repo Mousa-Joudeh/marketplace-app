@@ -1,3 +1,4 @@
+import { CustomerButton } from "../../../components/customer/customer-button.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useTranslation } from "react-i18next";
@@ -33,14 +34,14 @@ export function SpaceDetails({ space, onPreview }) {
 				</dl>
 			)}
 			{onPreview && (
-				<button
+				<CustomerButton
 					className={styles.view}
 					type="button"
 					data-gallery-action
 					onClick={(event) => onPreview(event, space)}
 				>
 					{t("spacesDiscovery.viewSpace")}
-				</button>
+				</CustomerButton>
 			)}
 		</div>
 	);
@@ -89,7 +90,7 @@ function PreviewContent({ space }) {
 					className={styles.previewDescription}
 				>
 					{t("spacesDiscovery.error")}{" "}
-					<button
+					<CustomerButton
 						type="button"
 						onClick={() => {
 							setFailed(false);
@@ -97,7 +98,7 @@ function PreviewContent({ space }) {
 						}}
 					>
 						{t("spacesDiscovery.retry")}
-					</button>
+					</CustomerButton>
 				</p>
 			)}
 		</>

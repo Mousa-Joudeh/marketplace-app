@@ -1,3 +1,5 @@
+import { ArrowRight } from "lucide-react";
+import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomerSearch } from "../../search/customer-search-provider.jsx";
@@ -24,7 +26,10 @@ export function CustomerSpaces() {
 				</h2>
 				<div>
 					<p>{t("customerSpaces.intro")}</p>
-					<button
+					<CustomerButton
+						icon={ArrowRight}
+						directional
+						iconFrame
 						className={styles.explore}
 						type="button"
 						aria-haspopup="dialog"
@@ -38,20 +43,7 @@ export function CustomerSpaces() {
 						}}
 					>
 						{t("customerSpaces.explore")}
-						<span className={styles.actionEnd}>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="1.7"
-								strokeLinecap="round"
-								strokeLinejoin="round"
-							>
-								<path d="M4 12h15m-6-6 6 6-6 6" />
-							</svg>
-						</span>
-					</button>
+					</CustomerButton>
 				</div>
 			</header>
 			<div

@@ -1,3 +1,4 @@
+import { CustomerButton } from "../../components/customer/customer-button.jsx";
 import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { useId, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
@@ -233,13 +234,13 @@ export function CustomerMobileNavbar() {
 							</div>
 
 							<div className={styles.footer}>
-								<Link to={customerLoginPath}>{t("customerNavbar.login")}</Link>
-								<button
+								<CustomerButton to={customerLoginPath}>{t("customerNavbar.login")}</CustomerButton>
+								<CustomerButton
 									type="button"
 									disabled
 								>
 									{t("customerNavbar.signup")}
-								</button>
+								</CustomerButton>
 							</div>
 						</div>
 					</div>

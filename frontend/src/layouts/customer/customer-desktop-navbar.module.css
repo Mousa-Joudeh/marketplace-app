@@ -128,13 +128,16 @@
 	height: 19px;
 }
 
-.control,
-.login,
-.signup {
+.control {
 	display: inline-flex;
 	min-height: 44px;
 	align-items: center;
 	justify-content: center;
+}
+
+.login,
+.signup {
+	--cta-height: 44px;
 }
 
 .control {
@@ -190,34 +193,19 @@
 }
 
 .login {
+	--cta-border: transparent;
 	margin-inline-start: 6px;
-	border: 1px solid transparent;
-	border-radius: 4px;
-	padding: 9px 11px;
-	font-weight: 600;
-}
-
-.login:hover {
-	border-color: #ffffff65;
-	background: #ffffff10;
+	--cta-radius: 4px;
+	--cta-padding: 9px 11px;
+	--cta-weight: 600;
 }
 
 .signup {
-	gap: 8px;
+	--cta-gap: 8px;
 	margin-inline-start: 4px;
-	border-radius: 4px;
-	padding: 10px 15px;
-	color: var(--ink);
-	background: var(--red);
-	font-weight: 700;
-	transition:
-		background 250ms,
-		color 250ms;
-}
-
-.signup:hover {
-	color: var(--ink);
-	background: #fff;
+	--cta-radius: 4px;
+	--cta-padding: 10px 15px;
+	--cta-weight: 700;
 }
 
 .nav button:disabled,
@@ -257,15 +245,13 @@
 @media (prefers-reduced-motion: reduce) {
 	.nav,
 	.finder,
-	.control,
-	.signup {
+	.control {
 		transition: none;
 	}
 }
 
 :global(.reduce-motion) .nav,
 :global(.reduce-motion) .finder,
-:global(.reduce-motion) .control,
-:global(.reduce-motion) .signup {
+:global(.reduce-motion) .control {
 	transition: none;
 }

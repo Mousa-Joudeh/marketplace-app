@@ -93,17 +93,11 @@
 }
 
 .form button {
-	min-height: 38px;
-	border-radius: 5px;
-	padding-inline: 12px;
-	background: #ff3b30;
-	color: #09090b;
-	font-size: 13px;
-	font-weight: 750;
-}
-
-.form button:disabled {
-	opacity: 0.55;
+	--cta-height: 38px;
+	--cta-radius: 5px;
+	--cta-padding: 0 12px;
+	--cta-size: 13px;
+	--cta-weight: 750;
 }
 
 .filters {
@@ -267,4 +261,8 @@
 :global(.reduce-motion) :is(.backdrop, .modal, .skeleton i) {
 	animation: none;
 	transition: none;
+}
+
+.form button:disabled {
+	opacity: 0.55;
 }

@@ -105,7 +105,6 @@
 }
 
 .pill:focus-visible,
-.view:focus-visible,
 .preview button:focus-visible {
 	outline: 2px solid #ff726b;
 	outline-offset: 2px;
@@ -187,18 +186,14 @@
 	font-weight: 650;
 }
 
-.view {
-	display: block;
-	min-height: 40px;
+.details .view {
+	display: flex;
+	width: fit-content;
+	--cta-height: 40px;
 	margin: 14px auto 0;
-	padding-inline: 12px;
-	border: 1px solid #ffffff48;
-	border-radius: 5px;
-	font-size: 13px;
-}
-
-.view:hover {
-	border-color: #ff3b30;
+	--cta-padding: 0 12px;
+	--cta-radius: 5px;
+	--cta-size: 13px;
 }
 
 .backdrop {

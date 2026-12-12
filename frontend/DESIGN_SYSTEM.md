@@ -92,3 +92,7 @@ Target WCAG 2.2 AA. Check text contrast at 4.5:1 for regular text and 3:1 for la
 Use semantic landmarks, logical headings, accessible names, visible and unobscured focus, and predictable keyboard order. Check keyboard navigation, focus restoration, zoom and reflow, and accessible target size. Announce important changes when users of assistive technology would otherwise miss them.
 
 Reuse shadcn primitives and approved variants when they support the interaction. Extend the token system or component variants when a recurring need is established. Follow the scope and review process in [AGENTS.md](AGENTS.md#references-and-approval) for changes to shared standards.
+
+## Customer action buttons
+
+Use CustomerButton for every Customer primary and secondary CTA. Supply a Lucide icon when needed, mark directional icons explicitly, and name icon-only actions. Use native submit buttons for forms and links for navigation. Keep one accessible label. Use Capture tokens and the shared 350ms rolling text and icon transition, with reduced-motion support. Keep selection, playback, favorites, menus and dialog controls semantically appropriate. Document technical or design exceptions before introducing standalone CTA styling.

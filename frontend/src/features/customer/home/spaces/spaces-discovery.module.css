@@ -52,19 +52,11 @@
 }
 
 .header button {
-	display: inline-flex;
-	min-height: 44px;
-	align-items: center;
-	gap: 8px;
-	border: 1px solid #ffffff48;
-	border-radius: 5px;
-	padding-inline: 12px;
-	font-size: 13px;
-	white-space: nowrap;
-}
-
-.header button:hover {
-	border-color: var(--red);
+	--cta-height: 44px;
+	--cta-gap: 8px;
+	--cta-radius: 5px;
+	--cta-padding: 0 12px;
+	--cta-size: 13px;
 }
 
 .gallery {
@@ -207,8 +199,6 @@
 
 .state button {
 	margin-inline-start: 8px;
-	color: #ff837c;
-	text-decoration: underline;
 }
 
 @media (width <= 650px) {

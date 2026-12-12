@@ -1,3 +1,4 @@
+import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -49,18 +50,16 @@ export function SpacesDiscovery() {
 						{listing && <span>{String(listing.total).padStart(2, "0")}</span>}
 					</h3>
 				</div>
-				<button
+				<CustomerButton
+					icon={ArrowUpRight}
+					directional
 					type="button"
 					aria-haspopup="dialog"
 					data-customer-search-trigger
 					onClick={(event) => openSearch(event, { category: "spaces", query: "" })}
 				>
 					{t("spacesDiscovery.viewAll")}
-					<ArrowUpRight
-						size={16}
-						aria-hidden="true"
-					/>
-				</button>
+				</CustomerButton>
 			</header>
 			{!current && (
 				<div
@@ -79,12 +78,12 @@ export function SpacesDiscovery() {
 					className={styles.state}
 				>
 					{t("spacesDiscovery.error")}{" "}
-					<button
+					<CustomerButton
 						type="button"
 						onClick={() => setAttempt((value) => value + 1)}
 					>
 						{t("spacesDiscovery.retry")}
-					</button>
+					</CustomerButton>
 				</div>
 			)}
 			{listing && !listing.spaces.length && (

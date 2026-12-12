@@ -283,15 +283,14 @@
 }
 
 .footer > * {
-	display: inline-flex;
-	min-height: 44px;
-	align-items: center;
+	--cta-border: transparent;
+	--cta-padding: 0;
+	--cta-height: 44px;
 }
 
-.footer button {
-	color: #a1a1a1;
+.footer button:disabled {
+	opacity: 0.65;
 }
-
 .header :focus-visible,
 .panel :focus-visible {
 	outline: 2px solid var(--red);

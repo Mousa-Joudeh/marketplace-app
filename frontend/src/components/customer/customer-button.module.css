@@ -1,0 +1,140 @@
+.button {
+	--accent: var(--red, #ff3b30);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	vertical-align: middle;
+	flex: none;
+	min-height: var(--cta-height, 44px);
+	padding: var(--cta-padding, 8px 12px);
+	gap: var(--cta-gap, 8px);
+	border: 1px solid var(--cta-border, color-mix(in srgb, currentColor 30%, transparent));
+	border-radius: var(--cta-radius, 4px);
+	background: var(--cta-surface, transparent);
+	color: inherit;
+	font-size: var(--cta-size, 14px);
+	font-weight: var(--cta-weight, 650);
+	line-height: 1.3;
+	text-decoration: none;
+	transition:
+		background-color 350ms ease-in-out,
+		color 350ms ease-in-out,
+		border-color 350ms ease-in-out;
+}
+.button[data-customer-button="primary"] {
+	background: var(--accent);
+	color: var(--ink, #09090b);
+	border-color: transparent;
+}
+.label,
+.icon {
+	position: relative;
+	overflow: hidden;
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+}
+.label {
+	white-space: nowrap;
+}
+.label span,
+.iconLayer {
+	grid-area: 1/1;
+	transition: transform 350ms ease-in;
+}
+.label span + span {
+	transform: translateY(100%) scale(0.8);
+}
+.iconLayer {
+	display: grid;
+	place-items: center;
+	justify-self: stretch;
+	align-self: stretch;
+}
+.icon {
+	grid-template: 1fr / 1fr;
+}
+.icon svg {
+	width: 16px;
+	height: 16px;
+}
+
+.icon[data-frame="true"] {
+	width: var(--cta-frame, 30px);
+	height: var(--cta-frame, 30px);
+	border: 1px solid currentColor;
+	border-radius: 3px;
+}
+.icon {
+	transition:
+		color 350ms ease-in-out,
+		background-color 350ms ease-in-out;
+}
+.button:dir(rtl) .icon {
+	--exit: -100%;
+	--enter: 100%;
+}
+.button:dir(rtl) .icon[data-directional="true"] svg {
+	scale: -1 1;
+}
+.iconLayer + .iconLayer {
+	transform: translateX(var(--enter, -100%));
+}
+.leading {
+	width: 21px;
+	height: 21px;
+	color: var(--accent);
+}
+.button:is(:hover, :focus-visible) {
+	background: var(--cta-hover, color-mix(in srgb, currentColor 12%, transparent));
+	border-color: currentColor;
+}
+.button[data-customer-button="primary"]:is(:hover, :focus-visible) {
+	background: #fafafa;
+	color: #121212;
+}
+.button:is(:hover, :focus-visible) .icon[data-frame="true"] {
+	background: var(--cta-hover-ink, #121212);
+	color: var(--cta-hover, #fafafa);
+}
+.button:is(:hover, :focus-visible) .label span:first-child {
+	transform: translateY(-100%) scale(0.8);
+}
+.button:is(:hover, :focus-visible) .iconLayer:first-child {
+	transform: translateX(var(--exit, 100%));
+}
+.button:is(:hover, :focus-visible) :is(.label span + span, .iconLayer + .iconLayer) {
+	transform: none;
+}
+.button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+.button:active:not(:disabled) {
+	border-color: var(--accent);
+}
+.button:disabled,
+.button[aria-disabled="true"] {
+	cursor: default;
+}
+.button[aria-busy="true"] {
+	cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+	.button,
+	.button * {
+		transition: none !important;
+	}
+	.button .label span,
+	.button .iconLayer {
+		transform: none !important;
+	}
+	.label span + span,
+	.iconLayer + .iconLayer {
+		visibility: hidden;
+	}
+}
+:global(.reduce-motion) .button,
+:global(.reduce-motion) .button * {
+	transition: none !important;
+}

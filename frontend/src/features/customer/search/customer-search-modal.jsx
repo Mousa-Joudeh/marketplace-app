@@ -1,3 +1,4 @@
+import { CustomerButton } from "../../../components/customer/customer-button.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useTranslation } from "react-i18next";
@@ -217,12 +218,13 @@ function SearchPanel({ initialQuery, initialCategory, onSubmit, history, onHisto
 						setActive(-1);
 					}}
 				/>
-				<button
+				<CustomerButton
+					variant="primary"
 					type="submit"
 					disabled={!query}
 				>
 					{t("customerSearch.title")}
-				</button>
+				</CustomerButton>
 			</form>
 			<div
 				className={styles.filters}

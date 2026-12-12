@@ -1,3 +1,5 @@
+import { ArrowRight } from "lucide-react";
+import { CustomerButton } from "../../components/customer/customer-button.jsx";
 import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -193,20 +195,22 @@ export function CustomerDesktopNavbar() {
 							AR
 						</span>
 					</button>
-					<Link
+					<CustomerButton
 						className={styles.login}
 						to={customerLoginPath}
 					>
 						{t("customerNavbar.login")}
-					</Link>
-					<button
+					</CustomerButton>
+					<CustomerButton
+						variant="primary"
+						icon={ArrowRight}
+						directional
 						className={styles.signup}
 						type="button"
 						disabled
 					>
 						{t("customerNavbar.signup")}
-						<NavbarIcon name="arrow" />
-					</button>
+					</CustomerButton>
 				</div>
 			</nav>
 		</header>
