@@ -60,6 +60,21 @@
 	height: auto;
 }
 
+.hoverLogo {
+	position: absolute;
+	inset: 7px 11px auto;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.logo:is(:hover, :focus-visible) img:first-child {
+	opacity: 0;
+}
+
+.logo:is(:hover, :focus-visible) .hoverLogo {
+	opacity: 1;
+}
+
 .links {
 	position: relative;
 	display: flex;

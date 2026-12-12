@@ -25,8 +25,9 @@ it("renders the brand and mounted links with unavailable controls disabled", asy
 	expect(markup).toContain('alt="Capture"');
 	expect(markup).toContain('href="/"');
 	expect(markup).toContain('href="/auth/login"');
-	expect(markup.match(/aria-disabled="true"/g)).toHaveLength(3);
-	expect(markup.match(/ disabled=""/g)).toHaveLength(2);
+	const nav = markup.match(/<nav\b[^]*?<\/nav>/)?.[0] ?? "";
+	expect(nav.match(/aria-disabled="true"/g)).toHaveLength(3);
+	expect(nav.match(/ disabled=""/g)).toHaveLength(2);
 	expect(markup).toContain('aria-label="Switch to Arabic"');
 	expect(markup).not.toMatch(/href="\/(explore|creatives|companies|search|register)"/);
 });

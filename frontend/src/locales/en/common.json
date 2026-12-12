@@ -24,6 +24,68 @@
 		"exploreAll": "Explore All",
 		"previewHint": "Shows an image preview only. This destination is unavailable."
 	},
+	"customerHero": {
+		"kicker": "THE CREATIVE PRODUCTION MARKETPLACE",
+		"headlineStart": "Put it",
+		"headlineEnd": "in frame.",
+		"lead": "Find the space, the talent and the tools to make your next creative project real.",
+		"plan": "Plan a Creative Project",
+		"previousScene": "Previous project type",
+		"nextScene": "Next project type",
+		"projectType": "Choose a project type",
+		"setup": "See the right setup",
+		"suggestions": "Suggested starting points",
+		"search": "Search",
+		"allResources": "Explore All",
+		"searchPlaceholder": "What are you creating?",
+		"category": "Resource category",
+		"categories": {
+			"all": "All",
+			"spaces": "Spaces",
+			"services": "Services",
+			"packages": "Packages",
+			"creatives": "Creatives",
+			"companies": "Companies"
+		},
+		"pause": "Pause autoplay",
+		"resume": "Resume autoplay",
+		"reducedAutoplay": "Autoplay off with reduced motion",
+		"sceneCount": "Scene {{current}} of {{total}}",
+		"scenes": {
+			"product": {
+				"label": "Product",
+				"suggestions": ["Tabletop studio", "Product photographer", "Retouching"]
+			},
+			"reels": {
+				"headlineStart": "Make it",
+				"headlineEnd": "move.",
+				"lead": "Find the set, the crew, and the edit for a reel worth replaying.",
+				"label": "Reels",
+				"suggestions": ["Styled corner", "Videographer", "Vertical edit"]
+			},
+			"film": {
+				"headlineStart": "Set the",
+				"headlineEnd": "scene.",
+				"lead": "Bring the right locations, crew, and craft together for your next film.",
+				"label": "Film",
+				"suggestions": ["Location", "Camera crew", "Color and sound"]
+			},
+			"portrait": {
+				"headlineStart": "Find your",
+				"headlineEnd": "light.",
+				"lead": "Find a daylight studio and a photographer who sees you in a new light.",
+				"label": "Portrait",
+				"suggestions": ["Daylight studio", "Portrait photographer", "Selects and edit"]
+			},
+			"podcast": {
+				"headlineStart": "Make it",
+				"headlineEnd": "heard.",
+				"lead": "Find a quiet room, the right microphones, and a crew that catches every word.",
+				"label": "Podcast",
+				"suggestions": ["Treated room", "Sound engineer", "Audio edit"]
+			}
+		}
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",

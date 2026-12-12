@@ -28,7 +28,7 @@ async function renderRoute(path, route = customerRoutes) {
 }
 
 it.each([
-	["/", "Welcome to Capture"],
+	["/", "<span>Put it</span> <span>in frame.</span>"],
 	["/auth/login", "Customer sign-in"],
 	["/auth/reset-password", "Reset your password"],
 ])("renders %s in the shared Customer main landmark", async (path, heading) => {

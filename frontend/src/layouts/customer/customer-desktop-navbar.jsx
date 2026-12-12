@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import logo from "../../assets/brand/capture-navbar.png";
+import logo from "../../assets/brand/capture-logo-dark-merged.svg";
+import hoverLogo from "../../assets/brand/capture-logo-red-on-dark.svg";
 import { customerLoginPath } from "../../app/router/guards/require-customer.jsx";
 import { changeCustomerLanguage } from "../../lib/i18n/i18n.js";
 import styles from "./customer-desktop-navbar.module.css";
@@ -96,8 +97,15 @@ export function CustomerDesktopNavbar() {
 					<img
 						src={logo}
 						alt="Capture"
-						width="694"
-						height="212"
+						width="1132"
+						height="281"
+					/>
+					<img
+						className={styles.hoverLogo}
+						src={hoverLogo}
+						alt=""
+						width="1132"
+						height="281"
 					/>
 				</Link>
 				<div
