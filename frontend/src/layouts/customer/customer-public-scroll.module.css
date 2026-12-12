@@ -1,0 +1,4 @@
+:global(html.lenis),
+:global(html.lenis body) {
+	height: auto;
+}

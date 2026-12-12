@@ -1,3 +1,4 @@
+import { CustomerPublicScroll } from "./customer-public-scroll.jsx";
 import { createElement, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { Outlet, useLocation, useNavigation } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -71,6 +72,7 @@ export function CustomerLayout() {
 		createElement(
 			CustomerSearchProvider,
 			{ key: pathname },
+			pathname === "/" && createElement(CustomerPublicScroll),
 			pathname === "/" && createElement(CustomerDesktopNavbar),
 			pathname === "/" && createElement(MobileNavigation),
 			createElement(

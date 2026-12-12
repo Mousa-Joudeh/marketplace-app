@@ -144,3 +144,7 @@ All 14 decisions are approved. Implementation and verification status is tracked
 | ADR-012 | Centralized design system                                      | Shared tokens preserve identity across roles and themes. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the current brand palette. |
 | ADR-013 | Simplified, progressive testing and quality gates              | Critical behavior is verified early and infrastructure expands as justified.                                                     |
 | ADR-014 | Final architecture and Controlled Rebuild with Selective Reuse | An audited, staged transition establishes the target while preserving valuable working behavior.                                 |
+
+## Customer public scrolling
+
+Mount one document-root Lenis instance at the Customer public route boundary. The landing page uses a single managed animation frame loop and wheel interpolation at 0.16 for a quick settle. Browser scrolling owns touch, keyboard, anchors, and history restoration. Keep local gallery gestures and nested scrolling native. Suspend wheel smoothing behind modal overlays, leaving the dialog primitive responsible for the native scroll lock. Reduced motion removes the instance. Keep future sections on native scroll measurements and leave operational and authentication routes outside this boundary.
