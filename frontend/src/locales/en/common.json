@@ -223,6 +223,30 @@
 			}
 		}
 	},
+	"spacesDiscovery": {
+		"eyebrow": "DISCOVERY PREVIEW",
+		"viewAll": "View all",
+		"viewSpace": "View space",
+		"close": "Close space preview",
+		"gallery": "Spaces image gallery",
+		"position": "Active space",
+		"previous": "Previous space",
+		"next": "Next space",
+		"hourly": "Hourly",
+		"daily": "Daily",
+		"capacity": "Capacity",
+		"location": "Location",
+		"provider": "Provider",
+		"amenities": "Amenities",
+		"save": "Save space",
+		"saved": "Saved",
+		"unsave": "Remove saved space",
+		"favoriteError": "Could not update your saved spaces.",
+		"loading": "Loading spaces",
+		"error": "Could not load spaces.",
+		"empty": "No published spaces yet.",
+		"retry": "Retry"
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",

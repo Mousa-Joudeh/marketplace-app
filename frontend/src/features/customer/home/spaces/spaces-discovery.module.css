@@ -1,0 +1,240 @@
+.section {
+	--ink: #0e0e10;
+	--red: #ff3b30;
+	--gutter: clamp(18px, 4vw, 60px);
+	overflow: clip;
+	padding: clamp(48px, 7vw, 94px) 0 clamp(40px, 6vw, 84px);
+	background: var(--ink);
+	color: #f7f6f4;
+}
+
+.section:dir(rtl) {
+	font-family: "Capture Plex Arabic", Arial, sans-serif;
+}
+
+.header {
+	display: flex;
+	align-items: end;
+	justify-content: space-between;
+	gap: 14px;
+	margin-inline: var(--gutter);
+	padding-block-end: 14px;
+	border-block-end: 1px solid #ffffff25;
+}
+
+.header p {
+	color: #ff7770;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+}
+
+.header h3 {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	font-family: "Capture Archivo", Arial, sans-serif;
+	font-size: clamp(31px, 4.2vw, 63px);
+	font-weight: 800;
+	line-height: 1.04;
+}
+
+.section:dir(rtl) .header h3 {
+	font-family: "Capture Noto Arabic", Arial, sans-serif;
+}
+
+.header h3 span,
+.counter {
+	color: #c1bcb9;
+	font:
+		12px ui-monospace,
+		monospace;
+}
+
+.header button {
+	display: inline-flex;
+	min-height: 44px;
+	align-items: center;
+	gap: 8px;
+	border: 1px solid #ffffff48;
+	border-radius: 5px;
+	padding-inline: 12px;
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.header button:hover {
+	border-color: var(--red);
+}
+
+.gallery {
+	--card-width: clamp(190px, 21.5vw, 335px);
+	--stride: calc(var(--card-width) + clamp(6px, 0.55vw, 11px));
+	--reading-direction: 1;
+}
+
+.gallery:dir(rtl) {
+	--reading-direction: -1;
+}
+
+.stage {
+	position: relative;
+	height: calc(var(--card-width) * 1.21 + 54px);
+	overflow: clip;
+	touch-action: pan-y;
+	cursor: grab;
+	user-select: none;
+}
+
+.stage[data-dragging="true"] {
+	cursor: grabbing;
+}
+
+.tile {
+	position: absolute;
+	top: 46px;
+	left: calc(50% - var(--card-width) / 2);
+	width: var(--card-width);
+	height: calc(var(--card-width) * 1.21);
+	transform: translate3d(calc(var(--distance) * var(--stride) * var(--reading-direction)), calc(-1 * var(--curve)), 0)
+		perspective(920px) rotateY(calc(var(--yaw) * var(--reading-direction))) scaleY(var(--height-scale));
+	transform-origin: center 20%;
+	transition:
+		transform 760ms cubic-bezier(0.16, 1, 0.3, 1),
+		opacity 440ms ease;
+}
+
+.stage[data-dragging="true"] .tile {
+	transition: none;
+}
+
+.reveal {
+	width: min(calc(100% - 2 * var(--gutter)), 460px);
+	min-height: 225px;
+	margin: 10px auto 0;
+}
+
+.revealContent {
+	animation: detail-enter 430ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes detail-enter {
+	from {
+		opacity: 0;
+		transform: translateY(7px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.controls {
+	display: flex;
+	width: min(calc(100% - 2 * var(--gutter)), 330px);
+	align-items: center;
+	gap: 12px;
+	margin: 9px auto 0;
+}
+
+.controls button {
+	display: grid;
+	width: 36px;
+	height: 36px;
+	flex: none;
+	place-items: center;
+	border: 1px solid #ffffff2d;
+	border-radius: 5px;
+}
+
+.controls button svg {
+	width: 16px;
+}
+
+.controls:dir(rtl) button svg {
+	transform: scaleX(-1);
+}
+
+.controls button:disabled {
+	opacity: 0.38;
+}
+
+.controls button:hover:not(:disabled) {
+	border-color: var(--red);
+}
+
+.progress {
+	position: relative;
+	height: 1px;
+	flex: 1;
+	background: #ffffff5c;
+}
+
+.progress span {
+	position: absolute;
+	inset-block-start: -3px;
+	inset-inline-start: var(--position);
+	width: 1px;
+	height: 7px;
+	background: #fff;
+	transition: inset-inline-start 640ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.section button:focus-visible,
+.stage:focus-visible {
+	outline: 2px solid #ff726b;
+	outline-offset: -2px;
+}
+
+.skeleton {
+	display: flex;
+	min-height: 240px;
+	justify-content: center;
+	gap: 8px;
+	padding: 36px var(--gutter);
+}
+
+.skeleton span {
+	width: min(31%, 250px);
+	border-radius: 12px;
+	background: #242428;
+}
+
+.state {
+	margin: 20px var(--gutter) 0;
+	color: #ddd9d4;
+}
+
+.state button {
+	margin-inline-start: 8px;
+	color: #ff837c;
+	text-decoration: underline;
+}
+
+@media (width <= 650px) {
+	.gallery {
+		--card-width: min(73vw, 315px);
+	}
+
+	.stage {
+		height: calc(var(--card-width) * 1.21 + 35px);
+	}
+
+	.tile {
+		top: 30px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tile,
+	.revealContent,
+	.progress span {
+		animation: none;
+		transition: none;
+	}
+}
+
+:global(.reduce-motion) :is(.tile, .revealContent, .progress span) {
+	animation: none;
+	transition: none;
+}

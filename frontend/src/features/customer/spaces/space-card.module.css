@@ -1,0 +1,274 @@
+.card {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	border-radius: 15px;
+	background: #202022;
+	color: #fff;
+	text-align: start;
+}
+
+.card > img,
+.placeholder,
+.select {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.card > img {
+	object-fit: cover;
+}
+
+.placeholder {
+	display: grid;
+	place-items: center;
+	background: radial-gradient(ellipse at 50% 40%, #373537, #202022 73%);
+	color: #a6a0a2;
+}
+
+.card::after {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(#09090bb5, transparent 34%, transparent 60%, #09090be8);
+	content: "";
+	pointer-events: none;
+}
+
+.select {
+	z-index: 2;
+}
+
+.select:focus-visible {
+	outline: 2px solid #ff3b30;
+	outline-offset: -3px;
+	border-radius: inherit;
+}
+
+.top,
+.strip {
+	position: absolute;
+	z-index: 3;
+	inset-inline: 13px;
+	pointer-events: none;
+}
+
+.top {
+	inset-block-start: 15px;
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.top strong,
+.top small {
+	display: block;
+}
+
+.top strong {
+	font-size: clamp(15px, 1.65vw, 24px);
+	font-weight: 650;
+	line-height: 1.1;
+}
+
+.top small {
+	margin-block-start: 4px;
+	color: #dedbd7;
+	font-size: 12px;
+}
+
+.pill {
+	display: inline-flex;
+	min-height: 34px;
+	flex: none;
+	align-items: center;
+	gap: 5px;
+	border: 1px solid #ffffff42;
+	border-radius: 999px;
+	padding-inline: 9px;
+	background: #242426b3;
+	backdrop-filter: blur(8px);
+	font-size: 11px;
+	pointer-events: auto;
+}
+
+.pill:is(:hover, [aria-pressed="true"]) {
+	background: #692a28;
+}
+
+.pill:disabled {
+	opacity: 0.65;
+}
+
+.pill:focus-visible,
+.view:focus-visible,
+.preview button:focus-visible {
+	outline: 2px solid #ff726b;
+	outline-offset: 2px;
+}
+
+.strip {
+	inset-block-end: 15px;
+	display: flex;
+	margin: 0;
+}
+
+.strip > div {
+	min-width: 0;
+	flex: 1;
+	padding-inline: 8px;
+}
+
+.strip > div:first-child {
+	padding-inline-start: 0;
+}
+
+.strip > div + div {
+	border-inline-start: 1px solid #ffffff4a;
+}
+
+.strip dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+	font-size: 12px;
+	font-weight: 650;
+	line-height: 1.18;
+}
+
+.strip dt {
+	margin-block-start: 3px;
+	color: #d3cfcc;
+	font-size: 10px;
+}
+
+.details {
+	color: #f4f2ef;
+}
+
+.detailsHeading {
+	text-align: center;
+}
+
+.detailsHeading h4 {
+	font-size: 17px;
+	font-weight: 700;
+}
+
+.detailsHeading p {
+	margin-block-start: 3px;
+	color: #bdb8b7;
+	font-size: 13px;
+}
+
+.details dl {
+	margin-block: 17px 0;
+}
+
+.details dl > div {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+	gap: 12px;
+	padding-block: 4px;
+	font-size: 13px;
+}
+
+.details dt {
+	color: #bdb8b7;
+}
+
+.details dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+	text-align: end;
+	font-weight: 650;
+}
+
+.view {
+	display: block;
+	min-height: 40px;
+	margin: 14px auto 0;
+	padding-inline: 12px;
+	border: 1px solid #ffffff48;
+	border-radius: 5px;
+	font-size: 13px;
+}
+
+.view:hover {
+	border-color: #ff3b30;
+}
+
+.backdrop {
+	position: fixed;
+	z-index: 92;
+	inset: 0;
+	background: #09090bbc;
+}
+
+.preview {
+	position: fixed;
+	z-index: 93;
+	inset-block-start: min(10vh, 92px);
+	inset-inline: 0;
+	width: min(calc(100% - 32px), 540px);
+	max-height: 80dvh;
+	margin-inline: auto;
+	overflow: auto;
+	border: 1px solid #ffffff2a;
+	border-radius: 10px;
+	padding: 16px;
+	background: #171719;
+	color: #fff;
+}
+
+.preview header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-block-end: 12px;
+	font-weight: 700;
+}
+
+.preview header button {
+	width: 38px;
+	height: 38px;
+	border-radius: 5px;
+	font-size: 23px;
+}
+
+.previewImage {
+	position: relative;
+	aspect-ratio: 16 / 8;
+	margin-block-end: 15px;
+	overflow: hidden;
+	border-radius: 6px;
+}
+
+.previewImage img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.previewDescription {
+	margin-block-start: 16px;
+	color: #d7d4d1;
+	font-size: 14px;
+}
+
+.previewDescription button {
+	text-decoration: underline;
+}
+
+@media (width <= 430px) {
+	.pill span {
+		display: none;
+	}
+	.pill {
+		min-width: 34px;
+		justify-content: center;
+	}
+}

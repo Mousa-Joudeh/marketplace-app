@@ -5,6 +5,8 @@ import { OneFrame } from "../../features/customer/home/one-frame/one-frame.jsx";
 
 import { CustomerSpaces } from "../../features/customer/home/spaces/customer-spaces.jsx";
 
+import { SpacesDiscovery } from "../../features/customer/home/spaces/spaces-discovery.jsx";
+
 export function Component() {
 	return (
 		<>
@@ -12,6 +14,7 @@ export function Component() {
 			<CreativeGoals />
 			<OneFrame />
 			<CustomerSpaces />
+			<SpacesDiscovery />
 		</>
 	);
 }
