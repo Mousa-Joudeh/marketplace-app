@@ -27,12 +27,12 @@ function renderMobileNavbar() {
 	]);
 }
 
-it("renders a closed mobile menu trigger with unavailable Search disabled", async () => {
+it("renders a closed mobile menu trigger with an enabled Search trigger", async () => {
 	const markup = await renderMobileNavbar();
 	expect(markup).toMatch(
 		/aria-label="Open menu"[^>]*aria-haspopup="dialog"|aria-haspopup="dialog"[^>]*aria-label="Open menu"/,
 	);
-	expect(markup).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Search"/);
+	expect(markup).toMatch(/<button[^>]*data-customer-search-trigger[^>]*aria-label="Search"/);
 	expect(markup).not.toContain('role="dialog"');
 });
 

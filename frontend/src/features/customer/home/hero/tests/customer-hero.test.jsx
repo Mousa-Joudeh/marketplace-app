@@ -17,7 +17,7 @@ async function renderHero() {
 	return new Response(stream).text();
 }
 
-it("renders the original Product headline and complete, inactive Search dock above the strip", async () => {
+it("renders the original Product headline and complete Search dock above the strip", async () => {
 	const markup = await renderHero();
 	expect(markup).toContain("<h1><span>Put it</span> <span>in frame.</span></h1>");
 	expect(markup.match(/aria-pressed="(?:true|false)"/g)).toHaveLength(5);
@@ -28,7 +28,7 @@ it("renders the original Product headline and complete, inactive Search dock abo
 		markup.indexOf('aria-label="Choose a project type"'),
 	);
 	expect(markup).toMatch(/aria-disabled="true"[^>]*>[^]*Plan a Creative Project/);
-	expect(markup).not.toContain("<form");
+	expect(markup).toContain("<form");
 	expect(markup).not.toContain('aria-label="Pause autoplay"');
 	expect(markup).toContain('aria-label="Scene 1 of 5"');
 });

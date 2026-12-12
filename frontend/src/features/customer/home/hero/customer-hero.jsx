@@ -1,3 +1,4 @@
+import { useCustomerSearch } from "../../search/customer-search-provider.jsx";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Select } from "@base-ui/react/select";
 import { useTranslation } from "react-i18next";
@@ -106,14 +107,81 @@ function useScenePlayback(root, held) {
 	return { index, previous, run, reduced, progress, select };
 }
 
+function vanishText(input, canvas) {
+	const ctx = canvas?.getContext("2d", { willReadFrequently: true });
+	if (!ctx || !input?.clientWidth) return () => {};
+	const metrics = getComputedStyle(input);
+	const rtl = metrics.direction === "rtl";
+	const width = (canvas.width = input.clientWidth);
+	const height = (canvas.height = input.clientHeight);
+	canvas.style.left = input.offsetLeft + "px";
+	canvas.style.top = input.offsetTop + "px";
+	ctx.font = metrics.font;
+	ctx.textBaseline = "middle";
+	ctx.direction = metrics.direction;
+	ctx.textAlign = rtl ? "right" : "left";
+	ctx.fillStyle = metrics.color;
+	ctx.fillText(input.value, rtl ? width - 2 : 2, height / 2);
+	const data = ctx.getImageData(0, 0, width, height).data;
+	const dots = [];
+	for (let y = 0; y < height; y += 2) {
+		for (let x = 0; x < width; x += 2) {
+			if (data[(y * width + x) * 4 + 3] > 90) dots.push([x, y, ((x * 17 + y * 13) % 11) - 5]);
+		}
+	}
+	const start = performance.now();
+	let frame;
+	function draw(now) {
+		const progress = Math.min(1, (now - start) / 260);
+		ctx.clearRect(0, 0, width, height);
+		for (const [x, y, drift] of dots) {
+			const phase = Math.max(0, Math.min(1, progress * 1.8 - ((rtl ? width - x : x) / width) * 0.8));
+			ctx.globalAlpha = 1 - phase;
+			ctx.fillRect(x - phase * drift * 2, y - phase * Math.abs(drift) * 2, 2, 2);
+		}
+		if (progress < 1) frame = requestAnimationFrame(draw);
+	}
+	frame = requestAnimationFrame(draw);
+	return () => {
+		cancelAnimationFrame(frame);
+		ctx.clearRect(0, 0, width, height);
+	};
+}
+
 function HeroSearch({ onFocusChange, onDropdownChange, onHoverChange }) {
 	const { t } = useTranslation();
 	const [category, setCategory] = useState("all");
+	const [value, setValue] = useState("");
+	const [placeholder, setPlaceholder] = useState(0);
+	const [vanish, setVanish] = useState(false);
+	const input = useRef(null);
+	const particles = useRef(null);
+	const cancelParticles = useRef(null);
+	useEffect(() => () => cancelParticles.current?.(), []);
+	const { openSearch } = useCustomerSearch();
+	const reduced = useSyncExternalStore(subscribeToMotion, prefersReducedMotion, () => false);
+
+	useEffect(() => {
+		if (reduced || value) return;
+		const timer = setInterval(() => {
+			if (!document.hidden) setPlaceholder((current) => (current + 1) % 3);
+		}, 3000);
+		return () => clearInterval(timer);
+	}, [reduced, value]);
 
 	return (
-		<div
+		<form
 			className={styles.search}
-			role="group"
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (!value.trim()) return;
+				if (!reduced) {
+					cancelParticles.current?.();
+					cancelParticles.current = vanishText(input.current, particles.current);
+					setVanish(true);
+				}
+				openSearch(event, { query: value, category });
+			}}
 			aria-label={t("customerHero.search")}
 			onFocus={() => onFocusChange(true)}
 			onBlur={(event) => {
@@ -167,18 +235,40 @@ function HeroSearch({ onFocusChange, onDropdownChange, onHoverChange }) {
 					</Select.Positioner>
 				</Select.Portal>
 			</Select.Root>
-			<label className={styles.searchField}>
+			<label
+				className={styles.searchField}
+				data-vanish={vanish}
+				onAnimationEnd={() => setVanish(false)}
+			>
 				<Icon name="search" />
 				<input
+					ref={input}
 					type="search"
 					aria-label={t("customerHero.search")}
-					placeholder={t("customerHero.searchPlaceholder")}
+					placeholder=""
+					value={value}
+					maxLength={100}
+					onChange={(event) => setValue(event.target.value)}
+					data-customer-search-trigger
 				/>
+				<canvas
+					ref={particles}
+					className={styles.searchParticles}
+					aria-hidden="true"
+				/>
+				{!value && (
+					<span
+						aria-hidden="true"
+						className={styles.rotatingPlaceholder}
+						key={placeholder}
+					>
+						{t("customerSearch.prompts." + (reduced ? 0 : placeholder))}
+					</span>
+				)}
 			</label>
 			<button
 				className={styles.searchButton}
-				type="button"
-				aria-disabled="true"
+				type="submit"
 			>
 				{t("customerHero.search")}{" "}
 				<Icon
@@ -186,7 +276,7 @@ function HeroSearch({ onFocusChange, onDropdownChange, onHoverChange }) {
 					className={styles.directional}
 				/>
 			</button>
-		</div>
+		</form>
 	);
 }
 
@@ -232,7 +322,11 @@ export function CustomerHero() {
 	const [railFocus, setRailFocus] = useState(false);
 	const [railHover, setRailHover] = useState(false);
 	const [drag, setDrag] = useState(false);
-	const playback = useScenePlayback(root, searchFocus || searchHover || dropdown || railFocus || railHover || drag);
+	const { searching } = useCustomerSearch();
+	const playback = useScenePlayback(
+		root,
+		searching || searchFocus || searchHover || dropdown || railFocus || railHover || drag,
+	);
 	const { index, previous, run, reduced, progress, select } = playback;
 	const scene = heroScenes[index];
 	const prefix = "customerHero.scenes." + scene.id;

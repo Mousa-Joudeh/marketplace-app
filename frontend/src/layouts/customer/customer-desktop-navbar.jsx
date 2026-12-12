@@ -1,3 +1,4 @@
+import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -51,6 +52,7 @@ function NavbarIcon({ name }) {
 }
 
 export function CustomerDesktopNavbar() {
+	const { openSearch } = useCustomerSearch();
 	const { t, i18n } = useTranslation();
 	const isArabic = i18n.resolvedLanguage === "ar";
 	const [solid, setSolid] = useState(() => typeof window !== "undefined" && window.scrollY > 40);
@@ -157,7 +159,9 @@ export function CustomerDesktopNavbar() {
 					<button
 						className={styles.control + " " + styles.search}
 						type="button"
-						disabled
+						data-customer-search-trigger
+						onClick={openSearch}
+						aria-haspopup="dialog"
 						aria-label={t("customerNavbar.search")}
 					>
 						<NavbarIcon name="search" />

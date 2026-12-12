@@ -1018,3 +1018,53 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 :global(.reduce-motion) .outgoingCopy {
 	display: none;
 }
+
+.searchField {
+	position: relative;
+}
+
+.rotatingPlaceholder {
+	position: absolute;
+	inset-inline: 32px 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	pointer-events: none;
+	font-size: 14px;
+	animation: search-prompt-in 280ms ease-out both;
+}
+
+.searchParticles {
+	position: absolute;
+	pointer-events: none;
+}
+
+.searchField[data-vanish="true"] input {
+	color: transparent;
+	animation: search-vanish 280ms ease-out;
+}
+
+@keyframes search-prompt-in {
+	from {
+		opacity: 0;
+		transform: translateY(5px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes search-vanish {
+	55% {
+		opacity: 0;
+		filter: blur(3px);
+	}
+}
+
+@media (width <= 820px) {
+	.rotatingPlaceholder {
+		inset-inline-start: 25px;
+		font-size: 13px;
+	}
+}

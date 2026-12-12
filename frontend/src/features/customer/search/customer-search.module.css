@@ -1,0 +1,270 @@
+.backdrop {
+	position: fixed;
+	z-index: 90;
+	inset: 0;
+	background: #09090bb8;
+	backdrop-filter: blur(8px);
+	transition: opacity 180ms ease;
+}
+
+.modal {
+	position: fixed;
+	z-index: 91;
+	inset-block-start: min(16vh, 135px);
+	inset-inline: 0;
+	display: flex;
+	width: min(calc(100% - 36px), 680px);
+	max-height: min(72dvh, 640px);
+	flex-direction: column;
+	margin-inline: auto;
+	overflow: hidden;
+	border: 1px solid #ffffff26;
+	border-radius: 12px;
+	background: #151516;
+	color: #f7f6f3;
+	box-shadow: 0 32px 100px #000a;
+	transition:
+		opacity 180ms ease,
+		transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.backdrop:is([data-starting-style], [data-ending-style]),
+.modal:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+}
+
+.modal:is([data-starting-style], [data-ending-style]) {
+	transform: translateY(-10px) scale(0.985);
+}
+
+.header,
+.form,
+.filters,
+.recentHeader,
+.recent,
+.result {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.header {
+	justify-content: space-between;
+	padding: 12px 16px 8px;
+	font-weight: 650;
+}
+
+.header button,
+.recent button:last-child {
+	min-width: 36px;
+	min-height: 36px;
+	border-radius: 5px;
+	font-size: 22px;
+	line-height: 1;
+}
+
+.header button:hover,
+.recent button:hover {
+	background: #ffffff14;
+}
+
+.form {
+	margin-inline: 16px;
+	border: 1px solid #ffffff36;
+	border-radius: 6px;
+	padding: 5px 6px 5px 12px;
+	background: #202021;
+}
+
+.form:focus-within {
+	border-color: #ff3b30;
+}
+
+.form svg {
+	flex: 0 0 18px;
+}
+
+.form input {
+	min-width: 0;
+	min-height: 38px;
+	flex: 1;
+	outline: none;
+	font-size: 16px;
+}
+
+.form button {
+	min-height: 38px;
+	border-radius: 5px;
+	padding-inline: 12px;
+	background: #ff3b30;
+	color: #09090b;
+	font-size: 13px;
+	font-weight: 750;
+}
+
+.form button:disabled {
+	opacity: 0.55;
+}
+
+.filters {
+	flex-wrap: wrap;
+	gap: 5px;
+	padding: 10px 16px;
+	border-block-end: 1px solid #ffffff18;
+}
+
+.filters button {
+	min-height: 34px;
+	border: 1px solid #ffffff22;
+	border-radius: 5px;
+	padding-inline: 9px;
+	font-size: 12px;
+}
+
+.filters button:is(:hover, [aria-pressed="true"]) {
+	border-color: #ff3b30;
+	background: #ff3b3020;
+}
+
+.body {
+	min-height: 105px;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding: 8px 12px 14px;
+}
+
+.groupTitle,
+.recentHeader {
+	margin: 8px 5px 5px;
+	color: #c0bdb8;
+	font-size: 12px;
+	font-weight: 650;
+}
+
+.result,
+.recent {
+	min-height: 46px;
+	border-radius: 6px;
+	padding: 5px 8px;
+}
+
+.result {
+	cursor: pointer;
+}
+
+.result:is(:hover, [aria-selected="true"]) {
+	background: #ffffff15;
+}
+
+.result strong,
+.result small,
+.recent small {
+	display: block;
+}
+
+.result small,
+.recent small {
+	color: #bdbab5;
+	font-size: 12px;
+}
+
+.thumbnail {
+	display: grid;
+	width: 36px;
+	height: 36px;
+	flex: none;
+	place-items: center;
+	overflow: hidden;
+	border-radius: 5px;
+	background: #343335;
+	color: #eee;
+	font-size: 11px;
+}
+
+.thumbnail img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.recentHeader,
+.recent {
+	justify-content: space-between;
+}
+
+.recent > button:first-child {
+	min-height: 38px;
+	flex: 1;
+	text-align: start;
+}
+
+.recentHeader button,
+.state button {
+	min-height: 32px;
+	padding-inline: 8px;
+	color: #ff837c;
+	text-decoration: underline;
+}
+
+.state {
+	padding: 12px;
+	color: #d4d1cc;
+}
+
+.skeleton {
+	display: grid;
+	gap: 8px;
+	padding: 10px 8px;
+}
+
+.skeleton i {
+	height: 34px;
+	border-radius: 5px;
+	background: #ffffff17;
+	animation: search-pulse 1s alternate infinite;
+}
+
+.modal button:focus-visible {
+	outline: 2px solid #ff726b;
+	outline-offset: 2px;
+}
+
+@keyframes search-pulse {
+	to {
+		opacity: 0.48;
+	}
+}
+
+@media (width <= 820px) {
+	:global(html):has(.modal) {
+		scrollbar-gutter: auto !important;
+	}
+
+	.modal {
+		inset: 0 auto auto 0;
+		width: 100vw;
+		height: 100dvh;
+		max-height: none;
+		border: 0;
+		border-radius: 0;
+		padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+	}
+
+	.body {
+		flex: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.backdrop,
+	.modal,
+	.skeleton i {
+		animation: none;
+		transition: none;
+	}
+}
+
+:global(.reduce-motion) :is(.backdrop, .modal, .skeleton i) {
+	animation: none;
+	transition: none;
+}

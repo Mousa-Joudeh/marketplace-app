@@ -1,7 +1,8 @@
-import { createElement, Fragment, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
+import { createElement, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { Outlet, useLocation, useNavigation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CustomerLocaleProvider } from "../../app/providers/customer-locale-provider.jsx";
+import { CustomerSearchProvider } from "../../features/customer/search/customer-search-provider.jsx";
 import { CustomerDesktopNavbar } from "./customer-desktop-navbar.jsx";
 import { CustomerMobileNavbar } from "./customer-mobile-navbar.jsx";
 
@@ -68,8 +69,8 @@ export function CustomerLayout() {
 		CustomerLocaleProvider,
 		null,
 		createElement(
-			Fragment,
-			null,
+			CustomerSearchProvider,
+			{ key: pathname },
 			pathname === "/" && createElement(CustomerDesktopNavbar),
 			pathname === "/" && createElement(MobileNavigation),
 			createElement(

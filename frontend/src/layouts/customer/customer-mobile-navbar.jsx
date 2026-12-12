@@ -1,3 +1,4 @@
+import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { useId, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useTranslation } from "react-i18next";
@@ -69,7 +70,9 @@ function MobileLanguageButton() {
 }
 
 export function CustomerMobileNavbar() {
+	const { openSearch } = useCustomerSearch();
 	const { t } = useTranslation();
+	const [menuOpen, setMenuOpen] = useState(false);
 	const [active, setActive] = useState(null);
 	const close = useRef(null);
 	const previewHint = useId();
@@ -81,7 +84,9 @@ export function CustomerMobileNavbar() {
 
 	return (
 		<Dialog.Root
+			open={menuOpen}
 			onOpenChange={(open) => {
+				setMenuOpen(open);
 				if (open) setActive(null);
 			}}
 		>
@@ -95,7 +100,9 @@ export function CustomerMobileNavbar() {
 						<button
 							className={styles.search}
 							type="button"
-							disabled
+							data-customer-search-trigger
+							onClick={openSearch}
+							aria-haspopup="dialog"
 							aria-label={t("customerNavbar.search")}
 						>
 							<svg
@@ -197,7 +204,10 @@ export function CustomerMobileNavbar() {
 												className={styles.reveal}
 												style={{ "--order": 6 }}
 												type="button"
-												disabled
+												onClick={(event) => {
+													setMenuOpen(false);
+													openSearch(event);
+												}}
 											>
 												{t("customerNavbar.search")}
 											</button>

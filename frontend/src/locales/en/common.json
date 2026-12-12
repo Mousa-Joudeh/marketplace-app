@@ -86,6 +86,30 @@
 			}
 		}
 	},
+	"customerSearch": {
+		"title": "Search",
+		"close": "Close search",
+		"filter": "Search categories",
+		"placeholder": "Search the marketplace",
+		"results": "Marketplace results",
+		"hint": "Type to search spaces, services, packages, creatives, and companies.",
+		"recent": "Recent searches",
+		"clear": "Clear all",
+		"remove": "Remove {{query}} from recent searches",
+		"loading": "Searching",
+		"error": "Could not load: {{groups}}.",
+		"retry": "Retry",
+		"empty": "No results found.",
+		"categories": {
+			"all": "All",
+			"spaces": "Spaces",
+			"services": "Services",
+			"packages": "Packages",
+			"creatives": "Creatives",
+			"companies": "Companies"
+		},
+		"prompts": ["What are you creating?", "Find a daylight studio", "Find your next creative collaborator"]
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",
