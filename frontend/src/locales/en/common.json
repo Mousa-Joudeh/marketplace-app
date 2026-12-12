@@ -163,6 +163,37 @@
 			"creative": "Creative"
 		}
 	},
+	"oneFrame": {
+		"label": "What goes into one frame",
+		"imageAlt": "Photographer, camera, and studio lighting surrounding a perfume bottle on a product set.",
+		"stages": {
+			"final": {
+				"title": "One frame. Many hands.",
+				"description": "A finished image looks simple. Scroll to see what it takes to make one.",
+				"tag": "The final shot"
+			},
+			"spaces": {
+				"title": "A space that holds it.",
+				"description": "A sweep, a wall, a window. Spaces are where the frame begins.",
+				"tag": "Spaces"
+			},
+			"services": {
+				"title": "A craft that shapes it.",
+				"description": "Light, lens and styling decide what you feel first.",
+				"tag": "Services"
+			},
+			"idea": {
+				"title": "A subject worth it.",
+				"description": "Your product, your voice or your moment stays at the center.",
+				"tag": "Your idea"
+			},
+			"packages": {
+				"title": "Or all of it, together.",
+				"description": "Packages bring the space, the crew and the delivery into one choice.",
+				"tag": "Packages"
+			}
+		}
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",
