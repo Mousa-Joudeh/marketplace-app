@@ -223,6 +223,35 @@
 			}
 		}
 	},
+	"servicesDiscovery": {
+		"session": "لكل جلسة",
+		"close": "إغلاق معاينة الخدمة",
+		"position": "موضع الخدمة",
+		"previous": "الخدمة السابقة",
+		"next": "الخدمة التالية",
+		"loading": "جارٍ تحميل الخدمات",
+		"error": "تعذّر تحميل الخدمات.",
+		"empty": "لا توجد خدمات متاحة بعد.",
+		"gallery": "معرض الخدمات",
+		"view": "عرض الخدمة",
+		"price": "السعر",
+		"hourly": "السعر بالساعة",
+		"duration": "المدة",
+		"minutes": "{{number}} د",
+		"locationMode": "طريقة تقديم الخدمة",
+		"provider": "المزوّد",
+		"availability": "الحجز",
+		"addOnOnly": "إضافة فقط",
+		"deliverables": "المخرجات",
+		"scopeLimits": "حدود نطاق العمل",
+		"requirements": "متطلبات العميل",
+		"modes": {
+			"studio": "في الاستوديو",
+			"remote": "عن بُعد",
+			"onsite": "في الموقع",
+			"customer_location": "في موقع العميل"
+		}
+	},
 	"spacesDiscovery": {
 		"eyebrow": "معاينة الاكتشاف",
 		"viewAll": "عرض الكل",

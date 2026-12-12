@@ -223,6 +223,35 @@
 			}
 		}
 	},
+	"servicesDiscovery": {
+		"session": "Per session",
+		"close": "Close service preview",
+		"position": "Service position",
+		"previous": "Previous service",
+		"next": "Next service",
+		"loading": "Loading services",
+		"error": "Could not load services.",
+		"empty": "No services are available yet.",
+		"gallery": "Services gallery",
+		"view": "View service",
+		"price": "Price",
+		"hourly": "Hourly rate",
+		"duration": "Duration",
+		"minutes": "{{number}} min",
+		"locationMode": "Delivery",
+		"provider": "Provider",
+		"availability": "Booking",
+		"addOnOnly": "Add-on only",
+		"deliverables": "Deliverables",
+		"scopeLimits": "Scope limits",
+		"requirements": "Client requirements",
+		"modes": {
+			"studio": "Studio",
+			"remote": "Remote",
+			"onsite": "On site",
+			"customer_location": "Customer location"
+		}
+	},
 	"spacesDiscovery": {
 		"eyebrow": "DISCOVERY PREVIEW",
 		"viewAll": "View all",

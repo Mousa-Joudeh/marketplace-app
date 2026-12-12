@@ -1,7 +1,8 @@
+import { DiscoveryCard } from "../../discovery/discovery-card.jsx";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, it } from "vitest";
-import { galleryDistance, SpacesGallery } from "../spaces-gallery.jsx";
+import { galleryDistance, DiscoveryGallery } from "../../discovery/discovery-gallery.jsx";
 
 const listing = {
 	id: "1",
@@ -24,7 +25,15 @@ it.each([1, 2])("renders exactly %s unique cards and one active preview", (count
 		id: String(index),
 		slug: "studio-" + index,
 	}));
-	const markup = renderToString(createElement(SpacesGallery, { spaces, favorites: {} }));
+	const markup = renderToString(
+		createElement(DiscoveryGallery, {
+			items: spaces,
+			labels: {},
+			renderCard: (item, { active }) =>
+				createElement(DiscoveryCard, { listing: item, active, fields: [], labels: { view: "View listing" } }),
+			renderDetails: (item) => item.title,
+		}),
+	);
 	expect(markup.match(/<article/g)).toHaveLength(count);
 	expect(markup.match(/aria-pressed="true"/g)).toHaveLength(1);
 	expect(markup).toContain('aria-valuemax="' + count + '"');

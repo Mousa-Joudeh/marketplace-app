@@ -1,3 +1,4 @@
+import { ServicesDiscovery } from "../../features/customer/home/services/services-discovery.jsx";
 import { CustomerServices } from "../../features/customer/home/services/customer-services.jsx";
 import { CreativeGoals } from "../../features/customer/home/creative-goals/creative-goals.jsx";
 import { CustomerHero } from "../../features/customer/home/hero/customer-hero.jsx";
@@ -17,6 +18,7 @@ export function Component() {
 			<CustomerSpaces />
 			<SpacesDiscovery />
 			<CustomerServices />
+			<ServicesDiscovery />
 		</>
 	);
 }

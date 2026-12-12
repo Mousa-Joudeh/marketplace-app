@@ -1,9 +1,6 @@
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { SpaceCard } from "../../spaces/space-card.jsx";
-import { SpaceDetails } from "../../spaces/space-details.jsx";
-import styles from "./spaces-discovery.module.css";
+import styles from "./discovery.module.css";
 
 export function galleryDistance(position, active, count) {
 	const difference = position - active;
@@ -14,14 +11,13 @@ function wrap(index, count) {
 	return (index + count) % count;
 }
 
-export function SpacesGallery({ spaces, onPreview, favorites }) {
-	const { t } = useTranslation();
+export function DiscoveryGallery({ items, renderCard, renderDetails, labels }) {
 	const [index, setIndex] = useState(0);
 	const [offset, setOffset] = useState(0);
 	const drag = useRef(null);
 	const wheel = useRef({ time: -Infinity, amount: 0, consumed: false });
 	const ignoreClick = useRef(false);
-	const count = spaces.length;
+	const count = items.length;
 	const stage = useRef(null);
 
 	function step(direction) {
@@ -100,7 +96,7 @@ export function SpacesGallery({ spaces, onPreview, favorites }) {
 				ref={stage}
 				className={styles.stage}
 				role="group"
-				aria-label={t("spacesDiscovery.gallery")}
+				aria-label={labels.gallery}
 				tabIndex={0}
 				data-dragging={offset !== 0}
 				onKeyDown={onKeyDown}
@@ -123,13 +119,13 @@ export function SpacesGallery({ spaces, onPreview, favorites }) {
 					}
 				}}
 			>
-				{spaces.map((space, position) => {
+				{items.map((item, position) => {
 					const distance = galleryDistance(position, index, count) + offset;
 					const depth = Math.abs(distance);
 					const active = position === index;
 					return (
 						<div
-							key={space.id}
+							key={item.id}
 							className={styles.tile}
 							data-active={active}
 							aria-hidden={depth >= 3.2 && !active}
@@ -143,41 +139,24 @@ export function SpacesGallery({ spaces, onPreview, favorites }) {
 								pointerEvents: depth >= 3.2 ? "none" : undefined,
 							}}
 						>
-							<SpaceCard
-								space={space}
-								active={active}
-								onSelect={() => setIndex(position)}
-								onPreview={onPreview}
-								favorite={
-									favorites.ids
-										? {
-												saved: favorites.ids.has(space.id),
-												busy: favorites.busy !== null,
-												toggle: favorites.toggle,
-											}
-										: null
-								}
-							/>
+							{renderCard(item, { active, onSelect: () => setIndex(position) })}
 						</div>
 					);
 				})}
 			</div>
 			<div className={styles.reveal}>
 				<div
-					key={spaces[index].id}
+					key={items[index].id}
 					className={styles.revealContent}
 				>
-					<SpaceDetails
-						space={spaces[index]}
-						onPreview={onPreview}
-					/>
+					{renderDetails(items[index])}
 				</div>
 			</div>
 			<div className={styles.controls}>
 				<button
 					type="button"
 					disabled={count <= 1}
-					aria-label={t("spacesDiscovery.previous")}
+					aria-label={labels.previous}
 					onClick={() => step(-1)}
 				>
 					<ChevronLeft aria-hidden="true" />
@@ -185,7 +164,7 @@ export function SpacesGallery({ spaces, onPreview, favorites }) {
 				<div
 					className={styles.progress}
 					role="progressbar"
-					aria-label={t("spacesDiscovery.position")}
+					aria-label={labels.position}
 					aria-valuemin={1}
 					aria-valuemax={count}
 					aria-valuenow={index + 1}
@@ -202,7 +181,7 @@ export function SpacesGallery({ spaces, onPreview, favorites }) {
 				<button
 					type="button"
 					disabled={count <= 1}
-					aria-label={t("spacesDiscovery.next")}
+					aria-label={labels.next}
 					onClick={() => step(1)}
 				>
 					<ChevronRight aria-hidden="true" />
