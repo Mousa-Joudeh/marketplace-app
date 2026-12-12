@@ -67,3 +67,22 @@ These instructions apply to work under `frontend/` and supplement the repository
 - Never suppress lint errors to hide implementation defects.
 - Preserve Admin and Provider behavior during Customer development.
 - Follow existing approval, testing, security, Git, and token-efficiency requirements.
+
+## Token Efficiency Rules
+
+- Inspect only files directly relevant to the current task.
+- Avoid full repository scans unless necessary.
+- Prefer targeted searches over reading entire directories.
+- Reuse previously verified findings when the relevant code has not changed.
+- Read documentation selectively.
+- Avoid redundant tool calls and repeated file reads.
+- Activate only skills and MCP tools required for the task.
+- Do not spawn subagents unless explicitly approved or clearly justified.
+- Avoid unrelated refactoring and speculative improvements.
+- Run targeted tests during development and broader required checks before integration.
+- Limit command output to relevant information.
+- Never read secrets or unnecessary generated files.
+- Keep progress updates and final summaries concise.
+- Stop after satisfying the approved acceptance criteria.
+- Report blockers instead of entering repetitive, unproductive retry loops.
+- Never compromise security, correctness, authorization, or required testing to reduce token usage.
