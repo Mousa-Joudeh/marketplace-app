@@ -3,12 +3,15 @@ import { CustomerHero } from "../../features/customer/home/hero/customer-hero.js
 
 import { OneFrame } from "../../features/customer/home/one-frame/one-frame.jsx";
 
+import { CustomerSpaces } from "../../features/customer/home/spaces/customer-spaces.jsx";
+
 export function Component() {
 	return (
 		<>
 			<CustomerHero />
 			<CreativeGoals />
 			<OneFrame />
+			<CustomerSpaces />
 		</>
 	);
 }

@@ -194,6 +194,35 @@
 			}
 		}
 	},
+	"customerSpaces": {
+		"titleStart": "Rooms with",
+		"titleEnd": "a point of view",
+		"intro": "Find the room by the light you need, not by square metres alone.",
+		"explore": "Explore spaces",
+		"roomTypes": "Space types",
+		"rooms": {
+			"daylight": {
+				"label": "Daylight rooms",
+				"description": "Windows, texture and soft shadows for portraits and lifestyle.",
+				"query": "daylight"
+			},
+			"cyclorama": {
+				"label": "Cyclorama studios",
+				"description": "A seamless backdrop and controlled light for campaigns.",
+				"query": "cyclorama"
+			},
+			"podcast": {
+				"label": "Podcast rooms",
+				"description": "Treated sound and a table built for conversation.",
+				"query": "podcast"
+			},
+			"tabletop": {
+				"label": "Tabletop sets",
+				"description": "Small stages for products, food and detail work.",
+				"query": "tabletop"
+			}
+		}
+	},
 	"customerRoute": {
 		"home": "Welcome to Capture",
 		"loading": "Loading page…",
