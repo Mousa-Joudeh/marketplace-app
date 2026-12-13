@@ -263,3 +263,22 @@
 		transition: none;
 	}
 }
+
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"])) .footer {
+	--ink: var(--customer-panel);
+	--paper: var(--customer-fg);
+	--line: var(--customer-line);
+	border-block-start: 1px solid var(--customer-line);
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"]))
+	.footer
+	:is(.bottom small, .unavailable) {
+	color: var(--customer-muted);
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"]))
+	.footer
+	:is(.wordmark img, .kinetic svg) {
+	filter: brightness(0);
+}

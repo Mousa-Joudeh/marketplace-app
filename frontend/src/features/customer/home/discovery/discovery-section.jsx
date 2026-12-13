@@ -5,7 +5,7 @@ import { CustomerButton } from "../../../../components/customer/customer-button.
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useCustomerSearch } from "../../search/customer-search-provider.jsx";
+import { catalogPaths } from "../../../../config/customer-catalog.js";
 import styles from "./discovery.module.css";
 
 function noFavorites() {
@@ -23,7 +23,6 @@ export function DiscoverySection({
 	labelOverrides = {},
 }) {
 	const { t, i18n } = useTranslation();
-	const { openSearch } = useCustomerSearch();
 	const language = i18n.resolvedLanguage;
 	const [state, setState] = useState(null);
 	const [attempt, setAttempt] = useState(0);
@@ -86,10 +85,7 @@ export function DiscoverySection({
 				<CustomerButton
 					icon={ArrowUpRight}
 					directional
-					type="button"
-					aria-haspopup="dialog"
-					data-customer-search-trigger
-					onClick={(event) => openSearch(event, { category, query: "" })}
+					to={catalogPaths[category]}
 				>
 					{labels.viewAll}
 				</CustomerButton>

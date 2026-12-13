@@ -1,20 +1,20 @@
+import { catalogKinds, catalogPaths, homepageSearchPath } from "../../config/customer-catalog.js";
+
 export const providerRegistration = "/provider/register";
 
 export const footerColumns = [
 	{
 		label: "explore",
 		items: [
-			{ label: "exploreAll", category: "all" },
-			{ label: "spaces", category: "spaces" },
-			{ label: "services", category: "services" },
-			{ label: "packages", category: "packages" },
+			{ label: "exploreAll", to: homepageSearchPath() },
+			...catalogKinds.map((kind) => ({ label: kind, to: catalogPaths[kind] })),
 		],
 	},
 	{
 		label: "people",
 		items: [
-			{ label: "creatives", category: "creatives" },
-			{ label: "companies", category: "companies" },
+			{ label: "creatives", to: homepageSearchPath("creatives") },
+			{ label: "companies", to: homepageSearchPath("companies") },
 			{ label: "becomeProvider", to: providerRegistration },
 		],
 	},

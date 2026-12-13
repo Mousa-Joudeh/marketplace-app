@@ -1,5 +1,7 @@
 import { ArrowRight } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
 import { CustomerButton } from "../../components/customer/customer-button.jsx";
+import { CustomerThemeToggle } from "../../components/customer/customer-theme-toggle.jsx";
 import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,9 +10,10 @@ import logo from "../../assets/brand/capture-logo-dark-merged.svg";
 import hoverLogo from "../../assets/brand/capture-logo-red-on-dark.svg";
 import { customerLoginPath } from "../../app/router/guards/require-customer.jsx";
 import { changeCustomerLanguage } from "../../lib/i18n/i18n.js";
+import { catalogKinds, catalogPaths } from "../../config/customer-catalog.js";
 import styles from "./customer-desktop-navbar.module.css";
 
-const sections = ["explore", "creatives", "companies"];
+const sections = ["creatives", "companies"];
 
 const iconPaths = {
 	search: (
@@ -53,12 +56,14 @@ function NavbarIcon({ name }) {
 	);
 }
 
-export function CustomerDesktopNavbar() {
-	const { openSearch } = useCustomerSearch();
+export function CustomerDesktopNavbar({ catalogSearch, theme, onToggleTheme } = {}) {
+	const globalSearch = useCustomerSearch();
+	const openSearch = catalogSearch ?? globalSearch.openSearch;
 	const { t, i18n } = useTranslation();
 	const isArabic = i18n.resolvedLanguage === "ar";
 	const [solid, setSolid] = useState(() => typeof window !== "undefined" && window.scrollY > 40);
 	const finder = useRef(null);
+	const explore = useRef(null);
 	const hovered = useRef(null);
 	const focused = useRef(null);
 	const links = useRef(null);
@@ -79,6 +84,18 @@ export function CustomerDesktopNavbar() {
 			marker.style.left = target.offsetLeft + "px";
 			marker.style.width = target.offsetWidth + "px";
 		}
+	}
+
+	function markHovered(event) {
+		if (event.pointerType !== "touch") {
+			hovered.current = event.currentTarget;
+			updateFinder();
+		}
+	}
+
+	function markFocused(event) {
+		focused.current = event.currentTarget;
+		updateFinder();
 	}
 
 	useEffect(() => {
@@ -126,29 +143,54 @@ export function CustomerDesktopNavbar() {
 						}
 					}}
 				>
+					<Menu.Root>
+						<Menu.Trigger
+							ref={explore}
+							onPointerEnter={markHovered}
+							onFocus={markFocused}
+						>
+							{t("customerNavbar.explore")} <span aria-hidden="true">+</span>
+						</Menu.Trigger>
+						<Menu.Portal>
+							<Menu.Positioner
+								className={styles.explorePositioner}
+								align="start"
+								sideOffset={8}
+							>
+								<Menu.Popup className={styles.exploreMenu}>
+									<Menu.Item
+										onClick={() =>
+											requestAnimationFrame(() =>
+												openSearch(
+													{ currentTarget: explore.current },
+													{ category: "all", query: "" },
+												),
+											)
+										}
+									>
+										{t("customerMobileNavbar.exploreAll")}
+									</Menu.Item>
+									{catalogKinds.map((kind) => (
+										<Menu.Item
+											key={kind}
+											render={<Link to={catalogPaths[kind]} />}
+										>
+											{t("customerSearch.categories." + kind)}
+										</Menu.Item>
+									))}
+								</Menu.Popup>
+							</Menu.Positioner>
+						</Menu.Portal>
+					</Menu.Root>
 					{sections.map((section) => (
 						<button
 							key={section}
 							type="button"
 							aria-disabled="true"
-							onPointerEnter={(event) => {
-								if (event.pointerType !== "touch") {
-									hovered.current = event.currentTarget;
-									updateFinder();
-								}
-							}}
-							onFocus={(event) => {
-								focused.current = event.currentTarget;
-								updateFinder();
-							}}
+							onPointerEnter={markHovered}
+							onFocus={markFocused}
 						>
 							{t("customerNavbar." + section)}
-							{section === "explore" && (
-								<>
-									{" "}
-									<span aria-hidden="true">+</span>
-								</>
-							)}
 						</button>
 					))}
 					<span
@@ -158,6 +200,13 @@ export function CustomerDesktopNavbar() {
 					/>
 				</div>
 				<div className={styles.tools}>
+					{onToggleTheme && (
+						<CustomerThemeToggle
+							theme={theme}
+							onToggle={onToggleTheme}
+							className={styles.themeToggle}
+						/>
+					)}
 					<button
 						className={styles.control + " " + styles.search}
 						type="button"

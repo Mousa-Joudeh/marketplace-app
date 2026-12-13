@@ -1,4 +1,5 @@
 import { CustomerButton } from "../../components/customer/customer-button.jsx";
+import { CustomerThemeToggle } from "../../components/customer/customer-theme-toggle.jsx";
 import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
@@ -12,6 +13,7 @@ import packages from "../../assets/images/customer-mobile-navbar/packages.webp";
 import services from "../../assets/images/customer-mobile-navbar/services.webp";
 import spaces from "../../assets/images/customer-mobile-navbar/spaces.webp";
 import { changeCustomerLanguage } from "../../lib/i18n/i18n.js";
+import { catalogPaths } from "../../config/customer-catalog.js";
 import styles from "./customer-mobile-navbar.module.css";
 
 const previews = [
@@ -70,8 +72,9 @@ function MobileLanguageButton() {
 	);
 }
 
-export function CustomerMobileNavbar() {
-	const { openSearch } = useCustomerSearch();
+export function CustomerMobileNavbar({ catalogSearch, theme, onToggleTheme } = {}) {
+	const globalSearch = useCustomerSearch();
+	const openSearch = catalogSearch ?? globalSearch.openSearch;
 	const { t } = useTranslation();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [solid, setSolid] = useState(() => typeof window !== "undefined" && window.scrollY > 40);
@@ -106,6 +109,13 @@ export function CustomerMobileNavbar() {
 				>
 					<MobileBrand link />
 					<div className={styles.tools}>
+						{onToggleTheme && (
+							<CustomerThemeToggle
+								theme={theme}
+								onToggle={onToggleTheme}
+								className={styles.themeToggle}
+							/>
+						)}
 						<button
 							className={styles.search}
 							type="button"
@@ -151,6 +161,13 @@ export function CustomerMobileNavbar() {
 						<div className={styles.top}>
 							<MobileBrand />
 							<div className={styles.tools}>
+								{onToggleTheme && (
+									<CustomerThemeToggle
+										theme={theme}
+										onToggle={onToggleTheme}
+										className={styles.themeToggle}
+									/>
+								)}
 								<MobileLanguageButton />
 								<Dialog.Close
 									ref={close}
@@ -175,23 +192,39 @@ export function CustomerMobileNavbar() {
 											key={section}
 											className={styles.mask}
 										>
-											<button
-												type="button"
-												className={styles.row + " " + styles.reveal}
-												style={{ "--order": index }}
-												aria-describedby={previewHint}
-												aria-pressed={active === section}
-												onPointerEnter={(event) => {
-													if (event.pointerType === "mouse") setActive(section);
-												}}
-												onFocus={(event) => {
-													if (event.currentTarget.matches(":focus-visible"))
-														setActive(section);
-												}}
-												onClick={() => setActive(section)}
-											>
-												{sectionLabel(section)}
-											</button>
+											{Object.hasOwn(catalogPaths, section) ? (
+												<Link
+													to={catalogPaths[section]}
+													className={styles.row + " " + styles.reveal}
+													style={{ "--order": index }}
+													aria-describedby={previewHint}
+													onPointerEnter={(event) => {
+														if (event.pointerType === "mouse") setActive(section);
+													}}
+													onFocus={() => setActive(section)}
+													onClick={() => setMenuOpen(false)}
+												>
+													{sectionLabel(section)}
+												</Link>
+											) : (
+												<button
+													type="button"
+													className={styles.row + " " + styles.reveal}
+													style={{ "--order": index }}
+													aria-describedby={previewHint}
+													aria-pressed={active === section}
+													onPointerEnter={(event) => {
+														if (event.pointerType === "mouse") setActive(section);
+													}}
+													onFocus={(event) => {
+														if (event.currentTarget.matches(":focus-visible"))
+															setActive(section);
+													}}
+													onClick={() => setActive(section)}
+												>
+													{sectionLabel(section)}
+												</button>
+											)}
 										</li>
 									))}
 								</ul>
@@ -203,7 +236,10 @@ export function CustomerMobileNavbar() {
 												className={styles.reveal}
 												style={{ "--order": 5 }}
 												type="button"
-												disabled
+												onClick={(event) => {
+													setMenuOpen(false);
+													openSearch(event, { category: "all", query: "" });
+												}}
 											>
 												{t("customerMobileNavbar.exploreAll")}
 											</button>

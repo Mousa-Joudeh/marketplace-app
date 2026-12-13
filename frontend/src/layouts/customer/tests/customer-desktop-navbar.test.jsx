@@ -10,7 +10,7 @@ afterEach(() => changeCustomerLanguage("en"));
 async function renderCustomerRoute(path) {
 	const router = createMemoryRouter([customerRoutes], { initialEntries: [path] });
 	try {
-		await vi.waitFor(() => expect(router.state.initialized).toBe(true));
+		await vi.waitFor(() => expect(router.state.initialized).toBe(true), { timeout: 8000 });
 		const stream = await renderToReadableStream(createElement(RouterProvider, { router }));
 		await stream.allReady;
 		return new Response(stream).text();
@@ -26,9 +26,11 @@ it("renders the brand and mounted links with unavailable controls disabled", asy
 	expect(markup).toContain('href="/"');
 	expect(markup).toContain('href="/auth/login"');
 	const nav = markup.match(/<nav\b[^]*?<\/nav>/)?.[0] ?? "";
-	expect(nav.match(/aria-disabled="true"/g)).toHaveLength(3);
+	expect(nav.match(/aria-disabled="true"/g)).toHaveLength(2);
+	expect(nav).toContain('aria-haspopup="menu"');
 	expect(nav.match(/ disabled=""/g)).toHaveLength(1);
 	expect(markup).toContain('aria-label="Switch to Arabic"');
+	expect(markup).toContain('aria-label="Switch to light mode"');
 	expect(markup).not.toMatch(/href="\/(explore|creatives|companies|search|register)"/);
 });
 

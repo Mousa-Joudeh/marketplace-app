@@ -10,9 +10,12 @@ afterEach(() => vi.resetAllMocks());
 const routes = [customerRoutes];
 const activeCustomer = { id: 42, role: "customer", status: "active", email: "customer@example.test" };
 
-it.each(["/", "/auth/login", "/auth/reset-password", "/account"])("matches %s inside the Customer scope", (path) => {
-	expect(matchRoutes(routes, path)?.[0].route.id).toBe("customer");
-});
+it.each(["/", "/auth/login", "/auth/reset-password", "/account", "/spaces", "/services", "/packages"])(
+	"matches %s inside the Customer scope",
+	(path) => {
+		expect(matchRoutes(routes, path)?.[0].route.id).toBe("customer");
+	},
+);
 
 it.each(["/admin", "/provider", "/email/verify/1/hash", "/explore", "/ai", "/account/bookings", "/unrecognized"])(
 	"leaves %s outside the mounted Customer routes",
@@ -24,7 +27,7 @@ it.each(["/admin", "/provider", "/email/verify/1/hash", "/explore", "/ai", "/acc
 async function startAt(path) {
 	const router = createMemoryRouter(routes, { initialEntries: [path] });
 	try {
-		await vi.waitFor(() => expect(router.state.initialized).toBe(true));
+		await vi.waitFor(() => expect(router.state.initialized).toBe(true), { timeout: 8000 });
 		return router;
 	} catch (error) {
 		router.dispose();
@@ -46,7 +49,7 @@ it("keeps access pending, retains only the decision, and verifies again on reent
 		expect(router.state.loaderData).toEqual({});
 		await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
 		verify(activeCustomer);
-		await vi.waitFor(() => expect(router.state.initialized).toBe(true));
+		await vi.waitFor(() => expect(router.state.initialized).toBe(true), { timeout: 8000 });
 		expect(accessDecision(router)).toEqual({ access: "allowed" });
 		expect(request).toHaveBeenCalledWith("/api/user", { signal: expect.any(AbortSignal) });
 

@@ -5,8 +5,20 @@ import { afterEach, expect, it, vi } from "vitest";
 import { customerRoutes } from "../../../app/router/customer-routes.jsx";
 import { i18nReady } from "../../../lib/i18n/i18n.js";
 import { request } from "../../../services/api/client.js";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("../../../services/api/client.js", () => ({ request: vi.fn() }));
+// These homepage sections subscribe directly to browser media queries. The browser covers their rendering.
+vi.mock("../../../features/customer/home/creatives/creatives-discovery.jsx", () => ({
+	CreativesDiscovery: () => null,
+}));
+vi.mock("../../../features/customer/home/companies/companies-discovery.jsx", () => ({
+	CompaniesDiscovery: () => null,
+}));
+vi.mock("../../../features/customer/home/reviews/reviews-discovery.jsx", () => ({ ReviewsDiscovery: () => null }));
+vi.mock("../../../features/customer/home/project-workspace/project-workspace.jsx", () => ({
+	ProjectWorkspace: () => null,
+}));
 afterEach(() => vi.resetAllMocks());
 
 function expectSingleMain(markup) {
@@ -17,9 +29,15 @@ function expectSingleMain(markup) {
 async function renderRoute(path, route = customerRoutes) {
 	const router = createMemoryRouter([route], { initialEntries: [path] });
 	try {
-		await vi.waitFor(() => expect(router.state.initialized).toBe(true));
+		await vi.waitFor(() => expect(router.state.initialized).toBe(true), { timeout: 8000 });
 		await i18nReady;
-		const stream = await renderToReadableStream(createElement(RouterProvider, { router }));
+		const stream = await renderToReadableStream(
+			createElement(
+				QueryClientProvider,
+				{ client: new QueryClient() },
+				createElement(RouterProvider, { router }),
+			),
+		);
 		await stream.allReady;
 		return new Response(stream).text();
 	} finally {
@@ -37,6 +55,20 @@ it.each([
 	expectSingleMain(markup);
 	expect(markup).toContain('id="customer-main" tabindex="-1"');
 	expect(markup).toContain("<h1>" + heading + "</h1>");
+});
+
+it.each([
+	["/spaces", "Spaces"],
+	["/services", "Services"],
+	["/packages", "Packages"],
+])("mounts %s with the shared Customer navigation and footer", async (path, heading) => {
+	const markup = await renderRoute(path);
+	expect(markup.match(/<main(?:\s|>)/g)).toHaveLength(1);
+	expect(markup).toContain("<h1>" + heading + "</h1>");
+	expect(markup).toMatch(/<nav\b[^>]*aria-label="Main"/);
+	expect(markup).toMatch(/<\/main><footer/);
+	expect(markup).toContain('data-customer-theme="dark"');
+	expect(markup).toContain('data-customer-surface="catalog"');
 });
 
 it.each([

@@ -213,6 +213,11 @@
 	letter-spacing: -0.32px;
 }
 
+a.row {
+	display: block;
+	text-decoration: none;
+}
+
 .panel:dir(rtl) .row {
 	letter-spacing: normal;
 }
@@ -353,4 +358,66 @@
 :global(.reduce-motion) .panel *,
 :global(.reduce-motion) .header .openText {
 	transition: none;
+}
+
+.themeToggle {
+	display: grid;
+	place-items: center;
+	inline-size: 36px;
+	block-size: 38px;
+	border-radius: 7px;
+	color: inherit;
+	flex: none;
+}
+
+.themeToggle:hover {
+	background: #8882;
+}
+.themeToggle:focus-visible {
+	outline: 2px solid var(--customer-accent);
+	outline-offset: 2px;
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"])) .panel,
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"])) :is(.header, .bar),
+:global(body:has(#customer-main[data-customer-theme="light"])) .bar[data-solid="true"] {
+	color: var(--customer-fg);
+	background: var(--customer-panel);
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"])) .panel .logo img,
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"])) .bar .logo img,
+:global(body:has(#customer-main[data-customer-theme="light"])) .bar[data-solid="true"] .logo img {
+	filter: brightness(0);
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"])) .panel .language span,
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"])) .bar .language span,
+:global(body:has(#customer-main[data-customer-theme="light"])) .bar[data-solid="true"] .language span,
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"])) .bar .search,
+:global(body:has(#customer-main[data-customer-theme="light"])) .bar[data-solid="true"] .search,
+:global(body:has(#customer-main[data-customer-theme="light"])) .panel .links button:disabled {
+	color: var(--customer-muted);
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"])) .panel .language span[data-current="true"],
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"]))
+	.bar
+	.language
+	span[data-current="true"],
+:global(body:has(#customer-main[data-customer-theme="light"]))
+	.bar[data-solid="true"]
+	.language
+	span[data-current="true"] {
+	color: var(--customer-fg);
+}
+
+@media (width <= 440px) {
+	.bar,
+	.top {
+		padding-inline: 12px;
+	}
+	.themeToggle {
+		inline-size: 31px;
+	}
 }

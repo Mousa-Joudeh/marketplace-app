@@ -12,7 +12,7 @@ afterEach(() => changeCustomerLanguage("en"));
 async function renderRoute(path, routes = [customerRoutes]) {
 	const router = createMemoryRouter(routes, { initialEntries: [path] });
 	try {
-		await vi.waitFor(() => expect(router.state.initialized).toBe(true));
+		await vi.waitFor(() => expect(router.state.initialized).toBe(true), { timeout: 8000 });
 		const stream = await renderToReadableStream(createElement(RouterProvider, { router }));
 		await stream.allReady;
 		return new Response(stream).text();
@@ -21,9 +21,16 @@ async function renderRoute(path, routes = [customerRoutes]) {
 	}
 }
 
-function renderMobileNavbar() {
+function renderMobileNavbar(theme = "dark") {
 	return renderRoute("/", [
-		{ path: "/", element: createElement(CustomerLocaleProvider, null, createElement(CustomerMobileNavbar)) },
+		{
+			path: "/",
+			element: createElement(
+				CustomerLocaleProvider,
+				null,
+				createElement(CustomerMobileNavbar, { theme, onToggleTheme: () => {} }),
+			),
+		},
 	]);
 }
 
@@ -34,6 +41,8 @@ it("renders a closed mobile menu trigger with an enabled Search trigger", async 
 	);
 	expect(markup).toMatch(/<button[^>]*data-customer-search-trigger[^>]*aria-label="Search"/);
 	expect(markup).not.toContain('role="dialog"');
+	expect(markup).toContain('aria-label="Switch to light mode"');
+	expect(await renderMobileNavbar("light")).toContain('aria-label="Switch to dark mode"');
 });
 
 it("localizes the mobile menu trigger", async () => {

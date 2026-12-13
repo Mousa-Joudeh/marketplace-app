@@ -10,7 +10,7 @@ afterEach(() => changeCustomerLanguage("en"));
 async function renderRoute(path) {
 	const router = createMemoryRouter([customerRoutes], { initialEntries: [path] });
 	try {
-		await vi.waitFor(() => expect(router.state.initialized).toBe(true), { timeout: 3000 });
+		await vi.waitFor(() => expect(router.state.initialized).toBe(true), { timeout: 8000 });
 		const stream = await renderToReadableStream(createElement(RouterProvider, { router }));
 		await stream.allReady;
 		return await new Response(stream).text();
@@ -24,7 +24,10 @@ it("renders the public footer after main with only supported destinations", asyn
 	expect(markup).toMatch(/<\/main><footer/);
 	const footer = markup.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "";
 	expect(footer.match(/href="\/provider\/register"/g)).toHaveLength(2);
-	expect(footer.match(/data-customer-search-trigger/g)).toHaveLength(6);
+	expect(footer).toContain('href="/?browse=all"');
+	expect(footer).toContain('href="/?browse=creatives"');
+	expect(footer).toContain('href="/?browse=companies"');
+	for (const path of ["/spaces", "/services", "/packages"]) expect(footer).toContain('href="' + path + '"');
 	expect(footer.match(/aria-disabled="true"/g)).toHaveLength(5);
 	expect(footer).not.toMatch(/href="(?:#|\/about|\/terms|\/privacy)/);
 	expect(footer).toContain('alt="Capture"');

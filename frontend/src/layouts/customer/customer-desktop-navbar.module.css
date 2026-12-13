@@ -87,6 +87,32 @@
 	padding: 9px 14px;
 }
 
+.explorePositioner {
+	z-index: 55;
+}
+
+.exploreMenu {
+	min-inline-size: 11rem;
+	border: 1px solid #3a393d;
+	border-radius: 4px;
+	padding: 4px;
+	background: #121214;
+	color: #fff;
+	font-family: var(--customer-font-ui);
+}
+
+.exploreMenu [role="menuitem"] {
+	display: block;
+	padding: 7px 10px;
+	cursor: pointer;
+	font-size: var(--customer-size-control);
+}
+
+.exploreMenu [role="menuitem"]:is(:focus, [data-highlighted]) {
+	background: #2f2425;
+	color: #fff;
+}
+
 .finder {
 	--stroke: linear-gradient(var(--red) 0 0);
 	position: absolute;
@@ -254,4 +280,61 @@
 :global(.reduce-motion) .finder,
 :global(.reduce-motion) .control {
 	transition: none;
+}
+
+.themeToggle {
+	display: grid;
+	place-items: center;
+	inline-size: 42px;
+	block-size: 42px;
+	border: 1px solid currentColor;
+	border-radius: 8px;
+	flex: none;
+}
+
+.themeToggle:hover {
+	background: #8882;
+}
+.themeToggle:focus-visible {
+	outline: 2px solid var(--customer-accent);
+	outline-offset: 3px;
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"])) .exploreMenu {
+	color: var(--customer-fg);
+	background: var(--customer-panel);
+	border-color: var(--customer-line);
+}
+:global(body:has(#customer-main[data-customer-theme="light"]))
+	.exploreMenu
+	[role="menuitem"]:is(:focus, [data-highlighted]) {
+	background: var(--customer-selected);
+	color: var(--customer-fg);
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"])) :is(.header, .nav),
+:global(body:has(#customer-main[data-customer-theme="light"])) .nav[data-solid="true"] {
+	color: var(--customer-fg);
+	background: var(--customer-panel);
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"]))
+	.nav
+	.logo
+	img:first-child,
+:global(body:has(#customer-main[data-customer-theme="light"])) .nav[data-solid="true"] .logo img:first-child {
+	filter: brightness(0);
+}
+
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"])) .nav .languageCode,
+:global(body:has(#customer-main[data-customer-theme="light"])) .nav[data-solid="true"] .languageCode {
+	color: var(--customer-muted);
+}
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"]))
+	.nav
+	.languageCode[data-current="true"],
+:global(body:has(#customer-main[data-customer-theme="light"]))
+	.nav[data-solid="true"]
+	.languageCode[data-current="true"] {
+	color: var(--customer-fg);
 }
