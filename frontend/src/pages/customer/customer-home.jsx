@@ -1,3 +1,5 @@
+import { CompaniesDiscovery } from "../../features/customer/home/companies/companies-discovery.jsx";
+import { CreativesDiscovery } from "../../features/customer/home/creatives/creatives-discovery.jsx";
 import { PackagesDiscovery } from "../../features/customer/home/packages/packages-discovery.jsx";
 import { ProductionPackages } from "../../features/customer/home/production-packages/production-packages.jsx";
 import { ServicesDiscovery } from "../../features/customer/home/services/services-discovery.jsx";
@@ -23,6 +25,8 @@ export function Component() {
 			<ServicesDiscovery />
 			<ProductionPackages />
 			<PackagesDiscovery />
+			<CreativesDiscovery />
+			<CompaniesDiscovery />
 		</>
 	);
 }

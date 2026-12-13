@@ -271,6 +271,27 @@
 			"layer2": "Editing"
 		}
 	},
+	"companiesDiscovery": {
+		"title": "Companies.",
+		"explore": "Explore all companies",
+		"loading": "Loading companies…",
+		"error": "Could not load companies.",
+		"empty": "No creative companies are available yet.",
+		"retry": "Retry",
+		"select": "Select a company",
+		"pause": "Pause companies",
+		"play": "Play companies"
+	},
+	"creativesDiscovery": {
+		"eyebrow": "DISCOVERY PREVIEW",
+		"title": "Creatives.",
+		"explore": "Explore all creatives",
+		"loading": "Loading creatives…",
+		"error": "Could not load creatives.",
+		"retry": "Retry",
+		"empty": "No independent creatives are available yet.",
+		"strip": "Creative strip"
+	},
 	"packagesDiscovery": {
 		"loading": "Loading packages",
 		"error": "Could not load packages.",

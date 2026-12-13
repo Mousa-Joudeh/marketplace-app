@@ -1,0 +1,296 @@
+.section {
+	--ink: #09090b;
+	--paper: #f1efe9;
+	--red: #ff3b30;
+	--gutter: clamp(20px, 4vw, 60px);
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	grid-template: 1fr / minmax(0, 1fr);
+	height: calc(100dvh - var(--companies-navbar-height, 0px));
+	scroll-margin-block-start: var(--companies-navbar-height, 0px);
+	overflow: clip;
+	background: var(--ink);
+	color: var(--paper);
+}
+.header,
+.scene,
+.status,
+.navigation {
+	grid-area: 1 / 1;
+}
+.header {
+	z-index: 2;
+	align-self: start;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
+	padding: clamp(24px, 5vh, 48px) var(--gutter) 0;
+}
+.header h2 {
+	font-family: "Capture Archivo", Arial, sans-serif;
+	font-size: clamp(30px, 4vw, 56px);
+	font-weight: 800;
+	line-height: 1;
+}
+.section:dir(rtl),
+.section:dir(rtl) .header h2 {
+	font-family: "Capture Plex Arabic", Arial, sans-serif;
+}
+.scene {
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+	align-items: end;
+	min-width: 0;
+	padding: clamp(64px, 12dvh, 124px) var(--gutter) clamp(20px, 6dvh, 66px);
+}
+.background {
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	overflow: hidden;
+	background: radial-gradient(ellipse at 55% 40%, #402120 0%, #181212 42%, var(--ink) 80%);
+}
+.background:has(img) {
+	background: #000;
+}
+.background::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background:
+		linear-gradient(180deg, #09090b9c 0%, #09090b13 22%, #09090b29 48%, #09090be8 100%),
+		linear-gradient(90deg, #09090b78, transparent 64%);
+}
+.section:dir(rtl) .background::after {
+	transform: scaleX(-1);
+}
+.collage {
+	position: absolute;
+	inset: 0;
+	--image-gap: 7px;
+}
+.collage img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.collage > img:not(:only-child) {
+	width: 75%;
+	clip-path: polygon(0 0, 100% 0, 60% 100%, 0 100%);
+	clip-path: shape(
+		from 0 0,
+		line to calc(100% - 16px) 0,
+		curve to calc(100% - 7px) 16px with 100% 0,
+		line to 60% 100%,
+		line to 0 100%,
+		close
+	);
+}
+.sideImages {
+	position: absolute;
+	inset: 0 0 0 45%;
+	clip-path: polygon(calc(54.545% + var(--image-gap)) 0, 100% 0, 100% 100%, var(--image-gap) 100%);
+	clip-path: shape(
+		from calc(54.545% + var(--image-gap) + 16px) 0,
+		line to 100% 0,
+		line to 100% 100%,
+		line to var(--image-gap) 100%,
+		line to calc(54.545% + var(--image-gap) - 7px) 16px,
+		curve to calc(54.545% + var(--image-gap) + 16px) 0 with calc(54.545% + var(--image-gap)) 0,
+		close
+	);
+}
+.sideImages img {
+	object-position: 62% center;
+}
+.sideImages img:first-child:not(:only-child) {
+	height: 50%;
+	clip-path: polygon(0 0, 100% 0, 100% 76%, 0 100%);
+	clip-path: shape(
+		from 0 0,
+		line to 100% 0,
+		line to 100% calc(76% - 13px),
+		curve to calc(100% - 13px) calc(76% + 1px) with 100% 76%,
+		line to 0 100%,
+		close
+	);
+}
+.sideImages img:nth-child(2) {
+	inset-block: 38% 0;
+	height: 62%;
+	clip-path: polygon(0 calc(19.355% + var(--image-gap)), 100% var(--image-gap), 100% 100%, 0 100%);
+	clip-path: shape(
+		from 0 calc(19.355% + var(--image-gap)),
+		line to calc(100% - 13px) calc(var(--image-gap) + 1px),
+		curve to 100% calc(var(--image-gap) + 13px) with 100% var(--image-gap),
+		line to 100% 100%,
+		line to 0 100%,
+		close
+	);
+}
+.identity {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	text-align: center;
+	pointer-events: none;
+}
+.identity span {
+	max-width: min(42vw, 390px);
+	padding: 12px;
+	font-size: clamp(25px, 4.3vw, 64px);
+	font-weight: 800;
+	line-height: 1.02;
+	overflow-wrap: anywhere;
+	text-shadow:
+		0 2px 28px #000,
+		0 2px 6px #000b;
+}
+.info {
+	grid-row: 2;
+	width: min(43%, 470px);
+	display: grid;
+	gap: 8px;
+}
+.info h3 {
+	font-size: clamp(29px, 4.4vw, 64px);
+	line-height: 1.02;
+	font-weight: 800;
+	overflow-wrap: anywhere;
+}
+.tagline {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	font-size: clamp(13px, 1.4vw, 17px);
+}
+.details {
+	font-size: 13px;
+	color: #f1efe9db;
+}
+.navigation {
+	z-index: 2;
+	align-self: end;
+	justify-self: end;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	max-width: min(46%, 490px);
+	margin: 0 var(--gutter) clamp(20px, 6dvh, 66px);
+}
+.strip {
+	display: flex;
+	gap: 7px;
+	min-width: 0;
+	padding: 7px 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	touch-action: pan-x pan-y;
+}
+.strip button,
+.playback {
+	min-height: 42px;
+	flex: none;
+	color: inherit;
+	cursor: pointer;
+	border-radius: 4px;
+}
+.strip button {
+	display: grid;
+	place-items: center;
+	width: 88px;
+	padding: 4px 6px;
+	border: 1px solid #f1efe940;
+	background: #09090b66;
+}
+.strip span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	font-size: 10px;
+	font-weight: 750;
+	line-height: 1.1;
+	text-align: center;
+	overflow-wrap: anywhere;
+	transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.strip button[aria-current="true"] {
+	border-color: var(--red);
+	background: var(--ink);
+}
+.strip button[aria-current="true"] span {
+	transform: scale(1.15);
+}
+.playback:not(:focus-visible) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.playback:focus-visible {
+	display: grid;
+	place-items: center;
+	width: 42px;
+	background: var(--ink);
+}
+.playback svg {
+	width: 14px;
+	height: 14px;
+	fill: currentColor;
+}
+.navigation button:hover {
+	background: #ffffff25;
+}
+.navigation button:focus-visible {
+	outline: 2px solid var(--paper);
+	outline-offset: -2px;
+}
+.status {
+	place-self: center;
+	display: grid;
+	gap: 10px;
+	justify-items: center;
+}
+@media (max-width: 720px) {
+	.scene {
+		padding-block-end: clamp(72px, 13dvh, 104px);
+	}
+	.header {
+		flex-wrap: wrap;
+	}
+	.header h2 {
+		font-size: 32px;
+	}
+	.identity {
+		inset-block-end: clamp(84px, 21dvh, 170px);
+	}
+	.identity span {
+		max-width: 76vw;
+	}
+	.info {
+		width: 100%;
+	}
+	.navigation {
+		justify-self: stretch;
+		max-width: none;
+		margin-block-end: 24px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.strip span {
+		transition: none;
+	}
+}
