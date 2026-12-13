@@ -271,6 +271,29 @@
 			"layer2": "Editing"
 		}
 	},
+	"reviewsDiscovery": {
+		"title": "Reviews.",
+		"subtitle": "What customers said, as they said it.",
+		"gallery": "Customer review dome",
+		"loading": "Loading reviews…",
+		"error": "Could not load reviews.",
+		"empty": "No public reviews are available yet.",
+		"retry": "Retry",
+		"open": "Open review {{number}}, rated {{rating}} out of 5",
+		"expanded": "Customer review",
+		"close": "Close review",
+		"anonymous": "Anonymous customer",
+		"rating": "{{rating}} out of 5",
+		"pause": "Pause review rotation",
+		"play": "Play review rotation",
+		"mute": "Mute review video",
+		"unmute": "Unmute review video",
+		"attachment": "Show attachment {{number}}",
+		"verified": "Verified booking",
+		"spaces": "View space",
+		"services": "View service",
+		"packages": "View package"
+	},
 	"companiesDiscovery": {
 		"title": "Companies.",
 		"explore": "Explore all companies",
