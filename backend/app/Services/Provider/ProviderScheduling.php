@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Admin\RecordMarketplaceActivity;
 use App\Services\Catalog\CatalogReadiness;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +25,7 @@ use Illuminate\Validation\ValidationException;
 final class ProviderScheduling
 {
     private const ZONE = 'Asia/Amman';
+
     private const RESOURCE_KEYS = ['spaces' => 'space_id', 'services' => 'service_id', 'packages' => 'package_id', 'equipment' => 'equipment_id'];
 
     public function __construct(private RecordMarketplaceActivity $activity) {}
@@ -81,12 +83,24 @@ final class ProviderScheduling
 
     public function slots(ProviderProfile $profile, array $filters): array
     {
-        [$from, $until] = $this->dateWindow($filters);
+        $window = $this->dateWindow($filters);
         $root = ProviderCatalog::find($profile, $filters['resource_type'], $filters['resource_id']);
+
+        return $this->slotsForGraph($profile, $filters, $root, $window, fn () => $this->scheduleGraph($profile, $root));
+    }
+
+    public function customerSlots(ProviderProfile $profile, array $filters, Model $root, array $graph): array
+    {
+        return $this->slotsForGraph($profile, $filters, $root, $this->dateWindow($filters), fn () => $graph);
+    }
+
+    private function slotsForGraph(ProviderProfile $profile, array $filters, Model $root, array $window, callable $graphForSlots): array
+    {
+        [$from, $until] = $window;
         $duration = $this->duration($root, $filters);
         $rules = $this->boundRules($profile->availabilities()->where('is_active', true), $from, $until)->get();
         $reservations = $this->reservations($profile, $from->utc(), $until->utc())->groupBy('key');
-        $graph = $this->scheduleGraph($profile, $root);
+        $graph = $graphForSlots();
         $slots = [];
 
         for ($day = $from; $day->lt($until); $day = $day->addDay()) {
@@ -105,6 +119,7 @@ final class ProviderScheduling
                         'intervals' => array_map($this->serializeInterval(...), $hours),
                     ];
                 }
+
                 continue;
             }
 
@@ -495,6 +510,7 @@ final class ProviderScheduling
                 foreach ($windows as [$a, $b]) {
                     $equipment[$key]['demand'][] = ['start' => $a, 'end' => $b, 'quantity' => $quantity];
                 }
+
                 continue;
             }
 
@@ -589,7 +605,7 @@ final class ProviderScheduling
                 }
 
                 return $entries;
-            } catch (\Carbon\Exceptions\InvalidFormatException) {
+            } catch (InvalidFormatException) {
                 // An invalid snapshot must fail closed for the affected resource.
             }
         }
@@ -724,6 +740,7 @@ final class ProviderScheduling
                         $override[] = $window;
                     }
                 }
+
                 continue;
             }
             if ($rule->starts_at === null || $rule->ends_at === null) {
@@ -746,6 +763,7 @@ final class ProviderScheduling
             foreach ($open as [$a, $b]) {
                 if ($b->lte($start) || $a->gte($end)) {
                     $remaining[] = [$a, $b];
+
                     continue;
                 }
                 if ($a->lt($start)) {

@@ -11,6 +11,7 @@ use App\Services\Provider\ProviderCatalogImages;
 use App\Services\Provider\ProviderProfileSummary;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -44,7 +45,7 @@ final class MarketplaceController
 
     public function listing(MarketplaceListRequest $request, PublicCatalog $catalog, string $type, string $slug): MarketplaceListingResource
     {
-        return new MarketplaceListingResource($catalog->find($type, $slug, publicDetails: true));
+        return new MarketplaceListingResource(DB::transaction(fn () => $catalog->find($type, $slug, publicDetails: true)));
     }
 
     public function categories(MarketplaceListRequest $request): JsonResponse
@@ -115,8 +116,35 @@ final class MarketplaceController
             $published->where('rating', $filters['rating']);
         }
 
-        $reviews = $published->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate($filters['per_page'] ?? 15)->withQueryString()->through(fn (Review $review) => [
+        return response()->json($this->publicReviewPage($published, $filters['per_page'] ?? 15) + [
+            'summary' => ['count' => $summary, 'average' => $average === null ? null : round((float) $average, 2)],
+        ]);
+    }
+
+    public function listingReviews(MarketplaceListRequest $request, PublicCatalog $catalog, string $type, string $slug): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $catalog, $type, $slug): JsonResponse {
+            $filters = $request->validated();
+            [$published, $distribution] = $catalog->listingReviews($type, $slug);
+            $total = $weighted = 0;
+            foreach ($distribution as $bucket) {
+                $total += $bucket['count'];
+                $weighted += $bucket['rating'] * $bucket['count'];
+            }
+            if (isset($filters['rating'])) {
+                $published->where('rating', $filters['rating']);
+            }
+
+            return response()->json($this->publicReviewPage($published, $filters['per_page'] ?? 15) + [
+                'summary' => ['count' => $total, 'average' => $total === 0 ? null : round($weighted / $total, 2), 'distribution' => $distribution],
+            ]);
+        });
+    }
+
+    private function publicReviewPage(Builder $reviews, int $perPage): array
+    {
+        return $reviews->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate($perPage)->withQueryString()->through(fn (Review $review) => [
                 'id' => (string) $review->id,
                 'rating' => $review->rating,
                 'title' => ProviderProfileSummary::publicText($review->title),
@@ -124,11 +152,7 @@ final class MarketplaceController
                 'provider_reply' => ProviderProfileSummary::publicText($review->provider_reply),
                 'is_anonymous' => $review->is_anonymous,
                 'reviewed_at' => $review->created_at?->toISOString(),
-            ]);
-
-        return response()->json($reviews->toArray() + [
-            'summary' => ['count' => $summary, 'average' => $average === null ? null : round((float) $average, 2)],
-        ]);
+            ])->toArray();
     }
 
     public function image(PublicCatalog $catalog, string $type, string $slug, string $image): StreamedResponse

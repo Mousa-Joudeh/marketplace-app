@@ -15,9 +15,9 @@ use App\Http\Controllers\Customer\ReviewController;
 use App\Http\Controllers\Customer\TrialAiController;
 use App\Http\Controllers\Customer\VerificationController;
 use App\Http\Controllers\Customer\WorkspaceController;
-use App\Http\Requests\Customer\FavoriteRequest;
 use App\Http\Controllers\Provider\ProviderSessionController;
 use App\Http\Middleware\EnsureCustomerAccess;
+use App\Http\Requests\Customer\FavoriteRequest;
 use App\Services\Catalog\PublicCatalog;
 use Illuminate\Support\Facades\Route;
 
@@ -110,6 +110,8 @@ Route::prefix('marketplace')->name('marketplace.')->group(function (): void {
     Route::get('listings/{type}/{slug}/availability', AvailabilityController::class)
         ->whereIn('type', array_keys(PublicCatalog::TYPES))->where('slug', '[^/]{1,255}')
         ->middleware('throttle:30,1,marketplace-availability')->name('availability');
+    Route::get('listings/{type}/{slug}/reviews', [MarketplaceController::class, 'listingReviews'])
+        ->whereIn('type', array_keys(PublicCatalog::TYPES))->where('slug', '[^/]{1,255}')->name('listing.reviews');
     Route::get('categories', [MarketplaceController::class, 'categories'])->name('categories');
     Route::get('providers', [MarketplaceController::class, 'providers'])->name('providers');
     Route::get('providers/{slug}/reviews', [MarketplaceController::class, 'reviews'])

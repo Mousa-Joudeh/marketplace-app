@@ -13,6 +13,10 @@ final class AvailabilityRequest extends FormRequest
         return [
             'unit' => ['required', Rule::in(['hourly', 'daily', 'fixed'])],
             'participant_count' => ['required', 'integer', 'between:1,100000'],
+            'add_ons' => ['sometimes', 'array', 'list', 'max:50'],
+            'add_ons.*' => ['required', 'array:id,quantity'],
+            'add_ons.*.id' => ['required', 'string', 'distinct:strict', 'regex:/\A(?:spaces|services|packages):[1-9][0-9]{0,19}\z/'],
+            'add_ons.*.quantity' => ['required', 'integer', 'between:1,2147483647'],
         ];
     }
 

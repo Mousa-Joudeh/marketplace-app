@@ -21,7 +21,7 @@ final class BookingQuoteRequest extends FormRequest
     {
         return [function (Validator $validator): void {
             if (array_diff(array_keys($this->all()), array_keys($this->rules()))) {
-                $validator->errors()->add('request', 'Only the slot, pricing unit and participant count may be supplied.');
+                $validator->errors()->add('request', 'Only the slot, pricing unit, participant count and add-ons may be supplied.');
             }
         }];
     }

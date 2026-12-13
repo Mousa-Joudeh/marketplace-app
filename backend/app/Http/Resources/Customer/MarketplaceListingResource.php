@@ -5,6 +5,7 @@ namespace App\Http\Resources\Customer;
 use App\Models\Package;
 use App\Models\Service;
 use App\Models\Space;
+use App\Services\Catalog\BookingQuote;
 use App\Services\Catalog\PublicCatalog;
 use App\Services\Provider\ProviderCatalogImages;
 use App\Services\Provider\ProviderProfileSummary;
@@ -45,6 +46,11 @@ final class MarketplaceListingResource extends JsonResource
                 $listing instanceof Service => $listing->only(['service_kind', 'location_mode', 'deliverables', 'scope_limits', 'client_requirements', 'estimated_duration_minutes']),
                 $listing instanceof Package => $listing->only(['deliverables', 'scope_limits', 'client_requirements', 'session_duration_minutes', 'max_participants']),
             },
+            $this->mergeWhen($listing->relationLoaded('publicComponents'), fn () => [
+                'booking_configuration' => BookingQuote::configuration($listing),
+                'delivery_turnaround_days' => $listing->delivery_turnaround_days,
+                'revision_limit' => $listing->revision_limit,
+            ]),
             $this->mergeWhen($listing instanceof Package, fn () => [
                 'component_summary' => [
                     'spaces' => (int) $listing->included_spaces_count,
@@ -52,22 +58,37 @@ final class MarketplaceListingResource extends JsonResource
                     'equipment' => (int) $listing->included_equipment_count,
                 ],
             ]),
-            'components' => $this->when($listing->relationLoaded('items'), fn () => $listing->items
+            'components' => $this->when($listing->relationLoaded('publicComponents'), fn () => $listing->publicComponents
                 ->map(function ($item) use ($listing, $language) {
-                    $component = $item->space ?? $item->service ?? $item->equipment;
+                    $component = $item->equipment_id !== null ? $item->equipment : ($item->space ?? $item->service);
                     if ($component === null || (string) $component->provider_profile_id !== (string) $listing->provider_profile_id) {
                         return null;
                     }
 
                     return [
                         'type' => $component->getTable(),
-                        'title' => PublicCatalog::localized($component, 'title', $language),
+                        'title' => $item->equipment_id === null
+                            ? PublicCatalog::localized($component, 'title', $language)
+                            : ProviderProfileSummary::publicText($component->title),
                         'slug' => $component->getAttribute('slug'),
                         'quantity' => $item->quantity,
                         'optional' => $item->is_optional,
                         'duration_minutes' => $item->duration_minutes,
+                        'add_on' => ($price = PublicCatalog::addOnPrice($item)) === null ? null : [
+                            'id' => $listing->getTable().':'.$item->id,
+                            ...$price,
+                        ],
                     ];
-                })->filter()->values()),
+                })->filter()->when($listing->relationLoaded('publicLinkedSpace') && $listing->publicLinkedSpace !== null,
+                    fn ($components) => $components->prepend([
+                        'type' => 'spaces',
+                        'title' => PublicCatalog::localized($listing->publicLinkedSpace, 'title', $language),
+                        'slug' => $listing->publicLinkedSpace->slug,
+                        'quantity' => 1,
+                        'optional' => false,
+                        'duration_minutes' => null,
+                        'add_on' => null,
+                    ]))->values()),
             'images' => $listing->catalogImages->filter(fn ($image) => ProviderCatalogImages::isManagedKey($image->storage_key ?? '')
                 && str_starts_with($image->storage_key, 'provider-catalog/v1/'.$listing->provider_profile_id.'/'))->map(fn ($image) => [
                     'url' => route('marketplace.image', ['type' => $type, 'slug' => $listing->slug, 'image' => $image->id], absolute: false),

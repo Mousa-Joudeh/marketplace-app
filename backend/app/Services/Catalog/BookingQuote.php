@@ -20,7 +20,6 @@ final class BookingQuote
 
     private const LIMITATIONS = [
         'confirmed_reservations_only',
-        'optional_add_ons_unavailable',
         'configured_space_buffers_unavailable',
         'participant_limits_require_configured_capacity',
         'independently_timed_stages_unavailable',
@@ -37,13 +36,17 @@ final class BookingQuote
     public function availability(string $type, string $slug, array $selection): array
     {
         return DB::transaction(function () use ($type, $slug, $selection): array {
-            [$listing, $rate, $limit] = $this->selection($type, $slug, $selection);
-            $this->subtotal($rate, $selection['duration_minutes'] ?? null);
+            [$listing, $rate, $limit, $graph, $offers] = $this->selection($type, $slug, $selection);
+            $base = $this->subtotal($rate, $selection['duration_minutes'] ?? null);
+            $slots = $this->slots($listing, $selection, $graph);
+            if ($offers !== []) {
+                $slots = array_values(array_filter($slots, fn (array $slot): bool => $this->addOnLines($offers, $slot, $base) !== null));
+            }
 
             return $this->summary($listing, $selection, $rate, $limit) + [
                 'from' => $selection['from'],
                 'until' => $selection['until'],
-                'slots' => $this->slots($listing, $selection),
+                'slots' => $slots,
             ];
         });
     }
@@ -66,15 +69,18 @@ final class BookingQuote
         }
 
         return DB::transaction(function () use ($type, $slug, $selection, $start, $end): array {
-            [$listing, $rate, $limit] = $this->selection($type, $slug, $selection);
-            $slot = collect($this->slots($listing, $selection))->first(
+            [$listing, $rate, $limit, $graph, $offers] = $this->selection($type, $slug, $selection);
+            $slot = collect($this->slots($listing, $selection, $graph))->first(
                 fn (array $candidate): bool => $candidate['starts_at'] === $start->utc()->toIso8601String()
                     && $candidate['ends_at'] === $end->utc()->toIso8601String(),
             );
             abort_unless($slot !== null, 409, 'The requested slot is unavailable.');
 
             $minutes = $selection['duration_minutes'] ?? null;
-            $total = $this->subtotal($rate, $minutes);
+            $base = $this->subtotal($rate, $minutes);
+            $lines = $this->addOnLines($offers, $slot, $base);
+            abort_if($lines === null, 409, 'The total exceeds the supported booking amount.');
+            $total = $base + array_sum(array_column($lines, 'total_fils'));
 
             return $this->summary($listing, $selection, $rate, $limit) + [
                 'binding' => false,
@@ -85,11 +91,59 @@ final class BookingQuote
                     'unit' => $selection['unit'],
                     'unit_price' => self::money($rate),
                     'billable_minutes' => $minutes,
-                    'subtotal' => self::money($total),
+                    'subtotal' => self::money($base),
                     'total' => self::money($total),
-                ],
+                ] + ($lines === [] ? [] : ['add_ons' => array_map(static function (array $line): array {
+                    $line['total'] = self::money($line['total_fils']);
+                    unset($line['total_fils']);
+
+                    return $line;
+                }, $lines)]),
             ];
         });
+    }
+
+    public static function configuration(Model $listing): array
+    {
+        $fixed = self::fixedDuration($listing);
+        $units = array_keys(array_filter(self::rates($listing), fn ($rate): bool => $rate > 0));
+        if ($fixed === null) {
+            $units = array_values(array_diff($units, ['fixed']));
+        }
+
+        return $listing->only(['min_booking_minutes', 'max_booking_minutes', 'booking_buffer_minutes', 'booking_lead_time_hours']) + [
+            'supported_units' => $units,
+            'fixed_duration_minutes' => $fixed,
+            'bookable_from' => $listing->bookable_from?->utc()->toIso8601String(),
+            'bookable_until' => $listing->bookable_until?->utc()->toIso8601String(),
+            'configured_participant_limit' => self::participantLimit($listing),
+        ];
+    }
+
+    private static function rates(Model $listing): array
+    {
+        return match (true) {
+            $listing instanceof Space => ['hourly' => $listing->hourly_rate, 'daily' => $listing->daily_rate],
+            $listing instanceof Service => ! $listing->is_addon_only && in_array($listing->pricing_unit, ['fixed', 'hourly'], true)
+                ? [$listing->pricing_unit => $listing->price] : [],
+            default => ['fixed' => $listing->price],
+        };
+    }
+
+    private static function fixedDuration(Model $listing): ?int
+    {
+        $minutes = $listing instanceof Service ? $listing->estimated_duration_minutes : $listing->session_duration_minutes;
+
+        return $minutes > 0 && $minutes <= 1440 ? (int) (ceil($minutes / 30) * 30) : null;
+    }
+
+    private static function participantLimit(Model $listing): ?int
+    {
+        return match (true) {
+            $listing instanceof Space => (int) $listing->capacity,
+            $listing instanceof Package => $listing->max_participants,
+            default => null,
+        };
     }
 
     private function selection(string $type, string $slug, array $selection): array
@@ -97,86 +151,79 @@ final class BookingQuote
         $listing = $this->catalog->eligible($type)->with('providerProfile')->where('slug', $slug)->firstOrFail();
         abort_unless($listing->slug === $slug, 404);
         $unit = $selection['unit'];
-        $rate = match (true) {
-            $listing instanceof Space => match ($unit) {
-                'daily' => $listing->daily_rate,
-                'hourly' => $listing->hourly_rate,
-                default => null,
-            },
-            $listing instanceof Service => ! $listing->is_addon_only && $listing->pricing_unit === $unit ? $listing->price : null,
-            $listing instanceof Package => $unit === 'fixed' ? $listing->price : null,
-        };
+        $rate = self::rates($listing)[$unit] ?? null;
         if ($rate === null || ! preg_match('/\A[0-9]{1,9}\.[0-9]{3}\z/', $rate) || ($fils = (int) str_replace('.', '', $rate)) === 0) {
             throw ValidationException::withMessages(['unit' => 'This listing does not support a positive rate for the selected unit.']);
         }
-        if ($unit === 'fixed') {
-            $duration = $listing instanceof Service ? $listing->estimated_duration_minutes : $listing->session_duration_minutes;
-            abort_unless($duration > 0 && $duration <= 1440, 409, 'This listing has no supported fixed session duration.');
-        }
+        abort_if($unit === 'fixed' && self::fixedDuration($listing) === null, 409, 'This listing has no supported fixed session duration.');
 
         $seen = [];
-        $remaining = 250;
-        $limit = $this->validateComposition($listing, (int) $listing->provider_profile_id, $seen, $remaining);
+        $graph = [];
+        $offers = [];
+        $selected = [];
+        foreach ($selection['add_ons'] ?? [] as $offer) {
+            [$offerType, $id] = explode(':', $offer['id'], 2);
+            abort_unless($offerType === $type, 409, 'A selected add-on is unavailable.');
+            $selected[$id] = $offer['quantity'];
+        }
+        $limit = $this->validateComposition($listing, null, $graph, $seen, $selected, $offers);
         if ($limit !== null && $selection['participant_count'] > $limit) {
             throw ValidationException::withMessages(['participant_count' => 'The group exceeds the listing or an included space capacity.']);
         }
 
-        return [$listing, $fils, $limit];
+        return [$listing, $fils, $limit, $graph, $offers];
     }
 
-    private function validateComposition(Model $resource, int $providerId, array &$seen, int &$remaining): ?int
+    private function validateComposition(Model $resource, ?int $duration, array &$graph, array &$seen, array $selected, array &$offers): ?int
     {
-        abort_if(--$remaining < 0, 409, 'The included composition exceeds the supported size.');
-        abort_unless((int) $resource->provider_profile_id === $providerId
-            && in_array($resource->status, ['draft', 'published'], true)
-            && $this->readiness->validListing($resource), 409, 'A required resource is unavailable.');
+        abort_unless($this->readiness->validListing($resource), 409, 'A required resource is unavailable.');
         $key = $resource->getTable().':'.$resource->id;
         abort_if(isset($seen[$key]), 409, 'The composition requires the same exclusive resource more than once.');
         $seen[$key] = true;
+        $graph[] = [$resource, $duration, 1];
+        abort_if(count($graph) > 250, 409, 'The included composition exceeds the supported size.');
 
-        $limit = match (true) {
-            $resource instanceof Space => (int) $resource->capacity,
-            $resource instanceof Package => $resource->max_participants,
-            default => null,
-        };
+        $limit = self::participantLimit($resource);
         abort_if($resource instanceof Space && $resource->booking_buffer_minutes > 0, 409,
             'Availability for a space with a configured booking buffer is unsupported.');
 
-        $links = match (true) {
-            $resource instanceof Package => $resource->items()->with(['space', 'service', 'equipment']),
-            $resource instanceof Space => $resource->spaceEquipment()->with('equipment'),
-            default => $resource->serviceEquipment()->with('equipment'),
-        };
-        $included = $links->where('is_optional', false)->orderBy('id')->limit(51)->get();
-        abort_if($included->count() > 50 || ($resource instanceof Package && $included->isEmpty()), 409,
+        $requiredCount = $this->catalog->composition($resource)->where('is_optional', false)->limit(51)->get(['id'])->count();
+        $visible = $this->catalog->publicComponents($resource);
+        $included = (clone $visible)->where('is_optional', false)->orderBy('id')->limit(51)->get();
+        abort_if($requiredCount !== $included->count() || $requiredCount > 50 || ($resource instanceof Package && $requiredCount === 0), 409,
             'The included composition is invalid or exceeds the supported size.');
 
         $capacities = [$limit];
         if ($resource instanceof Service && $resource->space_id !== null) {
-            abort_unless($resource->space instanceof Space, 409, 'An included space is unavailable.');
-            $capacities[] = $this->validateComposition($resource->space, $providerId, $seen, $remaining);
+            $space = $this->catalog->publicLinkedSpace($resource);
+            abort_unless($space instanceof Space, 409, 'An included space is unavailable.');
+            $capacities[] = $this->validateComposition($space, $duration, $graph, $seen, [], $offers);
         }
 
+        if ($selected !== []) {
+            $optional = $visible->where('is_optional', true)->whereIn('id', array_map('strval', array_keys($selected)))->orderBy('id')->get();
+            abort_unless($optional->count() === count($selected), 409, 'A selected add-on is unavailable.');
+            $included = $included->concat($optional);
+        }
         foreach ($included as $link) {
-            abort_unless($link->quantity > 0, 409, 'An included component has invalid quantity.');
-            if ($resource instanceof Package) {
-                abort_unless(count(array_filter([$link->space_id, $link->service_id, $link->equipment_id])) === 1
-                    && ($link->duration_minutes === null || ($link->duration_minutes > 0 && $link->duration_minutes <= 1440)),
-                    409, 'An included component is invalid.');
+            $componentDuration = $link->duration_minutes ?? $duration;
+            $quantity = $link->is_optional ? (int) ($selected[$link->id] ?? 0) : $link->quantity;
+            if ($link->is_optional) {
+                $price = PublicCatalog::addOnPrice($link);
+                abort_if($price === null || $quantity < 1 || $quantity > $link->quantity, 409, 'The selected add-on price or quantity is unavailable.');
+                $offers[] = ['id' => $resource->getTable().':'.$link->id, 'quantity' => $quantity, 'duration' => $componentDuration] + $price;
             }
             if ($link->equipment_id !== null) {
-                abort_if(--$remaining < 0, 409, 'The included composition exceeds the supported size.');
                 abort_unless($link->equipment instanceof Equipment
-                    && (int) $link->equipment->provider_profile_id === $providerId
-                    && in_array($link->equipment->status, ['draft', 'published'], true)
-                    && $link->quantity <= CatalogReadiness::usableStock($link->equipment),
-                    409, 'Required equipment is unavailable.');
+                    && $quantity <= CatalogReadiness::usableStock($link->equipment), 409, 'Equipment is unavailable in the requested quantity.');
+                $graph[] = [$link->equipment, $componentDuration, $quantity];
+                abort_if(count($graph) > 250, 409, 'The included composition exceeds the supported size.');
+
                 continue;
             }
             $child = $link->space ?? $link->service;
-            abort_unless(($child instanceof Space || $child instanceof Service) && $link->quantity === 1,
-                409, 'An included component is unavailable.');
-            $capacities[] = $this->validateComposition($child, $providerId, $seen, $remaining);
+            abort_unless($child instanceof Space || $child instanceof Service, 409, 'An included component is unavailable.');
+            $capacities[] = $this->validateComposition($child, $componentDuration, $graph, $seen, [], $offers);
         }
 
         $capacities = array_filter($capacities, fn (?int $value): bool => $value !== null);
@@ -184,12 +231,9 @@ final class BookingQuote
         return $capacities === [] ? null : min($capacities);
     }
 
-    private function slots(Model $listing, array $selection): array
+    private function slots(Model $listing, array $selection, array $graph): array
     {
-        $result = $this->scheduling->slots($listing->providerProfile, $selection + [
-            'resource_type' => $listing->getTable(),
-            'resource_id' => $listing->id,
-        ]);
+        $result = $this->scheduling->customerSlots($listing->providerProfile, $selection, $listing, $graph);
 
         return array_map(function (array $slot): array {
             $start = CarbonImmutable::parse($slot['starts_at']);
@@ -229,6 +273,36 @@ final class BookingQuote
         abort_if($total > self::MAX_FILS, 409, 'The total exceeds the supported booking amount.');
 
         return $total;
+    }
+
+    private function addOnLines(array $offers, array $slot, int $base): ?array
+    {
+        $lines = [];
+        $remaining = self::MAX_FILS - $base;
+        $slotMinutes = null;
+        foreach ($offers as $offer) {
+            $minutes = null;
+            if ($offer['unit'] === 'per_hour') {
+                $minutes = $offer['duration'] ?? ($slotMinutes ??= array_sum(array_map(
+                    static fn (array $interval): int => intdiv(strtotime($interval['ends_at']) - strtotime($interval['starts_at']), 60),
+                    $slot['intervals'],
+                )));
+                if ($minutes <= 0) {
+                    return null;
+                }
+            }
+            $rate = (int) str_replace('.', '', $offer['unit_price']);
+            $scaledRate = $rate * ($minutes ?? 60);
+            if ($scaledRate > 0 && $offer['quantity'] > intdiv($remaining * 60 + 29, $scaledRate)) {
+                return null;
+            }
+            $total = intdiv($scaledRate * $offer['quantity'] + 30, 60);
+            $remaining -= $total;
+            unset($offer['duration']);
+            $lines[] = $offer + ['billable_minutes' => $minutes, 'total_fils' => $total];
+        }
+
+        return $lines;
     }
 
     private static function money(int $fils): string

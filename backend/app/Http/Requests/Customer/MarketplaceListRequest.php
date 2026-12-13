@@ -23,7 +23,7 @@ final class MarketplaceListRequest extends FormRequest
                 'sort' => ['sometimes', Rule::in(['name', '-name'])],
             ],
             'categories' => ['search' => ['sometimes', 'string', 'min:1', 'max:100']],
-            'reviews' => ['rating' => ['sometimes', 'integer', 'between:1,5']],
+            'reviews', 'listingReviews' => ['rating' => ['sometimes', 'integer', 'between:1,5']],
             default => [],
         };
     }

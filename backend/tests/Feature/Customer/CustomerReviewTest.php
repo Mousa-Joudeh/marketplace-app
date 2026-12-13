@@ -7,11 +7,60 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 final class CustomerReviewTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_listing_reviews_and_distribution_share_public_single_root_attribution(): void
+    {
+        [, , $booking, $category, $space] = CustomerAvailabilityTest::fixture();
+        $otherSpace = CustomerAvailabilityTest::space($booking->providerProfile, $category);
+        foreach ([
+            [5, 'published', 'single'],
+            [3, 'published', 'single'],
+            [2, 'hidden', 'single'],
+            [4, 'published', 'multiple'],
+            [1, 'published', 'child'],
+            [2, 'published', 'deleted'],
+        ] as [$rating, $status, $shape]) {
+            $reservation = $booking->replicate()->forceFill(['reference' => 'F4-'.Str::ulid()]);
+            $reservation->saveOrFail();
+            $item = [
+                'space_id' => $shape === 'child' ? $otherSpace->id : $space->id,
+                'item_role' => 'primary', 'title_snapshot' => 'Fixture space', 'quantity' => 1, 'unit_price' => '17.555',
+                'pricing_unit_snapshot' => 'hourly', 'line_total_amount' => '17.555',
+            ];
+            $root = $reservation->items()->forceCreate($item);
+            if ($shape === 'multiple') {
+                $reservation->items()->forceCreate(array_replace($item, ['space_id' => $otherSpace->id]));
+            } elseif ($shape === 'child') {
+                $reservation->items()->forceCreate(array_replace($item, ['space_id' => $space->id, 'parent_booking_item_id' => $root->id]));
+            }
+            $review = $reservation->review()->forceCreate(['rating' => $rating, 'status' => $status, 'is_anonymous' => true]);
+            if ($shape === 'deleted') {
+                $review->delete();
+            }
+        }
+
+        $detail = '/api/marketplace/listings/spaces/'.$space->slug;
+        $this->getJson($detail)->assertOk()->assertJsonPath('data.rating.count', 2)->assertJsonPath('data.rating.average', 4);
+        $this->getJson($detail.'/reviews?rating=5')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.rating', 5)->assertJsonPath('data.0.is_anonymous', true)
+            ->assertJsonMissingPath('data.0.booking_id')->assertJsonMissingPath('data.0.customer_id')
+            ->assertJsonPath('summary.count', 2)->assertJsonPath('summary.average', 4)
+            ->assertJsonPath('summary.distribution', [
+                ['rating' => 1, 'count' => 0],
+                ['rating' => 2, 'count' => 0],
+                ['rating' => 3, 'count' => 1],
+                ['rating' => 4, 'count' => 0],
+                ['rating' => 5, 'count' => 1],
+            ]);
+        $space->forceFill(['status' => 'hidden'])->saveOrFail();
+        $this->getJson($detail.'/reviews')->assertNotFound();
+    }
 
     public function test_completed_owner_can_submit_one_moderated_media_review(): void
     {

@@ -6,6 +6,8 @@ use App\Models\Booking;
 use App\Models\Category;
 use App\Models\ProviderProfile;
 use App\Models\Space;
+use App\Models\User;
+use App\Services\Provider\ProviderCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Str;
@@ -85,5 +87,39 @@ final class CustomerAvailabilityTest extends TestCase
         $this->getJson($query(['unit' => 'daily']))->assertUnprocessable()->assertJsonValidationErrors('duration_minutes');
         $space->forceFill(['booking_buffer_minutes' => 15])->saveOrFail();
         $this->getJson($query([]))->assertConflict();
+    }
+
+    public function test_draft_equipment_requires_audited_managed_publication_and_fails_closed_after_demotion(): void
+    {
+        [, $owner, $booking, $category, $space] = self::fixture();
+        $gear = $booking->providerProfile->equipment()->forceCreate([
+            'category_id' => $category->id, 'title' => 'Anonymous light kit', 'status' => 'draft',
+            'stock_quantity' => 2, 'addon_price' => '5.000', 'inventory_code' => 'Private fixture',
+        ]);
+        $space->spaceEquipment()->forceCreate(['equipment_id' => $gear->id, 'quantity' => 2, 'is_optional' => false]);
+        foreach ([$space, $gear] as $resource) {
+            $resource->catalogImages()->forceCreate(['storage_key' => 'fixture', 'sort_order' => 0, 'is_cover' => true]);
+        }
+        $detail = '/api/marketplace/listings/spaces/'.$space->slug;
+        $availability = $detail.'/availability?'.http_build_query([
+            'from' => self::DAY, 'until' => self::DAY, 'unit' => 'hourly', 'duration_minutes' => 60, 'participant_count' => 1,
+        ]);
+        $this->getJson($detail)->assertOk()->assertJsonCount(0, 'data.components')
+            ->assertJsonPath('data.booking_configuration.min_booking_minutes', 30);
+        $this->getJson($availability)->assertConflict();
+
+        $space->forceFill(['status' => 'draft'])->saveOrFail();
+        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $this->actingAs($admin, 'web')->patchJson('/api/admin/catalog/spaces/'.$space->id.'/status', [
+            'status' => 'published', 'reason' => 'Reviewed equipment fixture.',
+        ])->assertOk();
+        $this->getJson($detail)->assertOk()->assertJsonPath('data.components.0.title', 'Anonymous light kit')
+            ->assertJsonPath('data.components.0.quantity', 2)
+            ->assertJsonMissingPath('data.components.0.inventory_code');
+        $this->getJson($availability)->assertOk()->assertJsonPath('data.slots.0.starts_at', self::DAY.'T06:00:00+00:00');
+
+        app(ProviderCatalog::class)->write($owner, 'equipment', (string) $gear->id, ['title' => 'Edited kit']);
+        $this->getJson($detail)->assertNotFound();
+        $this->getJson($availability)->assertNotFound();
     }
 }
