@@ -271,6 +271,30 @@
 			"layer2": "Editing"
 		}
 	},
+	"customerFooter": {
+		"recruit": "Own a space, or practise a craft?",
+		"becomeProvider": "Become a Provider",
+		"navigation": "Footer navigation",
+		"explore": "Explore",
+		"exploreAll": "Explore All",
+		"spaces": "Spaces",
+		"services": "Services",
+		"packages": "Packages",
+		"people": "People",
+		"creatives": "Creatives",
+		"companies": "Companies",
+		"capture": "Capture",
+		"about": "About",
+		"howItWorks": "How it works",
+		"help": "Help Center",
+		"legal": "Legal",
+		"terms": "Terms of Service",
+		"privacy": "Privacy Policy",
+		"unavailable": "This page is not yet available.",
+		"location": "Amman, Jordan",
+		"copyright": "© {{year}} Capture",
+		"backToTop": "Back to top"
+	},
 	"projectWorkspace": {
 		"eyebrow": "BEYOND BOOKING.",
 		"title": "Your whole shoot, in one place.",

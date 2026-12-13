@@ -69,3 +69,8 @@ Close entries with evidence and update approved contracts when decisions change.
 - **Mandatory, requires backend approval.** Add bounded marketplace-wide published review discovery. The current provider-scoped feed exposes rating, comment, date and anonymity only for this section. Define an opt-in, privacy-safe reviewer display name and avatar, and an authoritative verified-booking flag. Anonymous reviews must continue to suppress identity.
 - **Mandatory, requires backend approval.** Provide public, eligibility-checked review photo and video URLs and optional video posters. Existing photo uploads are owner-only to read, and video uploads are unsupported. Keep private attachment routes and storage paths private.
 - **Mandatory, requires backend and route approval.** Expose explicit reviewed listing associations, including multi-item booking semantics, approved covers and authorized public destinations. Exclude hidden, deleted and unpublished listings. Activate listing CTAs only after the corresponding public routes exist.
+
+## Customer Footer destinations
+
+- **Mandatory before public release.** Publish approved Terms of Service and Privacy Policy on verified public Customer routes and connect the Footer links. Add cookie settings when the approved consent policy and preference mechanism require them.
+- **Outstanding informational routes.** About, How it works, and Help Center remain unavailable pending approved content and routes. The How it works destination is a separate information page. Link social profiles only after official destinations are verified.

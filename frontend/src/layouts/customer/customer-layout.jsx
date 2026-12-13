@@ -1,3 +1,4 @@
+import { CustomerFooter } from "./customer-footer.jsx";
 import { CustomerPublicScroll } from "./customer-public-scroll.jsx";
 import { createElement, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import { Outlet, useLocation, useNavigation } from "react-router";
@@ -80,6 +81,7 @@ export function CustomerLayout() {
 				{ id: "customer-main", ref: main, tabIndex: -1 },
 				createElement(CustomerContent, { main, previousPath }),
 			),
+			pathname === "/" && createElement(CustomerFooter),
 		),
 	);
 }

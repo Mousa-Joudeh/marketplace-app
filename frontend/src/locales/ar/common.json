@@ -271,6 +271,30 @@
 			"layer2": "المونتاج"
 		}
 	},
+	"customerFooter": {
+		"recruit": "عندك مساحة أو حِرفة؟",
+		"becomeProvider": "انضم كمزوّد",
+		"navigation": "روابط تذييل الصفحة",
+		"explore": "استكشف",
+		"exploreAll": "استكشف الكل",
+		"spaces": "المساحات",
+		"services": "الخدمات",
+		"packages": "الباقات",
+		"people": "الناس",
+		"creatives": "المبدعون",
+		"companies": "الشركات",
+		"capture": "Capture",
+		"about": "من نحن",
+		"howItWorks": "كيف بتشتغل",
+		"help": "مركز المساعدة",
+		"legal": "القانونية",
+		"terms": "شروط الخدمة",
+		"privacy": "سياسة الخصوصية",
+		"unavailable": "هذه الصفحة غير متاحة بعد.",
+		"location": "عمّان، الأردن",
+		"copyright": "© {{year}} Capture",
+		"backToTop": "العودة للأعلى"
+	},
 	"projectWorkspace": {
 		"eyebrow": "أبعد من الحجز.",
 		"title": "تصويرك كله، بمكان واحد.",
