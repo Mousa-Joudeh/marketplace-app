@@ -19,9 +19,16 @@ final class MarketplaceController
     public function listings(MarketplaceListRequest $request, PublicCatalog $catalog, ?string $type = null): JsonResponse
     {
         $filters = $request->validated();
-        $page = fn (string $kind) => $catalog->withPresentation($catalog->search($kind, $filters))
-            ->paginate($filters['per_page'] ?? ($type ? 15 : 6))
-            ->withPath(route('marketplace.listings', ['type' => $kind]))->withQueryString();
+        $page = function (string $kind) use ($catalog, $filters, $type) {
+            $page = $catalog->withPresentation($catalog->search($kind, $filters), defaultImages: ! isset($filters['image_limit']))
+                ->paginate($filters['per_page'] ?? ($type ? 15 : 6))
+                ->withPath(route('marketplace.listings', ['type' => $kind]))->withQueryString();
+            if (isset($filters['image_limit'])) {
+                $catalog->loadListImages($page->getCollection(), (int) $filters['image_limit']);
+            }
+
+            return $page;
+        };
 
         if ($type !== null) {
             return MarketplaceListingResource::collection($page($type))->response();
@@ -37,7 +44,7 @@ final class MarketplaceController
 
     public function listing(MarketplaceListRequest $request, PublicCatalog $catalog, string $type, string $slug): MarketplaceListingResource
     {
-        return new MarketplaceListingResource($catalog->find($type, $slug));
+        return new MarketplaceListingResource($catalog->find($type, $slug, publicDetails: true));
     }
 
     public function categories(MarketplaceListRequest $request): JsonResponse

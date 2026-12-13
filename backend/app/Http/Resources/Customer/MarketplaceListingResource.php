@@ -36,11 +36,38 @@ final class MarketplaceListingResource extends JsonResource
                 'display_name' => ProviderProfileSummary::publicText($listing->providerProfile->display_name),
             ],
             'pricing' => ['currency' => 'JOD'] + $pricing,
+            'rating' => [
+                'average' => $listing->rating_average === null ? null : (float) $listing->rating_average,
+                'count' => (int) $listing->rating_count,
+            ],
             'details' => match (true) {
                 $listing instanceof Space => $listing->only(['city', 'district', 'capacity', 'area_sqm', 'amenities', 'house_rules', 'latitude', 'longitude']),
                 $listing instanceof Service => $listing->only(['service_kind', 'location_mode', 'deliverables', 'scope_limits', 'client_requirements', 'estimated_duration_minutes']),
                 $listing instanceof Package => $listing->only(['deliverables', 'scope_limits', 'client_requirements', 'session_duration_minutes', 'max_participants']),
             },
+            $this->mergeWhen($listing instanceof Package, fn () => [
+                'component_summary' => [
+                    'spaces' => (int) $listing->included_spaces_count,
+                    'services' => (int) $listing->included_services_count,
+                    'equipment' => (int) $listing->included_equipment_count,
+                ],
+            ]),
+            'components' => $this->when($listing->relationLoaded('items'), fn () => $listing->items
+                ->map(function ($item) use ($listing, $language) {
+                    $component = $item->space ?? $item->service ?? $item->equipment;
+                    if ($component === null || (string) $component->provider_profile_id !== (string) $listing->provider_profile_id) {
+                        return null;
+                    }
+
+                    return [
+                        'type' => $component->getTable(),
+                        'title' => PublicCatalog::localized($component, 'title', $language),
+                        'slug' => $component->getAttribute('slug'),
+                        'quantity' => $item->quantity,
+                        'optional' => $item->is_optional,
+                        'duration_minutes' => $item->duration_minutes,
+                    ];
+                })->filter()->values()),
             'images' => $listing->catalogImages->filter(fn ($image) => ProviderCatalogImages::isManagedKey($image->storage_key ?? '')
                 && str_starts_with($image->storage_key, 'provider-catalog/v1/'.$listing->provider_profile_id.'/'))->map(fn ($image) => [
                     'url' => route('marketplace.image', ['type' => $type, 'slug' => $listing->slug, 'image' => $image->id], absolute: false),

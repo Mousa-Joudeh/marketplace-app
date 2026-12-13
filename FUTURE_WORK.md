@@ -64,6 +64,15 @@ The [API reference](backend/PROVIDER_API.md) records the current contracts. The 
 
 Close entries with evidence and update approved contracts when decisions change.
 
+## Customer Catalog gaps
+
+- **Equipment disclosure and filtering — Requires approval.** The catalog requires published Equipment for public component details, summaries, and filters. Equipment has no independent publication flow, and all three showcase catalogs returned zero matches across the three equipment categories. Keep the filter out of the Customer UI until an explicit disclosure rule and a positive end-to-end case are verified. Inherited equipment filtering remains deferred.
+- **Spaces map bounds — Open defect.** The API accepts west 180° and east −180° as a viewport even though the two edges describe the same meridian. Reject that zero-width case while preserving valid crossings and full-world bounds.
+- **Showcase catalog coverage — Pending.** All 727 public listings had one image each, and all 148 Spaces lacked coordinate pairs. A positive multi-image response and map pin coverage still need showcase fixtures.
+- **Package discovery and execution — Deferred.** Goal search uses existing category names and listing copy. Structured occasion and goal filters need an approved taxonomy. Package details expose component durations. Parallel and sequential execution remains part of the existing staff and multi-stage scheduling entry.
+- **Discovery sorting and availability — Deferred.** Service Relevance and Recommended sorts lack an approved ranking rule. Availability can be checked per listing. Catalog-wide availability needs bounded evaluation before pagination so totals stay accurate.
+- **Customer listing integration — Pending.** Dedicated listing and detail routes, Spaces Map View, and listing-page Favorites integration remain frontend work. Recently Viewed belongs in the frontend. Direct Add to Project requires separate approval for how projects store listing references. Listing Comparison remains deferred.
+
 ## Customer Reviews Discovery capability gates
 
 - **Mandatory, requires backend approval.** Add bounded marketplace-wide published review discovery. The current provider-scoped feed exposes rating, comment, date and anonymity only for this section. Define an opt-in, privacy-safe reviewer display name and avatar, and an authoritative verified-booking flag. Anonymous reviews must continue to suppress identity.

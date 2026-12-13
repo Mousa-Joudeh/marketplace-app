@@ -2,7 +2,13 @@
 
 namespace Tests\Feature\Customer;
 
+use App\Models\Booking;
+use App\Models\BookingItem;
 use App\Models\Category;
+use App\Models\Package;
+use App\Models\ProviderProfile;
+use App\Models\Service;
+use App\Models\Space;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Storage;
@@ -54,5 +60,263 @@ final class PublicMarketplaceTest extends TestCase
         $this->getJson($url.$filter)->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($url.'/'.$published->slug)->assertNotFound();
         $this->get($url.'/'.$published->slug.'/images/'.$image->id)->assertNotFound();
+    }
+
+    public function test_space_price_and_viewport_filters_are_applied_before_pagination(): void
+    {
+        $category = $this->category();
+        $provider = $this->provider();
+        $fields = ['capacity' => 8, 'amenities' => ['Wi-Fi', 'Parking'], 'latitude' => '31.950000', 'longitude' => '35.930000'];
+        $first = $this->space($provider, $category, $fields + ['hourly_rate' => '20.001', 'daily_rate' => '100']);
+        $second = $this->space($provider, $category, $fields + ['hourly_rate' => '20.001', 'daily_rate' => '75']);
+        $this->space($provider, $category, array_replace($fields, ['amenities' => ['wifi', 'Parking']]));
+        $this->space($provider, $category, array_replace($fields, ['capacity' => 7]));
+        $this->space($provider, $category, array_replace($fields, ['longitude' => null]));
+        $this->space($provider, $category, $fields + ['hourly_rate' => null, 'daily_rate' => '60']);
+        $this->space($provider, $category, $fields + ['status' => 'hidden']);
+        $this->space($provider, $category, array_replace($fields, ['longitude' => '178', 'hourly_rate' => '20.001']));
+        $this->space($provider, $category, array_replace($fields, ['longitude' => '-178', 'hourly_rate' => '20.001']));
+        $url = '/api/marketplace/listings/spaces';
+        $filters = [
+            'category' => $category->slug, 'min_capacity' => 8, 'amenities' => ['Wi-Fi', 'Parking'],
+            'price_unit' => 'hourly', 'min_price' => '20.001', 'max_price' => '25', 'sort' => 'price', 'per_page' => 1,
+            'bounds' => ['south' => 31, 'west' => 35, 'north' => 32, 'east' => 36],
+        ];
+        $page = $this->getJson($url.'?'.http_build_query($filters))->assertOk()
+            ->assertJsonPath('data.0.slug', $first->slug)->assertJsonPath('meta.total', 2)->assertJsonPath('meta.last_page', 2);
+        $this->getJson($page->json('links.next'))->assertOk()
+            ->assertJsonPath('data.0.slug', $second->slug)->assertJsonPath('meta.total', 2);
+        $this->getJson($url.'?'.http_build_query(array_replace($filters, [
+            'price_unit' => 'daily', 'min_price' => 75, 'max_price' => 100,
+        ])))->assertOk()->assertJsonPath('data.0.slug', $second->slug)->assertJsonPath('meta.total', 2);
+        $this->getJson($url.'?'.http_build_query(array_replace($filters, [
+            'bounds' => ['south' => 31, 'west' => 170, 'north' => 32, 'east' => -170],
+        ])))->assertOk()->assertJsonPath('meta.total', 2);
+        $this->getJson($url.'?'.http_build_query(array_replace($filters, [
+            'bounds' => ['south' => 31, 'west' => -180, 'north' => 32, 'east' => 180],
+        ])))->assertOk()->assertJsonPath('meta.total', 4);
+    }
+
+    public function test_typed_filters_and_incompatible_combinations_are_rejected(): void
+    {
+        $base = '/api/marketplace/listings';
+        foreach ([
+            ['/spaces?sort=-price', 'price_unit'],
+            ['/spaces?price_unit=daily', 'price_unit'],
+            ['/services?min_price=10', 'pricing_unit'],
+            ['/packages?min_price=20&max_price=10', 'max_price'],
+            ['/packages?price_unit=hourly', 'query'],
+            ['/packages?min_capacity=10', 'query'],
+            ['/spaces?location_mode=remote', 'query'],
+            ['/services?pricing_unit=session', 'pricing_unit'],
+            ['/services?provider_type=individual', 'provider_type'],
+            ['/spaces?bounds[south]=20', 'bounds.north'],
+            ['/spaces?bounds[south]=20&bounds[north]=30&bounds[west]=35&bounds[east]=35', 'bounds'],
+            ['/spaces?bounds[south]=20&bounds[north]=30&bounds[west]=180.000000&bounds[east]=-180', 'bounds'],
+            ['/spaces?amenities[term]=Wi-Fi', 'amenities'],
+            ['/spaces?image_limit=11', 'image_limit'],
+            ['/spaces?min_rating=5.01', 'min_rating'],
+            ['?equipment_category=lighting', 'query'],
+            ['?sort=rating', 'sort'],
+        ] as [$path, $field]) {
+            $this->getJson($base.$path)->assertUnprocessable()->assertJsonValidationErrors($field);
+        }
+    }
+
+    public function test_service_filters_use_the_stored_delivery_unit_and_public_provider_type(): void
+    {
+        $category = $this->category();
+        $company = $this->provider('business');
+        $creative = $this->provider();
+        $fixed = $this->service($company, $category, ['price' => '50.125']);
+        $this->service($company, $category, ['price' => '30', 'pricing_unit' => 'hourly']);
+        $this->service($company, $category, ['price' => '40', 'location_mode' => 'onsite']);
+        $this->service($creative, $category, ['price' => '45']);
+
+        $this->getJson('/api/marketplace/listings/services?'.http_build_query([
+            'category' => $category->slug, 'provider_type' => 'company', 'location_mode' => 'remote',
+            'pricing_unit' => 'fixed', 'max_price' => '51', 'sort' => '-price',
+        ]))->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.slug', $fixed->slug)
+            ->assertJsonPath('data.0.pricing.price', '50.125');
+    }
+
+    public function test_requested_images_are_bounded_per_listing_and_skip_disallowed_keys(): void
+    {
+        $category = $this->category();
+        $owner = $this->provider();
+        $foreign = $this->provider();
+        $first = $this->space($owner, $category);
+        $second = $this->space($foreign, $category);
+        $key = fn (ProviderProfile $provider) => 'provider-catalog/v1/'.$provider->id.'/'.strtolower((string) Str::ulid()).'.png';
+        $first->catalogImages()->forceCreate(['storage_key' => $key($foreign), 'is_cover' => true, 'sort_order' => 0, 'caption' => 'Other provider']);
+        $first->catalogImages()->forceCreate(['storage_key' => strtoupper($key($owner)), 'is_cover' => true, 'sort_order' => 1, 'caption' => 'Invalid format']);
+        foreach ([$first, $second] as $space) {
+            foreach (range(0, 10) as $position) {
+                $space->catalogImages()->forceCreate([
+                    'storage_key' => $key($space->providerProfile), 'is_cover' => $position === 3,
+                    'sort_order' => $position + 2, 'caption' => 'Image '.$position,
+                ]);
+            }
+        }
+        $url = '/api/marketplace/listings/spaces?category='.$category->slug.'&sort=title';
+        $default = $this->getJson($url)->assertOk()->assertJsonPath('meta.per_page', 15)->json('data');
+        $withImages = $this->getJson($url.'&image_limit=10')->assertOk()->json('data');
+        $this->assertCount(2, $withImages);
+        foreach ($withImages as $index => $row) {
+            $this->assertLessThanOrEqual(1, count($default[$index]['images']));
+            $this->assertCount(10, $row['images']);
+            $this->assertSame('Image 3', $row['images'][0]['caption']);
+            $this->assertSame('Image 0', $row['images'][1]['caption']);
+        }
+        $this->getJson('/api/marketplace/listings?category='.$category->slug.'&image_limit=2')
+            ->assertOk()->assertJsonPath('data.spaces.meta.per_page', 6)->assertJsonCount(2, 'data.spaces.data.0.images');
+    }
+
+    public function test_package_search_components_and_equipment_filters_share_public_visibility(): void
+    {
+        $category = $this->category(['translations' => ['ar' => ['name' => 'مناسبة فريدة']]]);
+        $lighting = $this->category();
+        $concealed = $this->category();
+        $provider = $this->provider();
+        $public = $this->space($provider, $category, ['title' => 'Public studio']);
+        $hidden = $this->space($provider, $category, ['status' => 'hidden', 'title' => 'Hidden studio']);
+        $deleted = $this->space($provider, $category, ['title' => 'Deleted studio']);
+        $deleted->delete();
+        $foreign = $this->space($this->provider(), $category, ['title' => 'Cross-owner studio']);
+        $draft = $this->service($provider, $category, ['status' => 'draft', 'title' => 'Draft service']);
+        $optional = $this->service($provider, $category, ['title' => 'Optional public service']);
+        $service = $this->service($provider, $category);
+        $lamp = $provider->equipment()->forceCreate([
+            'category_id' => $lighting->id, 'title' => 'Public lamp', 'status' => 'published',
+            'stock_quantity' => 4, 'addon_price' => 0, 'inventory_code' => 'private inventory code',
+        ]);
+        $camera = $provider->equipment()->forceCreate([
+            'category_id' => $concealed->id, 'title' => 'Draft camera', 'status' => 'draft', 'stock_quantity' => 1, 'addon_price' => 0,
+        ]);
+        $package = $this->package($provider, $category, ['price' => '125']);
+        $this->package($provider, $category, ['price' => '500']);
+        foreach ([
+            ['space_id' => $public->id], ['space_id' => $hidden->id], ['space_id' => $deleted->id],
+            ['space_id' => $foreign->id], ['service_id' => $draft->id], ['service_id' => $optional->id, 'is_optional' => true],
+            ['equipment_id' => $lamp->id, 'quantity' => 2], ['equipment_id' => $camera->id],
+            ['space_id' => $public->id, 'equipment_id' => $lamp->id],
+        ] as $target) {
+            $package->items()->forceCreate($target + ['quantity' => 1, 'is_optional' => false, 'notes' => 'Internal component note']);
+        }
+        $public->spaceEquipment()->forceCreate(['equipment_id' => $lamp->id, 'quantity' => 2, 'is_optional' => false]);
+        $public->spaceEquipment()->forceCreate(['equipment_id' => $camera->id, 'quantity' => 1, 'is_optional' => false]);
+        $optional->serviceEquipment()->forceCreate(['equipment_id' => $lamp->id, 'quantity' => 1, 'is_optional' => true]);
+        $service->serviceEquipment()->forceCreate(['equipment_id' => $lamp->id, 'quantity' => 1, 'is_optional' => false]);
+        $url = '/api/marketplace/listings/packages';
+        $summary = ['spaces' => 1, 'services' => 0, 'equipment' => 1];
+
+        $this->getJson($url.'?'.http_build_query([
+            'search' => 'مناسبة فريدة', 'lang' => 'ar', 'max_price' => 150, 'sort' => 'price',
+            'included_space' => $public->slug, 'equipment_category' => $lighting->slug,
+        ]))->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.slug', $package->slug)
+            ->assertJsonPath('data.0.component_summary', $summary)->assertJsonMissingPath('data.0.components');
+        $this->getJson($url.'/'.$package->slug)->assertOk()->assertJsonPath('data.component_summary', $summary)
+            ->assertJsonCount(3, 'data.components')->assertJsonPath('data.components.0.title', $public->title)
+            ->assertJsonPath('data.components.1.optional', true)->assertJsonPath('data.components.2.quantity', 2)
+            ->assertDontSee('Internal component note')->assertDontSee('private inventory code')
+            ->assertDontSee('Hidden studio')->assertDontSee('Deleted studio')->assertDontSee('Cross-owner studio')
+            ->assertDontSee('Draft service')->assertDontSee('Draft camera');
+        foreach ([
+            'included_space='.$hidden->slug, 'included_space='.$deleted->slug, 'included_space='.$foreign->slug,
+            'included_service='.$draft->slug, 'included_service='.$optional->slug, 'equipment_category='.$concealed->slug,
+        ] as $filter) {
+            $this->getJson($url.'?category='.$category->slug.'&'.$filter)->assertOk()->assertJsonPath('meta.total', 0);
+        }
+        $this->getJson('/api/marketplace/listings/spaces?equipment_category='.$lighting->slug)
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.slug', $public->slug);
+        $this->getJson('/api/marketplace/listings/services?equipment_category='.$lighting->slug)
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.slug', $service->slug);
+    }
+
+    public function test_ratings_count_only_visible_reviews_for_a_single_unambiguous_root(): void
+    {
+        [$customer, , $fixture] = CustomerBookingAccessTest::reservation('completed');
+        $category = $this->category();
+        $provider = $fixture->providerProfile;
+        $high = $this->package($provider, $category);
+        $low = $this->package($provider, $category);
+        $unrated = $this->package($provider, $category);
+        $child = $this->space($provider, $category);
+        $reservations = function (array $root, int $rating, string $status = 'published') use ($customer, $fixture): array {
+            $booking = $customer->bookings()->forceCreate($fixture->only([
+                'provider_profile_id', 'status', 'total_amount', 'subtotal_amount', 'currency', 'agreed_scope',
+            ]) + ['reference' => 'CT-'.Str::ulid()]);
+            $review = $booking->review()->forceCreate(['rating' => $rating, 'status' => $status, 'title' => 'Private test review']);
+
+            return [$booking, $this->bookingItem($booking, $root), $review];
+        };
+        [$withChildren, $root] = $reservations(['package_id' => $high->id], 5);
+        $this->bookingItem($withChildren, ['space_id' => $child->id, 'parent_booking_item_id' => $root->id]);
+        $this->bookingItem($withChildren, ['space_id' => $child->id, 'parent_booking_item_id' => $root->id]);
+        $reservations(['package_id' => $high->id], 4);
+        $reservations(['package_id' => $high->id], 1, 'hidden');
+        [, , $removed] = $reservations(['package_id' => $high->id], 1);
+        $removed->delete();
+        [$ambiguous] = $reservations(['package_id' => $high->id], 1);
+        $this->bookingItem($ambiguous, ['package_id' => $high->id]);
+        $reservations(['package_id' => $high->id, 'space_id' => $child->id], 1);
+        $reservations(['package_id' => $low->id], 3);
+        $url = '/api/marketplace/listings/packages?category='.$category->slug;
+
+        $this->getJson($url.'&min_rating=3&sort=-rating&per_page=1')->assertOk()
+            ->assertJsonPath('meta.total', 2)->assertJsonPath('meta.last_page', 2)->assertJsonPath('data.0.slug', $high->slug)
+            ->assertJsonPath('data.0.rating.average', 4.5)->assertJsonPath('data.0.rating.count', 2)->assertDontSee('Private test review');
+        $this->getJson($url.'&min_rating=3&sort=-rating&per_page=1&page=2')->assertOk()
+            ->assertJsonPath('data.0.slug', $low->slug)->assertJsonPath('meta.total', 2);
+        $this->getJson($url.'&sort=rating')->assertOk()->assertJsonPath('data.0.slug', $low->slug)
+            ->assertJsonPath('data.1.slug', $high->slug)->assertJsonPath('data.2.slug', $unrated->slug)
+            ->assertJsonPath('data.2.rating', ['average' => null, 'count' => 0]);
+        $this->getJson('/api/marketplace/listings/spaces/'.$child->slug)->assertOk()
+            ->assertJsonPath('data.rating', ['average' => null, 'count' => 0]);
+    }
+
+    private function category(array $fields = []): Category
+    {
+        return Category::create($fields + ['name' => 'Catalog '.Str::ulid(), 'slug' => 'catalog-'.Str::ulid(), 'is_active' => true]);
+    }
+
+    private function provider(string $type = 'individual'): ProviderProfile
+    {
+        return User::factory()->create(['role' => 'provider'])->providerProfile()->forceCreate([
+            'display_name' => 'Catalog fixture provider', 'slug' => 'catalog-'.Str::ulid(), 'city' => 'Amman',
+            'provider_type' => $type, 'approval_status' => 'approved',
+        ]);
+    }
+
+    private function space(ProviderProfile $provider, Category $category, array $fields = []): Space
+    {
+        return $provider->spaces()->forceCreate($fields + [
+            'category_id' => $category->id, 'title' => 'Catalog space', 'slug' => 'catalog-'.Str::ulid(),
+            'hourly_rate' => 25, 'capacity' => 8, 'address' => 'Fixture', 'city' => 'Amman', 'status' => 'published',
+        ]);
+    }
+
+    private function service(ProviderProfile $provider, Category $category, array $fields = []): Service
+    {
+        return $provider->services()->forceCreate($fields + [
+            'category_id' => $category->id, 'title' => 'Catalog service', 'slug' => 'catalog-'.Str::ulid(), 'status' => 'published',
+            'service_kind' => 'editing', 'location_mode' => 'remote', 'pricing_unit' => 'fixed', 'price' => 50, 'is_addon_only' => false,
+        ]);
+    }
+
+    private function package(ProviderProfile $provider, Category $category, array $fields = []): Package
+    {
+        return $provider->packages()->forceCreate($fields + [
+            'category_id' => $category->id, 'title' => 'Catalog package', 'slug' => 'catalog-'.Str::ulid(),
+            'status' => 'published', 'price' => 100, 'deliverables' => 'Fixture package description',
+        ]);
+    }
+
+    private function bookingItem(Booking $booking, array $target): BookingItem
+    {
+        return $booking->items()->forceCreate($target + [
+            'item_role' => 'primary', 'title_snapshot' => 'Fixture', 'quantity' => 1,
+            'unit_price' => 20, 'pricing_unit_snapshot' => 'fixed', 'line_total_amount' => 20,
+        ]);
     }
 }
