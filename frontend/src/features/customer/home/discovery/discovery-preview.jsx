@@ -2,6 +2,8 @@ import { CustomerButton } from "../../../../components/customer/customer-button.
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { DiscoveryImage } from "./discovery-card.jsx";
+import { listingPath } from "../../../../config/customer-catalog.js";
+import { useTranslation } from "react-i18next";
 import styles from "./discovery-listing.module.css";
 
 export function DiscoveryDetails({ listing: item, fields, onPreview, labels }) {
@@ -95,7 +97,9 @@ function PreviewContent({ item, language, loadDetail, detailFields, labels }) {
 	);
 }
 
-export function DiscoveryPreview({ preview, onClose, language, loadDetail, detailFields, labels }) {
+export function DiscoveryPreview({ kind, preview, onClose, language, loadDetail, detailFields, labels }) {
+	const { t } = useTranslation();
+	const path = listingPath(kind, preview?.item.slug);
 	const close = useRef(null);
 	const opener = useRef(null);
 	useEffect(() => {
@@ -133,6 +137,14 @@ export function DiscoveryPreview({ preview, onClose, language, loadDetail, detai
 							detailFields={detailFields}
 							labels={labels}
 						/>
+					)}
+					{path && (
+						<CustomerButton
+							variant="primary"
+							to={path}
+						>
+							{t("listing.open")}
+						</CustomerButton>
 					)}
 				</Dialog.Popup>
 			</Dialog.Portal>

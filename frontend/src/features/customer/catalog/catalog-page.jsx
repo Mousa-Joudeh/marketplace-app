@@ -370,6 +370,7 @@ export function CatalogPage({ kind }) {
 				</section>
 			</div>
 			<DiscoveryPreview
+				kind={kind}
 				preview={preview}
 				language={language}
 				loadDetail={loadDetail}

@@ -42,6 +42,10 @@ export const customerRoutes = {
 			children: [
 				{ index: true, lazy: () => import("../../pages/customer/customer-home.jsx") },
 				...catalogKinds.map((kind) => ({
+					path: catalogPaths[kind] + "/:slug",
+					lazy: () => import("../../features/customer/listing-details/listing-details-page.jsx"),
+				})),
+				...catalogKinds.map((kind) => ({
 					path: catalogPaths[kind],
 					lazy: () => import("../../pages/customer/customer-catalog.jsx"),
 				})),

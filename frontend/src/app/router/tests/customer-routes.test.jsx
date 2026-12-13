@@ -8,6 +8,11 @@ vi.mock("../../../services/api/client.js", () => ({ request: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
 
 const routes = [customerRoutes];
+
+it.each(["spaces", "services", "packages"])("matches a public %s detail", (kind) => {
+	expect(matchRoutes(routes, "/" + kind + "/studio-a")?.at(-1).params.slug).toBe("studio-a");
+	expect(matchRoutes(routes, "/" + kind + "/studio-a/edit")).toBeNull();
+});
 const activeCustomer = { id: 42, role: "customer", status: "active", email: "customer@example.test" };
 
 it.each(["/", "/auth/login", "/auth/reset-password", "/account", "/spaces", "/services", "/packages"])(

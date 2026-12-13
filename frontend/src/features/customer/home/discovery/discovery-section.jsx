@@ -165,6 +165,7 @@ export function DiscoverySection({
 				</p>
 			)}
 			<DiscoveryPreview
+				kind={category}
 				preview={preview}
 				language={language}
 				loadDetail={loadDetail}

@@ -8,7 +8,11 @@ import { CustomerLocaleProvider } from "../../app/providers/customer-locale-prov
 import { CustomerSearchProvider, useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { CustomerDesktopNavbar } from "./customer-desktop-navbar.jsx";
 import { CustomerMobileNavbar } from "./customer-mobile-navbar.jsx";
-import { catalogKindForPath, homepageSearchPath } from "../../config/customer-catalog.js";
+import { catalogKindForPath, homepageSearchPath, listingKindForPath } from "../../config/customer-catalog.js";
+
+function catalogSurface(pathname) {
+	return catalogKindForPath(pathname) || listingKindForPath(pathname);
+}
 
 const mobileNavQuery = "(width <= 820px)";
 const themeKey = "capture.customer.theme.v1";
@@ -42,7 +46,7 @@ function CustomerNavigation({ theme, onToggleTheme }) {
 	return createElement(isMobile ? CustomerMobileNavbar : CustomerDesktopNavbar, {
 		theme,
 		onToggleTheme,
-		catalogSearch: catalogKindForPath(pathname)
+		catalogSearch: catalogSurface(pathname)
 			? (_, entry) => navigate(homepageSearchPath(entry?.category))
 			: undefined,
 	});
@@ -58,7 +62,7 @@ function CustomerRouteFocus({ main, previousPath }) {
 
 	useEffect(() => {
 		const changed = previousPath.current !== pathname;
-		const catalogTransition = catalogKindForPath(pathname) || catalogKindForPath(previousPath.current);
+		const catalogTransition = catalogSurface(pathname) || catalogSurface(previousPath.current);
 		previousPath.current = pathname;
 		if (changed && !hash) {
 			if (catalogTransition) window.scrollTo({ top: 0, behavior: "instant" });
@@ -106,7 +110,7 @@ function HomepageSearchHandoff() {
 
 export function CustomerLayout() {
 	const { pathname } = useLocation();
-	const isCatalog = Boolean(catalogKindForPath(pathname));
+	const isCatalog = Boolean(catalogSurface(pathname));
 	const publicShell = pathname === "/" || isCatalog;
 	const [theme, setTheme] = useState(initialTheme);
 	const main = useRef(null);

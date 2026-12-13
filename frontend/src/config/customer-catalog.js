@@ -1,6 +1,18 @@
 export const catalogPaths = Object.freeze({ spaces: "/spaces", services: "/services", packages: "/packages" });
 export const catalogKinds = Object.keys(catalogPaths);
 
+export function listingPath(kind, slug) {
+	return catalogKinds.includes(kind) && isCatalogSlug(slug)
+		? catalogPaths[kind] + "/" + encodeURIComponent(slug)
+		: null;
+}
+
+export function listingKindForPath(pathname) {
+	return catalogKinds.find(
+		(kind) => pathname.startsWith(catalogPaths[kind] + "/") && /^\/[^/]+\/[^/]+\/?$/.test(pathname),
+	);
+}
+
 export function catalogKindForPath(pathname) {
 	return catalogKinds.find((kind) => catalogPaths[kind] === pathname.replace(/\/$/, ""));
 }
