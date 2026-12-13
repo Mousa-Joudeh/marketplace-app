@@ -1,0 +1,400 @@
+.section {
+	--ink: #09090b;
+	--red: #ff3b30;
+	--paper: #f1efe9;
+	position: relative;
+	isolation: isolate;
+	height: calc(100dvh - var(--workspace-navbar-height, 0px));
+	min-height: 320px;
+	display: grid;
+	place-items: center;
+	overflow: clip;
+	scroll-margin-block-start: var(--workspace-navbar-height, 0px);
+	background: radial-gradient(ellipse at 50% 55%, #26221f 0%, #141218 43%, var(--ink) 82%);
+	color: var(--paper);
+}
+.stage {
+	position: absolute;
+	inset: 0;
+	perspective: 1300px;
+	transform-style: preserve-3d;
+}
+.piece {
+	--size: clamp(164px, min(29vw, 42dvh), 410px);
+	position: absolute;
+	top: calc(50% - var(--size) * 0.375);
+	left: calc(50% - var(--size) / 2);
+	width: var(--size);
+	height: calc(var(--size) * 0.75);
+	transform-style: preserve-3d;
+}
+.artifact {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	color: inherit;
+	cursor: pointer;
+	transform-style: preserve-3d;
+	transition:
+		transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 250ms ease;
+}
+.stage[data-focused="true"] .artifact:not([data-focused="true"]) {
+	opacity: 0.52;
+}
+.artifact[data-focused="true"] {
+	transform: translateZ(36px) scale(1.08);
+}
+.artifact:focus-visible,
+.playback:focus-visible {
+	outline: 2px solid var(--red);
+	outline-offset: 4px;
+}
+.artifactLabel {
+	position: absolute;
+	inset-block-end: -19px;
+	font-size: 11px;
+	font-weight: 650;
+	white-space: nowrap;
+	opacity: 0;
+	transition: opacity 150ms;
+}
+.artifact[data-focused="true"] .artifactLabel {
+	opacity: 1;
+}
+.content {
+	position: relative;
+	z-index: 2;
+	width: min(39vw, 560px);
+	text-shadow:
+		0 2px 14px #09090b,
+		0 4px 28px #09090b;
+	text-align: center;
+	pointer-events: none;
+}
+.content h2 {
+	font-family: "Capture Archivo", Arial, sans-serif;
+	font-size: clamp(33px, min(4.7vw, 9dvh), 70px);
+	font-weight: 850;
+	letter-spacing: -0.062em;
+	line-height: 0.94;
+	text-wrap: balance;
+}
+.section:dir(rtl),
+.section:dir(rtl) .content h2 {
+	font-family: "Capture Plex Arabic", Arial, sans-serif;
+	letter-spacing: normal;
+}
+.section:dir(rtl) .content h2 {
+	line-height: 1.08;
+}
+.eyebrow {
+	margin-block-end: 12px;
+	font-size: 11px;
+	font-weight: 750;
+	letter-spacing: 0.17em;
+	color: var(--red);
+}
+.subtitle {
+	margin-block: 12px 18px;
+	font-size: clamp(14px, 1.55vw, 21px);
+}
+.cta {
+	pointer-events: auto;
+}
+.content .cta[aria-disabled="true"] {
+	opacity: 1;
+	color: var(--ink);
+	background: var(--red);
+	cursor: not-allowed;
+}
+.playback {
+	position: absolute;
+	z-index: 2;
+	inset-inline-end: clamp(16px, 4vw, 60px);
+	inset-block-end: 14px;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border: 1px solid #f1efe94d;
+	border-radius: 50%;
+	color: inherit;
+	background: #09090baa;
+}
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.briefPaper,
+.prism,
+.contact,
+.ticket,
+.folder,
+.delivery {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	border: 1px solid #ffffff22;
+	border-radius: 5px;
+	box-shadow: 0 18px 30px #0005;
+	text-align: start;
+}
+.folio {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 4px;
+	font:
+		650 clamp(6px, 0.62vw, 11px) ui-monospace,
+		monospace;
+	letter-spacing: 0.07em;
+}
+.folio span:last-child {
+	direction: ltr;
+	white-space: nowrap;
+}
+.briefPaper,
+.contact,
+.ticket,
+.folder {
+	color: #151312;
+	padding: 7%;
+}
+.briefPaper {
+	display: grid;
+	grid-template: auto auto minmax(0, 1fr) auto / 1fr;
+	gap: 6%;
+	background: #e9e3d6;
+}
+.briefPaper strong,
+.ticket strong,
+.folder > strong {
+	font-size: clamp(11px, 2.4vw, 34px);
+	font-weight: 800;
+	letter-spacing: -0.055em;
+	line-height: 0.98;
+}
+.section:dir(rtl) .briefPaper strong,
+.section:dir(rtl) .ticket strong,
+.section:dir(rtl) .folder > strong {
+	letter-spacing: normal;
+}
+.briefImage {
+	overflow: hidden;
+}
+.briefImage img,
+.contactFrames img,
+.folderPrints img,
+.delivery img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.briefImage img {
+	object-position: center 52%;
+}
+.editorialRule {
+	display: grid;
+	gap: 2px;
+}
+.editorialRule i {
+	height: 1px;
+	background: #15131270;
+}
+.editorialRule i:nth-child(2) {
+	width: 84%;
+}
+.editorialRule i:last-child {
+	width: 59%;
+	background: #9e3128;
+}
+.prism {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 7%;
+	color: #eee0d8;
+	background: radial-gradient(ellipse at 55% 55%, #753026 0%, #291413 41%, #110e12 75%);
+}
+.prism > strong {
+	position: relative;
+	font-size: clamp(9px, 1.65vw, 23px);
+	font-weight: 750;
+}
+.optics {
+	position: absolute;
+	inset: 10% 14% 15%;
+	transform: rotate(-22deg);
+	opacity: calc(0.82 + var(--pulse, 0) * 0.18);
+}
+.optics i {
+	position: absolute;
+	inset: 5% 27% 2%;
+	border: 1px solid #f1c1ae80;
+	border-radius: 48% 47% 46% 48%;
+	background:
+		linear-gradient(
+			122deg,
+			#fff6 4%,
+			transparent 23% 41%,
+			#d14e3e90 54%,
+			transparent 61%,
+			#f8aa82b3 83%,
+			#2c090d 97%
+		),
+		radial-gradient(ellipse at 37% 40%, #f2c3aca3, #8f272166 46%, #2b101dba 72%);
+	box-shadow:
+		inset 4px -2px 13px #07040b8f,
+		inset -2px 3px 8px #f1b19280;
+}
+.optics i:nth-child(1) {
+	transform: translate(-39%, 6%) rotate(-13deg);
+	opacity: 0.64;
+}
+.optics i:nth-child(2) {
+	transform: translate(34%, -4%) rotate(18deg);
+	opacity: 0.78;
+}
+.optics i:nth-child(3) {
+	transform: rotate(4deg);
+}
+.optics i:nth-child(4) {
+	inset: 19% 19% 28%;
+	transform: rotate(59deg);
+	border-radius: 48%;
+	border-color: #ffa48944;
+	background: radial-gradient(ellipse, transparent 38%, #ed5b4761 67%, transparent 72%);
+	box-shadow: none;
+	mix-blend-mode: screen;
+}
+.contact {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	gap: 7%;
+	background: #d3cbbb;
+}
+.contactFrames {
+	display: grid;
+	grid-template: repeat(2, minmax(0, 1fr)) / 1.25fr 1fr;
+	gap: 3px;
+	min-height: 0;
+}
+.contactFrames img:first-child {
+	grid-row: span 2;
+}
+.ticket {
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	gap: 10%;
+	background: linear-gradient(110deg, #dfccba, #b68d77);
+}
+.ticket strong {
+	align-self: end;
+}
+.ticketStamp {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	padding-block-start: 7%;
+	border-block-start: 1px dashed #5d342780;
+}
+.ticketStamp time {
+	direction: ltr;
+	font:
+		750 clamp(10px, 1.7vw, 24px) ui-monospace,
+		monospace;
+	color: #82291f;
+}
+.ticketStamp i {
+	width: 35%;
+	height: clamp(6px, 1.2vw, 16px);
+	background: repeating-linear-gradient(
+		90deg,
+		#301d16 0 1px,
+		transparent 1px 3px,
+		#301d16 3px 5px,
+		transparent 5px 7px
+	);
+}
+.folder {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: 5%;
+	background: linear-gradient(120deg, #a6775e, #65463d);
+	color: #f6e8da;
+}
+.folderPrints {
+	position: relative;
+	margin: 2% 8% 0;
+}
+.folderPrints img {
+	position: absolute;
+	inset: 0;
+	width: 70%;
+	height: 100%;
+	border: 3px solid #e8ded0;
+	object-fit: cover;
+	transform: translateX(-3%) rotate(-10deg);
+}
+.folderPrints img:last-child {
+	transform: translateX(42%) rotate(8deg);
+}
+.folder > strong {
+	position: relative;
+	font-size: clamp(10px, 1.6vw, 23px);
+}
+.delivery {
+	background: #171314;
+}
+.delivery img {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	object-position: 55% center;
+}
+.delivery .folio {
+	position: absolute;
+	inset: auto 0 0;
+	padding: 9% 7% 6%;
+	background: linear-gradient(transparent, #09090bd9);
+}
+@media (max-width: 699px) {
+	.piece {
+		--size: clamp(84px, min(34vw, 28dvh), 174px);
+	}
+	.content {
+		width: min(84vw, 470px);
+	}
+	.content h2 {
+		font-size: clamp(28px, 7.6vw, 54px);
+	}
+	.folio {
+		letter-spacing: 0;
+	}
+}
+@media (max-height: 520px) {
+	.eyebrow {
+		margin-block-end: 6px;
+	}
+	.subtitle {
+		margin-block: 8px 12px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.artifact,
+	.artifactLabel {
+		transition: none;
+	}
+}

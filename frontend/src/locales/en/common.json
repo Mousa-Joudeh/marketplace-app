@@ -271,6 +271,21 @@
 			"layer2": "Editing"
 		}
 	},
+	"projectWorkspace": {
+		"eyebrow": "BEYOND BOOKING.",
+		"title": "Your whole shoot, in one place.",
+		"subtitle": "Plan smarter. Create together. Deliver better.",
+		"cta": "Start a project",
+		"unavailable": "Project Workspace is not yet available.",
+		"pause": "Pause the creative orbit",
+		"play": "Play the creative orbit",
+		"brief": "Project brief",
+		"ai": "AI planning",
+		"discovery": "Smart discovery",
+		"bookings": "Bookings",
+		"assets": "Project assets",
+		"delivery": "Delivery"
+	},
 	"reviewsDiscovery": {
 		"title": "Reviews.",
 		"subtitle": "What customers said, as they said it.",

@@ -1,3 +1,4 @@
+import { ProjectWorkspace } from "../../features/customer/home/project-workspace/project-workspace.jsx";
 import { ReviewsDiscovery } from "../../features/customer/home/reviews/reviews-discovery.jsx";
 import { CompaniesDiscovery } from "../../features/customer/home/companies/companies-discovery.jsx";
 import { CreativesDiscovery } from "../../features/customer/home/creatives/creatives-discovery.jsx";
@@ -29,6 +30,7 @@ export function Component() {
 			<CreativesDiscovery />
 			<CompaniesDiscovery />
 			<ReviewsDiscovery />
+			<ProjectWorkspace />
 		</>
 	);
 }
