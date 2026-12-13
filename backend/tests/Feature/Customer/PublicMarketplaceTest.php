@@ -11,6 +11,9 @@ use App\Models\Service;
 use App\Models\Space;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -18,6 +21,140 @@ use Tests\TestCase;
 final class PublicMarketplaceTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_provider_directory_filters_and_counts_only_eligible_public_listings(): void
+    {
+        $tag = 'Directory '.Str::ulid();
+        $specialty = $this->category(['name' => $tag.' Retouching', 'translations' => ['ar' => ['name' => 'تنقيح '.$tag]]]);
+        $other = $this->category(['name' => $tag.' Recording']);
+        $private = $this->category();
+        $inactive = $this->category(['is_active' => false]);
+        $creative = $this->provider();
+        $company = $this->provider('business');
+        $creative->forceFill(['tagline' => $tag, 'display_name' => 'A Creative'])->save();
+        $company->forceFill(['tagline' => $tag, 'display_name' => 'Z Company'])->save();
+        $suspended = $this->provider();
+        $suspended->forceFill(['tagline' => $tag])->save();
+        $suspended->user()->firstOrFail()->forceFill(['status' => 'suspended'])->save();
+        $deleted = $this->provider();
+        $deleted->forceFill(['tagline' => $tag])->save();
+        $deleted->delete();
+        $this->space($creative, $specialty);
+        $this->service($creative, $specialty);
+        $this->package($creative, $other);
+        $this->package($company, $specialty);
+        $this->space($creative, $private, ['status' => 'hidden']);
+        $this->service($creative, $private)->delete();
+        $this->package($creative, $inactive);
+
+        $url = '/api/marketplace/providers?search='.urlencode($tag);
+        $this->getJson($url.'&city=Amman&sort=-name&per_page=1')->assertOk()
+            ->assertJsonPath('total', 2)->assertJsonPath('last_page', 2)->assertJsonPath('data.0.type', 'company');
+        $this->getJson($url.'&city=Amman&sort=-name&per_page=1&page=2')->assertOk()
+            ->assertJsonPath('data.0.slug', $creative->slug)->assertJsonPath('data.0.type', 'creative');
+        $this->getJson($url.'&category='.$specialty->slug.'&listing_type=packages')->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.slug', $company->slug);
+        $this->getJson($url.'&category='.$specialty->slug.'&listing_type=services&type=creative')->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.listing_counts', ['spaces' => 1, 'services' => 1, 'packages' => 1])
+            ->assertJsonPath('data.0.specializations', [['slug' => $other->slug, 'name' => $other->name], ['slug' => $specialty->slug, 'name' => $specialty->name]]);
+        $this->getJson('/api/marketplace/providers?lang=ar&search='.urlencode('تنقيح '.$tag))->assertOk()->assertJsonPath('total', 2);
+        foreach ([$private, $inactive] as $excluded) {
+            $this->getJson($url.'&category='.$excluded->slug)->assertOk()->assertJsonPath('total', 0);
+            $this->getJson('/api/marketplace/providers?search='.urlencode($excluded->name))->assertOk()->assertJsonPath('total', 0);
+        }
+        $this->getJson('/api/marketplace/providers?listing_type=equipment&min_rating=6&sort=unknown')->assertUnprocessable()
+            ->assertJsonValidationErrors(['listing_type', 'min_rating', 'sort']);
+    }
+
+    public function test_provider_directory_rating_filters_and_sorts_match_published_provider_reviews(): void
+    {
+        [$customer, , $booking] = CustomerBookingAccessTest::reservation('completed');
+        $high = $booking->providerProfile;
+        $many = $this->provider('business');
+        $unrated = $this->provider();
+        $tag = 'Ratings '.Str::ulid();
+        foreach ([$high, $many, $unrated] as $provider) {
+            $provider->forceFill(['tagline' => $tag])->save();
+        }
+        $booking->review()->forceCreate(['rating' => 5, 'status' => 'published']);
+        foreach ([[$high, 1, 'hidden'], [$high, 1, 'published'], [$many, 4, 'published'], [$many, 3, 'published']] as $index => [$provider, $rating, $status]) {
+            $review = $customer->bookings()->forceCreate([
+                'provider_profile_id' => $provider->id, 'reference' => 'CT-'.Str::ulid(),
+            ] + $booking->only(['status', 'total_amount', 'subtotal_amount', 'currency', 'agreed_scope']))
+                ->review()->forceCreate(['rating' => $rating, 'status' => $status]);
+            if ($index === 1) {
+                $review->delete();
+            }
+        }
+
+        $url = '/api/marketplace/providers?search='.urlencode($tag);
+        $summary = $this->getJson('/api/marketplace/providers/'.$high->slug.'/reviews')->assertOk()->json('summary');
+        $this->getJson($url.'&min_rating=3.5&sort=-rating&per_page=1')->assertOk()
+            ->assertJsonPath('total', 2)->assertJsonPath('data.0.slug', $high->slug)
+            ->assertJsonPath('data.0.rating.average', $summary['average'])->assertJsonPath('data.0.rating.count', $summary['count']);
+        $this->getJson($url.'&min_rating=3.5&sort=-rating&per_page=1&page=2')->assertOk()
+            ->assertJsonPath('data.0.slug', $many->slug)->assertJsonPath('data.0.rating', ['average' => 3.5, 'count' => 2]);
+        $this->getJson($url.'&sort=rating')->assertOk()->assertJsonPath('data.0.slug', $many->slug)
+            ->assertJsonPath('data.1.slug', $high->slug)->assertJsonPath('data.2.slug', $unrated->slug)
+            ->assertJsonPath('data.2.rating', ['average' => null, 'count' => 0]);
+        $this->getJson($url.'&sort=-review_count')->assertOk()->assertJsonPath('data.0.slug', $many->slug)
+            ->assertJsonPath('data.1.slug', $high->slug)->assertJsonPath('data.2.slug', $unrated->slug);
+    }
+
+    public function test_provider_directory_portfolio_previews_are_public_bounded_and_loaded_in_bulk(): void
+    {
+        Storage::fake('provider-portfolio');
+        $provider = $this->provider();
+        $other = $this->provider('business');
+        $tag = 'Portfolio '.Str::ulid();
+        $provider->forceFill(['tagline' => $tag, 'logo_path' => 'private-logo.png', 'cover_path' => 'private-cover.png'])->save();
+        $other->forceFill(['tagline' => $tag])->save();
+        $owner = $provider->user()->firstOrFail();
+        $owner->forceFill(['avatar_path' => 'private-avatar.png'])->save();
+        $this->actingAs($owner, 'web');
+        $image = $this->post('/api/provider/profile/portfolio', [
+            'title' => 'Published image', 'media_type' => 'image', 'is_featured' => true,
+            'image' => UploadedFile::fake()->image('fixture.png', 4, 4),
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data');
+        foreach ([['Ordinary', false, 0], ['Featured video', true, 2], ['Extra', false, 3]] as [$title, $featured, $order]) {
+            $this->postJson('/api/provider/profile/portfolio', [
+                'title' => $title, 'media_type' => 'video', 'is_featured' => $featured, 'sort_order' => $order,
+                'video_url' => 'https://youtu.be/AbC_de-F012',
+            ])->assertCreated();
+        }
+        Auth::forgetGuards();
+        $video = ['media_type' => 'video', 'is_featured' => true, 'sort_order' => -5];
+        $provider->portfolioItems()->forceCreate($video + ['title' => 'Legacy item', 'media_reference' => 'https://vimeo.com/12345678']);
+        $provider->portfolioItems()->forceCreate($video + ['title' => 'Invalid item', 'media_reference' => 'm1-video:https://example.com/private']);
+        $provider->portfolioItems()->forceCreate($video + ['title' => 'Removed item', 'media_reference' => 'm1-video:https://vimeo.com/12345678'])->delete();
+        $provider->portfolioItems()->forceCreate($video + ['title' => 'Linked item', 'media_reference' => 'm1-video:https://vimeo.com/12345678',
+            'space_id' => $this->space($provider, $this->category(), ['status' => 'hidden'])->id]);
+        $foreignKey = 'm1-portfolio/'.$other->id.'/'.strtolower((string) Str::ulid()).'.png';
+        $provider->portfolioItems()->forceCreate(['title' => 'Foreign image', 'media_type' => 'image', 'media_reference' => $foreignKey,
+            'is_featured' => true, 'sort_order' => -5]);
+
+        $url = '/api/marketplace/providers?search='.urlencode($tag);
+        DB::enableQueryLog();
+        try {
+            DB::flushQueryLog();
+            $this->getJson($url.'&per_page=1')->assertOk();
+            $single = count(DB::getQueryLog());
+            DB::flushQueryLog();
+            $response = $this->getJson($url.'&per_page=2')->assertOk();
+            $this->assertCount($single, DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $response->assertJsonCount(3, 'data.0.portfolio_preview')->assertJsonPath('data.1.portfolio_preview', [])
+            ->assertJsonPath('data.0.portfolio_preview.0.media_url', $image['media_url'])
+            ->assertJsonPath('data.0.portfolio_preview.1.media_url', 'https://www.youtube.com/watch?v=AbC_de-F012')
+            ->assertJsonPath('data.0.portfolio_preview.2.title', 'Ordinary');
+        foreach (['Legacy item', 'Invalid item', 'Removed item', 'Linked item', 'Foreign image', 'private-avatar.png', 'private-logo.png', 'private-cover.png', 'm1-portfolio/', 'media_reference'] as $private) {
+            $response->assertDontSee($private);
+        }
+        $this->get($image['media_url'])->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
 
     public function test_search_detail_and_media_apply_the_same_eligibility(): void
     {

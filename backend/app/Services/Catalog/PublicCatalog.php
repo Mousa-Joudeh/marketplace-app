@@ -3,16 +3,21 @@
 namespace App\Services\Catalog;
 
 use App\Models\BookingItem;
+use App\Models\Category;
 use App\Models\MarketplaceActivityEvent;
 use App\Models\Package;
 use App\Models\ProviderProfile;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\Space;
+use App\Services\Provider\ProviderPortfolio;
+use App\Services\Provider\ProviderProfileSummary;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Route;
 
 final class PublicCatalog
 {
@@ -22,7 +27,12 @@ final class PublicCatalog
 
     public function eligible(string $type): Builder
     {
-        return self::TYPES[$type]::query()->where('status', 'published')
+        return $this->applyListingEligibility(self::TYPES[$type]::query());
+    }
+
+    private function applyListingEligibility(Builder $query): Builder
+    {
+        return $query->where('status', 'published')
             ->whereHas('category', fn (Builder $category) => $category->where('is_active', true))
             ->whereHas('providerProfile', fn (Builder $profile) => $profile->operational())
             ->where(fn (Builder $listing) => $listing
@@ -342,6 +352,150 @@ final class PublicCatalog
     public function providers(): Builder
     {
         return ProviderProfile::query()->operational();
+    }
+
+    public function providerReviews(ProviderProfile $provider): Builder
+    {
+        return $this->publishedProviderReviews()->whereIn('booking_id', $provider->bookings()->select('bookings.id'));
+    }
+
+    private function publishedProviderReviews(): Builder
+    {
+        return Review::query()->where('status', 'published')->whereBetween('rating', [1, 5]);
+    }
+
+    public function providerDirectory(array $filters): LengthAwarePaginator
+    {
+        $types = array_keys(self::TYPES);
+        $query = $this->providers()->select(['id', 'slug', 'provider_type', 'display_name', 'city', 'tagline'])
+            ->withCount(array_fill_keys($types, $this->applyListingEligibility(...)));
+        $reviews = fn (Builder $bookings) => $bookings->joinSub(
+            $this->publishedProviderReviews()->select('booking_id', 'rating'),
+            'public_reviews', 'public_reviews.booking_id', '=', 'bookings.id',
+        );
+        $query->withAvg(['bookings as rating_average' => $reviews], 'public_reviews.rating')
+            ->withCount(['bookings as rating_count' => $reviews]);
+
+        if (isset($filters['type'])) {
+            $query->where('provider_type', $filters['type'] === 'creative' ? 'individual' : 'business');
+        }
+        if (isset($filters['city'])) {
+            $query->where('city', $filters['city']);
+        }
+        if (isset($filters['search'])) {
+            $pattern = self::literalSearch($filters['search']);
+            $query->where(function (Builder $provider) use ($pattern, $types, $filters): void {
+                $provider->whereLike('display_name', $pattern)->orWhereLike('slug', $pattern)->orWhereLike('tagline', $pattern);
+                foreach ($types as $type) {
+                    $provider->orWhereHas($type, fn (Builder $listing) => $this->applyListingEligibility($listing)
+                        ->whereHas('category', fn (Builder $category) => $category->whereLike('name', $pattern)
+                            ->orWhereLike('slug', $pattern)
+                            ->when(isset($filters['lang']), fn (Builder $localized) => $localized->orWhereLike(
+                                'translations->'.$filters['lang'].'->name', $pattern,
+                            ))));
+                }
+            });
+        }
+        if (isset($filters['category']) || isset($filters['listing_type'])) {
+            $matchingTypes = isset($filters['listing_type']) ? [$filters['listing_type']] : $types;
+            $query->where(function (Builder $provider) use ($matchingTypes, $filters): void {
+                foreach ($matchingTypes as $type) {
+                    $provider->orWhereHas($type, fn (Builder $listing) => $this->applyListingEligibility($listing)
+                        ->when(isset($filters['category']), fn (Builder $categorized) => $categorized->whereHas(
+                            'category', fn (Builder $category) => $category->where('slug', $filters['category']),
+                        )));
+                }
+            });
+        }
+        if (isset($filters['min_rating'])) {
+            $query->having('rating_average', '>=', $filters['min_rating']);
+        }
+
+        $sort = $filters['sort'] ?? 'name';
+        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+        $column = match (ltrim($sort, '-')) {
+            'rating' => 'rating_average',
+            'review_count' => 'rating_count',
+            default => 'display_name',
+        };
+        if ($sort === 'rating') {
+            $query->withExists(['bookings as has_rating' => $reviews])->orderByDesc('has_rating');
+        }
+        $page = $query->orderBy($column, $direction)->orderBy('id', $direction)
+            ->paginate($filters['per_page'] ?? 15)->withQueryString();
+
+        $providers = $page->getCollection();
+        $this->loadDirectorySpecializations($providers);
+        $this->loadDirectoryPortfolio($providers);
+
+        return $page;
+    }
+
+    private function loadDirectorySpecializations(Collection $providers): void
+    {
+        if ($providers->isEmpty()) {
+            return;
+        }
+
+        $categories = fn (string $type) => $this->eligible($type)->select('provider_profile_id', 'category_id')
+            ->whereIn('provider_profile_id', $providers->modelKeys());
+        $pairs = $categories('spaces')->union($categories('services'))->union($categories('packages'));
+        $specializations = Category::query()->joinSub($pairs, 'public_categories', 'public_categories.category_id', '=', 'categories.id')
+            ->select('categories.id', 'categories.slug', 'categories.name', 'categories.translations', 'public_categories.provider_profile_id')
+            ->orderBy('categories.name')->orderBy('categories.id')->groupLimit(12, 'public_categories.provider_profile_id')
+            ->get()->groupBy('provider_profile_id');
+
+        foreach ($providers as $provider) {
+            $provider->setRelation('directorySpecializations', $specializations->get($provider->id, collect()));
+        }
+    }
+
+    private function loadDirectoryPortfolio(Collection $providers): void
+    {
+        if ($providers->isEmpty() || ! Route::has('providers.portfolio.index')) {
+            return;
+        }
+
+        // Preview the standalone items submitted through the public portfolio workflow.
+        $providers->load(['portfolioItems' => fn (HasMany $items) => $items
+            ->select('id', 'provider_profile_id', 'title', 'media_type', 'media_reference', 'sort_order', 'is_featured')
+            ->whereNull(['space_id', 'service_id', 'package_id'])
+            ->where(fn (Builder $managed) => $managed
+                ->where(fn (Builder $image) => $image->where('media_type', 'image')->whereLike('media_reference', 'm1-portfolio/%'))
+                ->orWhere(fn (Builder $video) => $video->where('media_type', 'video')->whereLike('media_reference', 'm1-video:%')))
+            ->orderByDesc('is_featured')->orderBy('sort_order')->orderBy('id')->limit(50)]);
+    }
+
+    public function providerPortfolioPreview(ProviderProfile $provider): array
+    {
+        if (! $provider->relationLoaded('portfolioItems')) {
+            return [];
+        }
+
+        $preview = [];
+        foreach ($provider->portfolioItems as $item) {
+            $url = match (true) {
+                ProviderPortfolio::isManagedImage($item) && Route::has('providers.portfolio.image') =>
+                    route('providers.portfolio.image', ['slug' => $provider->slug, 'item' => $item->id], absolute: false),
+                $item->media_type === 'video' && str_starts_with($item->media_reference, 'm1-video:') => ProviderPortfolio::videoUrl($item),
+                default => null,
+            };
+            if ($url === null) {
+                continue;
+            }
+            $preview[] = [
+                'id' => (string) $item->id,
+                'title' => ProviderProfileSummary::publicText($item->title),
+                'media_type' => $item->media_type,
+                'media_url' => $url,
+                'is_featured' => $item->is_featured,
+            ];
+            if (count($preview) === 3) {
+                break;
+            }
+        }
+
+        return $preview;
     }
 
     public static function localized(Model $record, string $field, ?string $language): ?string

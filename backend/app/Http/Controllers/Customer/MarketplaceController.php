@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Requests\Customer\MarketplaceListRequest;
 use App\Http\Resources\Customer\MarketplaceListingResource;
 use App\Models\Category;
+use App\Models\ProviderProfile;
 use App\Models\Review;
 use App\Services\Catalog\PublicCatalog;
 use App\Services\Provider\ProviderCatalogImages;
@@ -76,31 +77,32 @@ final class MarketplaceController
     public function providers(MarketplaceListRequest $request, PublicCatalog $catalog): JsonResponse
     {
         $filters = $request->validated();
-        $query = $catalog->providers();
-        if (isset($filters['type'])) {
-            $query->where('provider_type', $filters['type'] === 'creative' ? 'individual' : 'business');
-        }
-        if (isset($filters['search'])) {
-            $pattern = PublicCatalog::literalSearch($filters['search']);
-            $query->where(fn (Builder $provider) => $provider->whereLike('display_name', $pattern)->orWhereLike('slug', $pattern));
-        }
-        if (isset($filters['city'])) {
-            $query->where('city', $filters['city']);
-        }
-        $direction = ($filters['sort'] ?? '') === '-name' ? 'desc' : 'asc';
 
-        return response()->json($query->orderBy('display_name', $direction)->orderBy('id', $direction)
-            ->paginate($filters['per_page'] ?? 15)->withQueryString()->through(fn ($provider) => [
-                'slug' => $provider->slug,
-                'type' => match ($provider->provider_type) {
-                    'individual' => 'creative',
-                    'business' => 'company',
-                    default => null,
-                },
-                'display_name' => ProviderProfileSummary::publicText($provider->display_name),
-                'city' => ProviderProfileSummary::publicText($provider->city),
-                'tagline' => ProviderProfileSummary::publicText($provider->tagline),
-            ]));
+        return response()->json($catalog->providerDirectory($filters)->through(fn (ProviderProfile $provider) => [
+            'slug' => $provider->slug,
+            'type' => match ($provider->provider_type) {
+                'individual' => 'creative',
+                'business' => 'company',
+                default => null,
+            },
+            'display_name' => ProviderProfileSummary::publicText($provider->display_name),
+            'city' => ProviderProfileSummary::publicText($provider->city),
+            'tagline' => ProviderProfileSummary::publicText($provider->tagline),
+            'listing_counts' => [
+                'spaces' => (int) $provider->spaces_count,
+                'services' => (int) $provider->services_count,
+                'packages' => (int) $provider->packages_count,
+            ],
+            'rating' => [
+                'average' => $provider->rating_average === null ? null : round((float) $provider->rating_average, 2),
+                'count' => (int) $provider->rating_count,
+            ],
+            'specializations' => $provider->directorySpecializations->map(fn (Category $category) => [
+                'slug' => $category->slug,
+                'name' => PublicCatalog::localized($category, 'name', $filters['lang'] ?? null),
+            ])->all(),
+            'portfolio_preview' => $catalog->providerPortfolioPreview($provider),
+        ]));
     }
 
     public function reviews(MarketplaceListRequest $request, PublicCatalog $catalog, string $slug): JsonResponse
@@ -108,8 +110,7 @@ final class MarketplaceController
         $provider = $catalog->providers()->where('slug', $slug)->firstOrFail();
         abort_unless($provider->slug === $slug, 404);
         $filters = $request->validated();
-        $published = Review::query()->whereIn('booking_id', $provider->bookings()->select('bookings.id')->getQuery())
-            ->where('status', 'published')->whereBetween('rating', [1, 5]);
+        $published = $catalog->providerReviews($provider);
         $summary = (clone $published)->count();
         $average = (clone $published)->avg('rating');
         if (isset($filters['rating'])) {
