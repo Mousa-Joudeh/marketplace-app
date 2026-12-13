@@ -8,6 +8,7 @@
 }
 
 .modal {
+	font-family: var(--customer-font-ui);
 	position: fixed;
 	z-index: 91;
 	inset-block-start: min(16vh, 135px);
@@ -51,7 +52,7 @@
 .header {
 	justify-content: space-between;
 	padding: 12px 16px 8px;
-	font-weight: 650;
+	font-weight: var(--customer-weight-control);
 }
 
 .header button,
@@ -89,7 +90,7 @@
 	min-height: 38px;
 	flex: 1;
 	outline: none;
-	font-size: 16px;
+	font-size: var(--customer-size-body);
 }
 
 .form button {
@@ -112,7 +113,7 @@
 	border: 1px solid #ffffff22;
 	border-radius: 5px;
 	padding-inline: 9px;
-	font-size: 12px;
+	font-size: var(--customer-size-caption);
 }
 
 .filters button:is(:hover, [aria-pressed="true"]) {
@@ -131,8 +132,8 @@
 .recentHeader {
 	margin: 8px 5px 5px;
 	color: #c0bdb8;
-	font-size: 12px;
-	font-weight: 650;
+	font-size: var(--customer-size-caption);
+	font-weight: var(--customer-weight-control);
 }
 
 .result,
@@ -159,7 +160,7 @@
 .result small,
 .recent small {
 	color: #bdbab5;
-	font-size: 12px;
+	font-size: var(--customer-size-caption);
 }
 
 .thumbnail {
@@ -265,4 +266,8 @@
 
 .form button:disabled {
 	opacity: 0.55;
+}
+
+.result strong {
+	font-family: var(--customer-font-display);
 }

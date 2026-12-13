@@ -1,0 +1,87 @@
+@font-face {
+	font-family: "Capture Archivo";
+	src: url("../assets/fonts/customer-hero/archivo.woff2") format("woff2");
+	font-weight: 100 900;
+	font-stretch: 62% 125%;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Capture Noto Arabic";
+	src: url("../assets/fonts/customer-hero/noto-sans-arabic.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Capture Plex Arabic";
+	src: url("../assets/fonts/customer-hero/ibm-plex-sans-arabic-400.woff2") format("woff2");
+	font-weight: 400;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Capture Plex Arabic";
+	src: url("../assets/fonts/customer-hero/ibm-plex-sans-arabic-600.woff2") format("woff2");
+	font-weight: 600;
+	font-display: swap;
+}
+
+/* The Customer main anchors the scope for siblings and portaled overlays. */
+:where(body:has(#customer-main)) {
+	--customer-font-display: "Capture Archivo", "Inter Variable", sans-serif;
+	--customer-font-ui: "Inter Variable", sans-serif;
+	--customer-size-caption: 0.75rem;
+	--customer-size-control: 0.875rem;
+	--customer-size-body: 1rem;
+	--customer-size-card: clamp(1rem, 1.6vw, 1.375rem);
+	--customer-size-section: clamp(2rem, 4.5vw, 4rem);
+	--customer-size-display: clamp(2.75rem, 6.7vw, 6.875rem);
+	--customer-weight-body: 400;
+	--customer-weight-control: 650;
+	--customer-weight-heading: 800;
+	--customer-line-ui: 1.3;
+	--customer-line-body: 1.5;
+	--customer-line-heading: 1.08;
+	--customer-line-display: 1.02;
+	--customer-tracking-heading: -0.02em;
+	--customer-tracking-display: -0.045em;
+	--customer-tracking-tight: -0.055em;
+	--customer-tracking-label: 0.07em;
+	--customer-tracking-label-wide: 0.14em;
+	--customer-navbar-solid: rgb(9 9 11 / 92%);
+	--customer-navbar-blur: blur(10px);
+	--customer-navbar-background-duration: 300ms;
+	font-family: var(--customer-font-ui);
+	line-height: var(--customer-line-body);
+}
+
+:where(body:has(#customer-main):dir(rtl)) {
+	--customer-font-display: "Capture Noto Arabic", "Capture Plex Arabic", sans-serif;
+	--customer-font-ui: "Capture Plex Arabic", "Capture Noto Arabic", sans-serif;
+	--customer-line-ui: 1.45;
+	--customer-line-body: 1.6;
+	--customer-line-heading: 1.2;
+	--customer-line-display: 1.13;
+	--customer-tracking-heading: normal;
+	--customer-tracking-display: normal;
+	--customer-tracking-tight: normal;
+	--customer-tracking-label: normal;
+	--customer-tracking-label-wide: normal;
+}
+
+:where(body:has(#customer-main)) :where(button, input, select, textarea) {
+	font-family: var(--customer-font-ui);
+}
+:where(body:has(#customer-main)) :where(h1, h2, h3, h4, h5, h6) {
+	font-family: var(--customer-font-display);
+	font-weight: var(--customer-weight-heading);
+	line-height: var(--customer-line-heading);
+	letter-spacing: var(--customer-tracking-heading);
+}
+:where(body:has(#customer-main)) :where(h1) {
+	font-size: var(--customer-size-display);
+}
+:where(body:has(#customer-main)) :where(h2) {
+	font-size: var(--customer-size-section);
+}
+:where(body:has(#customer-main)) :where(h3, h4, h5, h6) {
+	font-size: var(--customer-size-card);
+}

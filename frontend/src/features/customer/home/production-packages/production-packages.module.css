@@ -23,7 +23,7 @@
 	font-size: clamp(40px, 6vw, 96px);
 	font-weight: 850;
 	line-height: 1.02;
-	letter-spacing: -0.055em;
+	letter-spacing: var(--customer-tracking-tight);
 	margin-block: 8px 14px;
 }
 .section:dir(rtl) h2 {
@@ -37,10 +37,10 @@
 .eyebrow,
 .caption span,
 .option button > span {
-	font:
-		650 12px ui-monospace,
-		monospace;
-	letter-spacing: 0.07em;
+	font-weight: 650;
+	font-size: var(--customer-size-caption);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: var(--customer-tracking-label);
 }
 .eyebrow {
 	color: #b8221b;
@@ -208,6 +208,7 @@
 }
 .caption > span,
 .caption > strong {
+	font-family: var(--customer-font-display);
 	width: fit-content;
 	background: #141416d9;
 	padding: 2px 6px;

@@ -96,35 +96,6 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 */
 
-@font-face {
-	font-family: "Capture Archivo";
-	src: url("../../../../assets/fonts/customer-hero/archivo.woff2") format("woff2");
-	font-weight: 100 900;
-	font-stretch: 62% 125%;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Capture Noto Arabic";
-	src: url("../../../../assets/fonts/customer-hero/noto-sans-arabic.woff2") format("woff2");
-	font-weight: 100 900;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Capture Plex Arabic";
-	src: url("../../../../assets/fonts/customer-hero/ibm-plex-sans-arabic-400.woff2") format("woff2");
-	font-weight: 400;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Capture Plex Arabic";
-	src: url("../../../../assets/fonts/customer-hero/ibm-plex-sans-arabic-600.woff2") format("woff2");
-	font-weight: 600;
-	font-display: swap;
-}
-
 .hero {
 	--ink: #09090b;
 	--red: #ff3b30;
@@ -159,7 +130,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 .hero:dir(rtl) {
 	--direction: -1;
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
 }
 
 .backdrop,
@@ -416,19 +386,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 
 .copy :is(h1, .outgoingTitle) {
+	font-family: var(--customer-font-display);
 	margin: 0;
-	font-family: "Capture Archivo", Arial, sans-serif;
+
 	font-size: clamp(52px, 6.7vw, 110px);
 	font-weight: 900;
 	font-stretch: var(--title-stretch);
-	line-height: 1.02;
-	letter-spacing: -0.045em;
+	line-height: var(--customer-line-display);
+	letter-spacing: var(--customer-tracking-display);
 }
 
 .hero:dir(rtl) :is(h1, .outgoingTitle) {
-	font-family: "Capture Noto Arabic", Arial, sans-serif;
 	font-size: clamp(46px, 6.1vw, 102px);
-	line-height: 1.13;
+	font-stretch: normal;
+	line-height: var(--customer-line-display);
 	letter-spacing: normal;
 }
 
@@ -734,7 +705,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .railCount {
 	font-size: 12px;
 	font-variant-numeric: tabular-nums;
-	letter-spacing: 0.08em;
+	letter-spacing: var(--customer-tracking-label);
 	white-space: nowrap;
 }
 

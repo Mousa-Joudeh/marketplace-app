@@ -9,10 +9,6 @@
 	color: var(--ink);
 }
 
-.section:dir(rtl) {
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
-}
-
 .head {
 	display: flex;
 	flex-wrap: wrap;
@@ -24,14 +20,14 @@
 
 .head h2,
 .caption strong {
-	font-family: "Capture Archivo", Arial, sans-serif;
+	font-family: var(--customer-font-display);
+
 	font-weight: 800;
 	line-height: 0.95;
-	letter-spacing: -0.02em;
+	letter-spacing: var(--customer-tracking-heading);
 }
 
 .section:dir(rtl) :is(.head h2, .caption strong) {
-	font-family: "Capture Noto Arabic", Arial, sans-serif;
 	line-height: 1.16;
 	letter-spacing: normal;
 }

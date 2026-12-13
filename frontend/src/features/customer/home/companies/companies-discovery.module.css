@@ -29,14 +29,9 @@
 	padding: clamp(24px, 5vh, 48px) var(--gutter) 0;
 }
 .header h2 {
-	font-family: "Capture Archivo", Arial, sans-serif;
 	font-size: clamp(30px, 4vw, 56px);
 	font-weight: 800;
 	line-height: 1;
-}
-.section:dir(rtl),
-.section:dir(rtl) .header h2 {
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
 }
 .scene {
 	position: relative;

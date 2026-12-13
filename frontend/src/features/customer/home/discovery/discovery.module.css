@@ -8,10 +8,6 @@
 	color: #f7f6f4;
 }
 
-.section:dir(rtl) {
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
-}
-
 .header {
 	display: flex;
 	align-items: end;
@@ -26,29 +22,24 @@
 	color: #ff7770;
 	font-size: 11px;
 	font-weight: 700;
-	letter-spacing: 0.14em;
+	letter-spacing: var(--customer-tracking-label-wide);
 }
 
 .header h3 {
 	display: flex;
 	align-items: baseline;
 	gap: 10px;
-	font-family: "Capture Archivo", Arial, sans-serif;
+
 	font-size: clamp(31px, 4.2vw, 63px);
 	font-weight: 800;
 	line-height: 1.04;
 }
 
-.section:dir(rtl) .header h3 {
-	font-family: "Capture Noto Arabic", Arial, sans-serif;
-}
-
 .header h3 span,
 .counter {
 	color: #c1bcb9;
-	font:
-		12px ui-monospace,
-		monospace;
+	font-size: var(--customer-size-caption);
+	font-variant-numeric: tabular-nums;
 }
 
 .header button {
@@ -227,4 +218,9 @@
 :global(.reduce-motion) :is(.tile, .revealContent, .progress span) {
 	animation: none;
 	transition: none;
+}
+
+/* Listing cards use a strong label in the title slot. */
+.section article:has(> button[aria-pressed]) > div > div > strong {
+	font-family: var(--customer-font-display);
 }

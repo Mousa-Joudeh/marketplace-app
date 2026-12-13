@@ -40,6 +40,13 @@
 	position: fixed;
 	z-index: 50;
 	inset: 0 0 auto;
+	background: transparent;
+	transition: background var(--customer-navbar-background-duration);
+}
+
+.bar[data-solid="true"] {
+	background: var(--customer-navbar-solid);
+	backdrop-filter: var(--customer-navbar-blur);
 }
 
 .top {
@@ -207,7 +214,6 @@
 }
 
 .panel:dir(rtl) .row {
-	font-family: Arial, sans-serif;
 	letter-spacing: normal;
 }
 
@@ -333,6 +339,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.bar {
+		transition: none;
+	}
 	.panel,
 	.panel *,
 	.header .openText {

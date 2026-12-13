@@ -9,10 +9,6 @@
 	color: #f7f6f4;
 }
 
-.section:dir(rtl) {
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
-}
-
 .pin {
 	position: sticky;
 	top: 0;
@@ -49,16 +45,15 @@
 
 .step :is(h2, h3) {
 	margin-block-end: 18px;
-	font-family: "Capture Archivo", Arial, sans-serif;
+
 	font-size: clamp(34px, 4.6vw, 76px);
 	font-weight: 800;
 	line-height: 0.95;
-	letter-spacing: -0.02em;
+	letter-spacing: var(--customer-tracking-heading);
 	text-wrap: balance;
 }
 
 .section:dir(rtl) .step :is(h2, h3) {
-	font-family: "Capture Noto Arabic", Arial, sans-serif;
 	line-height: 1.18;
 	letter-spacing: normal;
 }

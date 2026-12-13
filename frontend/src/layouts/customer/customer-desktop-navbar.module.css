@@ -26,14 +26,14 @@
 	line-height: 1.5;
 	white-space: nowrap;
 	transition:
-		background 300ms,
+		background var(--customer-navbar-background-duration),
 		padding 300ms var(--ease);
 }
 
 .nav[data-solid="true"] {
 	padding-block: 9px;
-	background: rgb(9 9 11 / 92%);
-	backdrop-filter: blur(10px);
+	background: var(--customer-navbar-solid);
+	backdrop-filter: var(--customer-navbar-blur);
 }
 
 .logo {

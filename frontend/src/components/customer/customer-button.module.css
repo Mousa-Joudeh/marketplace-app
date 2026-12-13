@@ -12,9 +12,9 @@
 	border-radius: var(--cta-radius, 4px);
 	background: var(--cta-surface, transparent);
 	color: inherit;
-	font-size: var(--cta-size, 14px);
-	font-weight: var(--cta-weight, 650);
-	line-height: 1.3;
+	font-size: var(--cta-size, var(--customer-size-control, 14px));
+	font-weight: var(--cta-weight, var(--customer-weight-control, 650));
+	line-height: var(--customer-line-ui, 1.3);
 	text-decoration: none;
 	transition:
 		background-color 350ms ease-in-out,

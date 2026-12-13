@@ -1,6 +1,6 @@
 import { CustomerButton } from "../../components/customer/customer-button.jsx";
 import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -74,9 +74,16 @@ export function CustomerMobileNavbar() {
 	const { openSearch } = useCustomerSearch();
 	const { t } = useTranslation();
 	const [menuOpen, setMenuOpen] = useState(false);
+	const [solid, setSolid] = useState(() => typeof window !== "undefined" && window.scrollY > 40);
 	const [active, setActive] = useState(null);
 	const close = useRef(null);
 	const previewHint = useId();
+
+	useEffect(() => {
+		const updateScroll = () => setSolid(window.scrollY > 40);
+		window.addEventListener("scroll", updateScroll, { passive: true });
+		return () => window.removeEventListener("scroll", updateScroll);
+	}, []);
 
 	function sectionLabel(section) {
 		const group = section === "creatives" || section === "companies" ? "customerNavbar" : "customerMobileNavbar";
@@ -94,6 +101,7 @@ export function CustomerMobileNavbar() {
 			<header className={styles.header}>
 				<nav
 					className={styles.bar}
+					data-solid={solid}
 					aria-label={t("customerNavbar.label")}
 				>
 					<MobileBrand link />

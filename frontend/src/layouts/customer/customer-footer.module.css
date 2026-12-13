@@ -27,9 +27,6 @@
 	background: var(--ink);
 	color: var(--paper);
 }
-.footer:dir(rtl) {
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
-}
 .recruit,
 .bottom {
 	display: flex;
@@ -53,6 +50,8 @@
 	padding-block: clamp(21px, 3.3vw, 42px);
 }
 .columns h2 {
+	font-family: var(--customer-font-ui);
+	line-height: var(--customer-line-ui);
 	margin-block-end: 5px;
 	font-size: clamp(13px, 1.3vw, 16px);
 	font-weight: 750;

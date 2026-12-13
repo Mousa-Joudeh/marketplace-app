@@ -1,3 +1,4 @@
+import "../../styles/customer-typography.css";
 import { CustomerFooter } from "./customer-footer.jsx";
 import { CustomerPublicScroll } from "./customer-public-scroll.jsx";
 import { createElement, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
@@ -24,9 +25,9 @@ function isMobileServerViewport() {
 	return false;
 }
 
-function MobileNavigation() {
+function CustomerNavigation() {
 	const isMobile = useSyncExternalStore(subscribeToMobileNav, isMobileViewport, isMobileServerViewport);
-	return isMobile && createElement(CustomerMobileNavbar);
+	return createElement(isMobile ? CustomerMobileNavbar : CustomerDesktopNavbar);
 }
 
 function CustomerPagePending() {
@@ -74,8 +75,7 @@ export function CustomerLayout() {
 			CustomerSearchProvider,
 			{ key: pathname },
 			pathname === "/" && createElement(CustomerPublicScroll),
-			pathname === "/" && createElement(CustomerDesktopNavbar),
-			pathname === "/" && createElement(MobileNavigation),
+			pathname === "/" && createElement(CustomerNavigation),
 			createElement(
 				"main",
 				{ id: "customer-main", ref: main, tabIndex: -1 },

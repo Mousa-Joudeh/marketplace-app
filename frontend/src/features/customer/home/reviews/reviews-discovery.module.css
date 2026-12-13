@@ -12,9 +12,6 @@
 	background: var(--ink);
 	color: var(--paper);
 }
-.section:dir(rtl) {
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
-}
 .heading {
 	position: relative;
 	z-index: 2;

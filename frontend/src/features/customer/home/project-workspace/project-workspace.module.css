@@ -75,16 +75,14 @@
 	pointer-events: none;
 }
 .content h2 {
-	font-family: "Capture Archivo", Arial, sans-serif;
 	font-size: clamp(33px, min(4.7vw, 9dvh), 70px);
 	font-weight: 850;
-	letter-spacing: -0.062em;
+	letter-spacing: var(--customer-tracking-tight);
 	line-height: 0.94;
 	text-wrap: balance;
 }
 .section:dir(rtl),
 .section:dir(rtl) .content h2 {
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
 	letter-spacing: normal;
 }
 .section:dir(rtl) .content h2 {
@@ -94,7 +92,7 @@
 	margin-block-end: 12px;
 	font-size: 11px;
 	font-weight: 750;
-	letter-spacing: 0.17em;
+	letter-spacing: var(--customer-tracking-label-wide);
 	color: var(--red);
 }
 .subtitle {
@@ -155,10 +153,10 @@
 	justify-content: space-between;
 	align-items: baseline;
 	gap: 4px;
-	font:
-		650 clamp(6px, 0.62vw, 11px) ui-monospace,
-		monospace;
-	letter-spacing: 0.07em;
+	font-weight: 650;
+	font-size: clamp(6px, 0.62vw, 11px);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: var(--customer-tracking-label);
 }
 .folio span:last-child {
 	direction: ltr;
@@ -180,9 +178,10 @@
 .briefPaper strong,
 .ticket strong,
 .folder > strong {
+	font-family: var(--customer-font-display);
 	font-size: clamp(11px, 2.4vw, 34px);
 	font-weight: 800;
-	letter-spacing: -0.055em;
+	letter-spacing: var(--customer-tracking-tight);
 	line-height: 0.98;
 }
 .section:dir(rtl) .briefPaper strong,
@@ -228,6 +227,7 @@
 	background: radial-gradient(ellipse at 55% 55%, #753026 0%, #291413 41%, #110e12 75%);
 }
 .prism > strong {
+	font-family: var(--customer-font-display);
 	position: relative;
 	font-size: clamp(9px, 1.65vw, 23px);
 	font-weight: 750;
@@ -312,9 +312,9 @@
 }
 .ticketStamp time {
 	direction: ltr;
-	font:
-		750 clamp(10px, 1.7vw, 24px) ui-monospace,
-		monospace;
+	font-weight: 750;
+	font-size: clamp(10px, 1.7vw, 24px);
+	font-variant-numeric: tabular-nums;
 	color: #82291f;
 }
 .ticketStamp i {

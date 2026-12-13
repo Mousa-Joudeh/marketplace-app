@@ -16,10 +16,9 @@
 .intro p:first-child,
 .number,
 .playback > span {
-	font-family: ui-monospace, monospace;
 	font-size: 12px;
 	font-weight: 650;
-	letter-spacing: 0.07em;
+	letter-spacing: var(--customer-tracking-label);
 }
 
 .intro p:first-child,
@@ -32,7 +31,7 @@
 	font-size: clamp(38px, 4.8vw, 76px);
 	font-weight: 850;
 	line-height: 1.04;
-	letter-spacing: -0.055em;
+	letter-spacing: var(--customer-tracking-tight);
 }
 
 .section:dir(rtl) .intro h2 {
@@ -166,6 +165,7 @@
 
 .resources button span:not(.highlight, .arrival),
 .resources button strong {
+	font-family: var(--customer-font-display);
 	display: block;
 	overflow-wrap: anywhere;
 }
@@ -230,6 +230,7 @@
 }
 
 .counterTotal {
+	font-variant-numeric: tabular-nums;
 	color: #77736e;
 }
 
@@ -345,6 +346,7 @@
 	display: block;
 }
 .slide figcaption strong {
+	font-family: var(--customer-font-display);
 	max-width: 20ch;
 	font-size: clamp(17px, 2.6vw, 41px);
 	font-weight: 700;

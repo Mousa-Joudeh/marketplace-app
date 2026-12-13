@@ -15,10 +15,10 @@
 }
 .header p,
 .index {
-	font:
-		650 12px ui-monospace,
-		monospace;
-	letter-spacing: 0.09em;
+	font-weight: 650;
+	font-size: var(--customer-size-caption);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: var(--customer-tracking-label);
 }
 .header p {
 	margin-block-end: 4px;
@@ -27,11 +27,8 @@
 .header h2 {
 	font-size: clamp(46px, 7vw, 108px);
 	line-height: 0.95;
-	letter-spacing: -0.065em;
+	letter-spacing: var(--customer-tracking-tight);
 	font-weight: 850;
-}
-.section:dir(rtl) {
-	font-family: "Capture Plex Arabic", Arial, sans-serif;
 }
 .section:dir(rtl) h2 {
 	letter-spacing: normal;
