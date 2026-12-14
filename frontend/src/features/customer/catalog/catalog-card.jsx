@@ -1,3 +1,4 @@
+import { providerPath } from "../../../config/customer-catalog.js";
 import { useId, useState } from "react";
 import {
 	ArrowUpRight,
@@ -35,7 +36,7 @@ const fieldIcons = {
 };
 const categoryIcons = { spaces: Camera, services: Clapperboard, packages: Boxes };
 
-function CatalogGallery({ images, title, language, focused, t }) {
+function CatalogGallery({ images, title, language, focused, t, mediaClassName }) {
 	const [{ index, direction }, setFrame] = useState({ index: 0, direction: 0 });
 	const total = images.length;
 	const active = index % (total || 1);
@@ -43,7 +44,7 @@ function CatalogGallery({ images, title, language, focused, t }) {
 		setFrame((frame) => ({ index: (frame.index + change + total) % total, direction: change }));
 	const number = new Intl.NumberFormat(language, { minimumIntegerDigits: 2 });
 	return (
-		<div className={styles.media}>
+		<div className={mediaClassName ? styles.media + " " + mediaClassName : styles.media}>
 			<div
 				className={styles.frameImage}
 				key={images[active]?.url}
@@ -162,7 +163,7 @@ function Rating({ rating, language, t }) {
 	);
 }
 
-export function CatalogCard({ kind, item, language, favorites, onPreview, t }) {
+export function CatalogCard({ kind, item, language, favorites, onPreview, t, mediaClassName }) {
 	const detailId = useId();
 	const [hovered, setHovered] = useState(false);
 	const [pin, setPin] = useState(null);
@@ -194,6 +195,7 @@ export function CatalogCard({ kind, item, language, favorites, onPreview, t }) {
 			}}
 		>
 			<CatalogGallery
+				mediaClassName={mediaClassName}
 				key={item.images.map((asset) => asset.url).join("|")}
 				images={item.images}
 				title={item.title}
@@ -290,7 +292,15 @@ export function CatalogCard({ kind, item, language, favorites, onPreview, t }) {
 				inert={!focused}
 			>
 				<h2>{item.title}</h2>
-				{item.provider?.display_name && <p className={styles.provider}>{item.provider.display_name}</p>}
+				{item.provider?.display_name && (
+					<p className={styles.provider}>
+						{providerPath(item.provider.slug) ? (
+							<Link to={providerPath(item.provider.slug)}>{item.provider.display_name}</Link>
+						) : (
+							item.provider.display_name
+						)}
+					</p>
+				)}
 				{facts.length > 0 && (
 					<ul className={styles.facts}>
 						{facts.map(([label, value, key]) => {

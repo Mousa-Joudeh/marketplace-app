@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { providerPath } from "../../../../config/customer-catalog.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
@@ -182,7 +184,15 @@ export function CompaniesDiscovery() {
 							exit={{ y: reduced ? 0 : -8 }}
 							transition={transition}
 						>
-							<h3>{current.name}</h3>
+							<h3>
+								<Link
+									to={providerPath(current.slug) ?? "/companies"}
+									onFocus={() => playback.setFocused(true)}
+									onBlur={() => playback.setFocused(false)}
+								>
+									{current.name}
+								</Link>
+							</h3>
 							{current.tagline && <p className={styles.tagline}>{current.tagline}</p>}
 							{(current.categories.length > 0 || current.city) && (
 								<p className={styles.details}>

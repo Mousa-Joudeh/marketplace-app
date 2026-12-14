@@ -8,6 +8,11 @@ export function providerDirectoryKindForPath(pathname) {
 	);
 }
 
+export const providerRoute = "/providers/:slug";
+export function providerPath(slug) {
+	return isCatalogSlug(slug) ? "/providers/" + encodeURIComponent(slug) : null;
+}
+
 export function listingPath(kind, slug) {
 	return catalogKinds.includes(kind) && isCatalogSlug(slug)
 		? catalogPaths[kind] + "/" + encodeURIComponent(slug)

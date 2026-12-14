@@ -1,14 +1,27 @@
+import { Link } from "react-router";
+import { providerPath } from "../../../config/customer-catalog.js";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getReviews } from "./listing-details-api.js";
 import styles from "./listing-details.module.css";
 
 export function ListingReviews({ item, t, language }) {
+	return (
+		<ReviewList
+			item={item}
+			t={t}
+			language={language}
+			queryKey={["listing-reviews", item.type, item.slug]}
+			load={(rating, page, signal) => getReviews(item, rating, page, signal)}
+		/>
+	);
+}
+export function ReviewList({ item, t, language, queryKey, load, heading }) {
 	const [rating, setRating] = useState(0);
 	const [page, setPage] = useState(1);
 	const { data, error, refetch } = useQuery({
-		queryKey: ["listing-reviews", item.type, item.slug, rating, page],
-		queryFn: ({ signal }) => getReviews(item, rating, page, signal),
+		queryKey: [...queryKey, rating, page],
+		queryFn: ({ signal }) => load(rating, page, signal),
 		retry: false,
 	});
 	function filter(value) {
@@ -22,17 +35,25 @@ export function ListingReviews({ item, t, language }) {
 			tabIndex={-1}
 		>
 			<div>
-				<div
-					className={styles.provider}
-					id="provider"
-					tabIndex={-1}
-				>
-					<span aria-hidden="true">{Array.from(item.provider.display_name || "")[0]}</span>
-					<div>
-						<small>{t("listing.provider")}</small>
-						<h3>{item.provider.display_name}</h3>
+				{item && (
+					<div
+						className={styles.provider}
+						id="provider"
+						tabIndex={-1}
+					>
+						<span aria-hidden="true">{Array.from(item.provider.display_name || "")[0]}</span>
+						<div>
+							<small>{t("listing.provider")}</small>
+							<h3>
+								{providerPath(item.provider.slug) ? (
+									<Link to={providerPath(item.provider.slug)}>{item.provider.display_name}</Link>
+								) : (
+									item.provider.display_name
+								)}
+							</h3>
+						</div>
 					</div>
-				</div>
+				)}
 				{data?.summary.count > 0 && (
 					<div className={styles.ratings}>
 						<button
@@ -40,7 +61,9 @@ export function ListingReviews({ item, t, language }) {
 							onClick={() => filter(0)}
 						>
 							<strong>{data.summary.average}</strong>
-							<span>{t("listing.all")} ({data.summary.count})</span>
+							<span>
+								{t("listing.all")} ({data.summary.count})
+							</span>
 						</button>
 						{data.summary.distribution
 							.slice()
@@ -63,7 +86,7 @@ export function ListingReviews({ item, t, language }) {
 				)}
 			</div>
 			<div aria-live="polite">
-				<h2>{t("listing.reviews")}</h2>
+				<h2>{heading ?? t("listing.reviews")}</h2>
 				{error ? (
 					<button onClick={() => refetch()}>
 						{t("listing.error")} · {t("customerCatalog.retry")}
@@ -71,7 +94,7 @@ export function ListingReviews({ item, t, language }) {
 				) : !data ? (
 					t("customerCatalog.loading")
 				) : !data.data.length ? (
-					t(data.summary.count ? "listing.none" : "listing.noReviews")
+					t(data.summary.count ? "listing.none" : item ? "listing.noReviews" : "canvas.noReviews")
 				) : (
 					data.data.map((review) => (
 						<article

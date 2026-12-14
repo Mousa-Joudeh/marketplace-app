@@ -2,13 +2,14 @@ import "../../styles/customer-typography.css";
 import { CustomerFooter } from "./customer-footer.jsx";
 import { CustomerPublicScroll } from "./customer-public-scroll.jsx";
 import { createElement, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from "react-router";
+import { matchPath, Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CustomerLocaleProvider } from "../../app/providers/customer-locale-provider.jsx";
 import { CustomerSearchProvider, useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { CustomerDesktopNavbar } from "./customer-desktop-navbar.jsx";
 import { CustomerMobileNavbar } from "./customer-mobile-navbar.jsx";
 import {
+	providerRoute,
 	catalogKindForPath,
 	homepageSearchPath,
 	listingKindForPath,
@@ -16,7 +17,7 @@ import {
 } from "../../config/customer-catalog.js";
 
 function catalogSurface(pathname) {
-	return catalogKindForPath(pathname) || listingKindForPath(pathname);
+	return matchPath(providerRoute, pathname) || catalogKindForPath(pathname) || listingKindForPath(pathname);
 }
 
 const mobileNavQuery = "(width <= 820px)";

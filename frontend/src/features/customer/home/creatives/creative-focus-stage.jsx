@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { providerPath } from "../../../../config/customer-catalog.js";
 import { useEffect, useRef, useState } from "react";
 import { loadCreativeWork } from "../../creatives/marketplace-creatives.js";
 import styles from "./creatives-discovery.module.css";
@@ -172,12 +174,14 @@ export function CreativeFocusStage({ items, reduced, label }) {
 						{items.map((item, index) => {
 							const cover = covers[item.slug];
 							return (
-								<article
+								<Link
+									to={providerPath(item.slug) ?? "/creatives"}
+									draggable={false}
 									key={item.slug}
 									data-creative={item.slug}
 									data-expanded={active === item.slug}
 									className={styles.card}
-									tabIndex={copy > 0 ? undefined : -1}
+									tabIndex={copy > 0 ? -1 : 0}
 									onPointerEnter={(event) => {
 										if (event.pointerType === "mouse") setHovered(item.slug);
 									}}
@@ -216,7 +220,7 @@ export function CreativeFocusStage({ items, reduced, label }) {
 										</div>
 									</div>
 									{item.tagline && <p className={styles.tagline}>{item.tagline}</p>}
-								</article>
+								</Link>
 							);
 						})}
 					</div>

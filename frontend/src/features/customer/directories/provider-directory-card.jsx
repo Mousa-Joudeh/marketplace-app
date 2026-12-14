@@ -1,10 +1,12 @@
 import { useId, useState } from "react";
 import { ArrowRight, Image as ImageIcon, MapPin, Star } from "lucide-react";
-import { catalogKinds } from "../../../config/customer-catalog.js";
+import { Link, useInRouterContext } from "react-router";
+import { providerPath, catalogKinds } from "../../../config/customer-catalog.js";
 import { portfolioImages } from "./provider-directory-api.js";
 import styles from "./provider-directory.module.css";
 
 export function ProviderDirectoryCard({ provider, language, t }) {
+	const path = useInRouterContext() && providerPath(provider.slug);
 	const portfolio = useId();
 	const [expanded, setExpanded] = useState(false);
 	const [failedImages, setFailedImages] = useState([]);
@@ -17,6 +19,7 @@ export function ProviderDirectoryCard({ provider, language, t }) {
 	const specializations = Array.isArray(provider.specializations) ? provider.specializations : [];
 	return (
 		<article
+			style={{ position: "relative" }}
 			className={styles.card}
 			data-provider-type={provider.type}
 			onPointerEnter={(event) => {
@@ -71,6 +74,7 @@ export function ProviderDirectoryCard({ provider, language, t }) {
 						</span>
 						<button
 							type="button"
+							style={{ zIndex: 2 }}
 							className={styles.aperture}
 							aria-label={t("preview", { name: name || "" })}
 							aria-expanded={isOpen}
@@ -113,6 +117,13 @@ export function ProviderDirectoryCard({ provider, language, t }) {
 						)
 					)}
 				</div>
+				{path && (
+					<Link
+						to={path}
+						aria-label={name || provider.slug}
+						style={{ position: "absolute", inset: 0, zIndex: 1, borderRadius: 8 }}
+					/>
+				)}
 				{name && <h2 dir="auto">{name}</h2>}
 				{provider.tagline && (
 					<p

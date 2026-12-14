@@ -4,7 +4,7 @@ import { useLocation, useParams, Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ArrowDownRight, Heart, Share2, ArrowUpRight } from "lucide-react";
-import { catalogPaths, listingKindForPath, listingPath } from "../../../config/customer-catalog.js";
+import { providerPath, catalogPaths, listingKindForPath, listingPath } from "../../../config/customer-catalog.js";
 import { CustomerButton } from "../../../components/customer/customer-button.jsx";
 import { customerLoginPath } from "../../../app/router/guards/require-customer.jsx";
 import { loadCatalogDetail } from "../catalog/catalog-api.js";
@@ -176,9 +176,9 @@ function Details({ item, language, t }) {
 									})
 								: t("customerCatalog.unrated")}
 						</a>
-						<a href="#provider">
+						<Link to={providerPath(provider.slug) ?? "#provider"}>
 							{provider.display_name} <ArrowUpRight size={14} />
-						</a>
+						</Link>
 					</div>
 					{item.description && <p className={styles.intro}>{item.description}</p>}
 					<div className={styles.price}>

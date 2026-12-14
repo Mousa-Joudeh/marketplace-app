@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { useTranslation } from "react-i18next";
-import { catalogKinds, catalogPaths, providerDirectoryPaths } from "../../config/customer-catalog.js";
+import { providerRoute, catalogKinds, catalogPaths, providerDirectoryPaths } from "../../config/customer-catalog.js";
 import { customerResetPath } from "../../features/auth/customer-reset-link.js";
 import { customerLoginPath, loadCustomerAccess, RequireCustomer } from "./guards/require-customer.jsx";
 
@@ -41,6 +41,10 @@ export const customerRoutes = {
 			ErrorBoundary: CustomerRouteError,
 			children: [
 				{ index: true, lazy: () => import("../../pages/customer/customer-home.jsx") },
+				{
+					path: providerRoute,
+					lazy: () => import("../../features/customer/provider-profile/provider-profile-page.jsx"),
+				},
 				...catalogKinds.map((kind) => ({
 					path: catalogPaths[kind] + "/:slug",
 					lazy: () => import("../../features/customer/listing-details/listing-details-page.jsx"),

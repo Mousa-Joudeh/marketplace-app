@@ -4,7 +4,6 @@
 	}
 	.recruit p {
 		opacity: var(--footer-label-progress, 1);
-		transform: translateY(calc(48px * (1 - var(--footer-label-progress, 1))));
 	}
 	:global(#customer-main[data-footer-reveal]):has(+ .footer):not(:focus-within) {
 		transform-origin: center;
