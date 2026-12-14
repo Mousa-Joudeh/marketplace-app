@@ -30,16 +30,21 @@ final class ProviderPortfolio
 
     public function __construct(private ProviderImageStorage $images) {}
 
-    public function list(ProviderProfile $profile, array $query): LengthAwarePaginator
+    public function list(ProviderProfile $profile, array $query, bool $includeListingKeys = false): LengthAwarePaginator
     {
         $items = $profile->portfolioItems();
         if (isset($query['media_type'])) {
             $items->where('media_type', $query['media_type']);
         }
 
+        $columns = ['id', 'provider_profile_id', 'title', 'description', 'media_type', 'media_reference', 'sort_order', 'is_featured'];
+        if ($includeListingKeys) {
+            $columns = [...$columns, 'space_id', 'service_id', 'package_id'];
+        }
+
         return $items->orderBy('sort_order')->orderBy('id')->paginate(
             (int) ($query['per_page'] ?? 20),
-            ['id', 'provider_profile_id', 'title', 'description', 'media_type', 'media_reference', 'sort_order', 'is_featured'],
+            $columns,
             'page',
             (int) ($query['page'] ?? 1),
         );

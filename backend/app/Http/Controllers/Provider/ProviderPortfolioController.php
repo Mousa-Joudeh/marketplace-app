@@ -6,6 +6,7 @@ use App\Http\Requests\Provider\ProviderListRequest;
 use App\Http\Requests\Provider\SavePortfolioItemRequest;
 use App\Http\Resources\Provider\ProviderPortfolioItemResource;
 use App\Models\ProviderProfile;
+use App\Services\Catalog\PublicCatalog;
 use App\Services\Provider\ProviderPortfolio;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,11 +21,11 @@ final class ProviderPortfolioController
         return $this->indexResponse($request, $profile, $portfolio);
     }
 
-    public function publicIndex(ProviderListRequest $request, string $slug, ProviderPortfolio $portfolio): JsonResponse
+    public function publicIndex(ProviderListRequest $request, string $slug, ProviderPortfolio $portfolio, PublicCatalog $catalog): JsonResponse
     {
         $profile = ProviderProfile::query()->operational()->where('slug', $slug)->firstOrFail();
 
-        return $this->indexResponse($request, $profile, $portfolio);
+        return $this->indexResponse($request, $profile, $portfolio, $catalog);
     }
 
     public function store(SavePortfolioItemRequest $request, ProviderPortfolio $portfolio): JsonResponse
@@ -60,10 +61,18 @@ final class ProviderPortfolioController
         ]);
     }
 
-    private function indexResponse(ProviderListRequest $request, ProviderProfile $profile, ProviderPortfolio $portfolio): JsonResponse
+    private function indexResponse(ProviderListRequest $request, ProviderProfile $profile, ProviderPortfolio $portfolio, ?PublicCatalog $catalog = null): JsonResponse
     {
-        $page = $portfolio->list($profile, $request->validated());
-        $page->through(fn ($item) => (new ProviderPortfolioItemResource($item->setRelation('providerProfile', $profile)))->resolve($request));
+        $page = $portfolio->list($profile, $request->validated(), includeListingKeys: $catalog !== null);
+        $links = $catalog?->portfolioListingLinks($profile, $page->getCollection()) ?? [];
+        $page->through(function ($item) use ($request, $profile, $links): array {
+            $data = (new ProviderPortfolioItemResource($item->setRelation('providerProfile', $profile)))->resolve($request);
+            if (isset($links[$item->id])) {
+                $data['listing_links'] = $links[$item->id];
+            }
+
+            return $data;
+        });
 
         return response()->json([
             'data' => $page->items(),

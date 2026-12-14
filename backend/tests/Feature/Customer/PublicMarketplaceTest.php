@@ -57,6 +57,8 @@ final class PublicMarketplaceTest extends TestCase
         $this->getJson($url.'&category='.$specialty->slug.'&listing_type=services&type=creative')->assertOk()
             ->assertJsonPath('total', 1)->assertJsonPath('data.0.listing_counts', ['spaces' => 1, 'services' => 1, 'packages' => 1])
             ->assertJsonPath('data.0.specializations', [['slug' => $other->slug, 'name' => $other->name], ['slug' => $specialty->slug, 'name' => $specialty->name]]);
+        $this->getJson('/api/providers/'.$company->slug)->assertOk()->assertJsonPath('data.type', 'company')
+            ->assertJsonPath('data.listing_counts', ['spaces' => 0, 'services' => 0, 'packages' => 1]);
         $this->getJson('/api/marketplace/providers?lang=ar&search='.urlencode('تنقيح '.$tag))->assertOk()->assertJsonPath('total', 2);
         foreach ([$private, $inactive] as $excluded) {
             $this->getJson($url.'&category='.$excluded->slug)->assertOk()->assertJsonPath('total', 0);
@@ -88,7 +90,20 @@ final class PublicMarketplaceTest extends TestCase
         }
 
         $url = '/api/marketplace/providers?search='.urlencode($tag);
-        $summary = $this->getJson('/api/marketplace/providers/'.$high->slug.'/reviews')->assertOk()->json('summary');
+        $buckets = fn (array $counts) => array_map(fn (int $rating) => ['rating' => $rating, 'count' => $counts[$rating] ?? 0], range(1, 5));
+        $summary = $this->getJson('/api/marketplace/providers/'.$high->slug.'/reviews')->assertOk()
+            ->assertJsonPath('summary.count', 1)->assertJsonPath('summary.average', 5)
+            ->assertJsonPath('summary.distribution', $buckets([5 => 1]))->json('summary');
+        $this->getJson('/api/providers/'.$many->slug)->assertOk()
+            ->assertJsonPath('data.rating', ['average' => 3.5, 'count' => 2]);
+        $reviews = '/api/marketplace/providers/'.$many->slug.'/reviews?rating=4&per_page=1';
+        $filteredSummary = ['count' => 2, 'average' => 3.5, 'distribution' => $buckets([3 => 1, 4 => 1])];
+        $this->getJson($reviews)->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.rating', 4)
+            ->assertJsonPath('summary', $filteredSummary);
+        $this->getJson($reviews.'&page=2')->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data', [])
+            ->assertJsonPath('summary', $filteredSummary);
+        $this->getJson('/api/marketplace/providers/'.$unrated->slug.'/reviews')->assertOk()->assertJsonPath('total', 0)
+            ->assertJsonPath('summary', ['count' => 0, 'average' => null, 'distribution' => $buckets([])]);
         $this->getJson($url.'&min_rating=3.5&sort=-rating&per_page=1')->assertOk()
             ->assertJsonPath('total', 2)->assertJsonPath('data.0.slug', $high->slug)
             ->assertJsonPath('data.0.rating.average', $summary['average'])->assertJsonPath('data.0.rating.count', $summary['count']);

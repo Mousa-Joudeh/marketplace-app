@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Provider;
 
+use App\Models\Category;
 use App\Models\ProviderPortfolioItem;
 use App\Models\ProviderProfile;
 use App\Models\User;
@@ -169,6 +170,67 @@ final class ProviderPortfolioTest extends TestCase
         $this->assertSame('https://player.vimeo.com/video/12345678', $video->fresh()->media_reference);
     }
 
+    public function test_public_listing_links_require_ownership_and_catalog_eligibility(): void
+    {
+        [$owner, $profile] = $this->provider();
+        [, $other] = $this->provider();
+        $category = Category::create(['name' => 'Portfolio category', 'slug' => (string) Str::ulid(), 'is_active' => true]);
+        $inactive = Category::create(['name' => 'Inactive category', 'slug' => (string) Str::ulid(), 'is_active' => false]);
+        $space = fn (ProviderProfile $provider, Category $category, array $fields = []) => $provider->spaces()->forceCreate($fields + [
+            'category_id' => $category->id, 'slug' => (string) Str::ulid(), 'title' => 'Portfolio space', 'status' => 'published',
+            'hourly_rate' => 25, 'capacity' => 8, 'address' => 'Fixture', 'city' => 'Amman',
+        ]);
+        $eligible = $space($profile, $category, ['provider_managed' => true]);
+        $foreign = $space($other, $category);
+        $deleted = $space($profile, $category);
+        $deleted->delete();
+        $service = $profile->services()->forceCreate([
+            'category_id' => $category->id, 'slug' => (string) Str::ulid(), 'title' => 'Hidden service', 'status' => 'hidden',
+            'service_kind' => 'editing', 'location_mode' => 'remote', 'pricing_unit' => 'fixed', 'price' => 50, 'is_addon_only' => false,
+            'provider_managed' => true,
+        ]);
+        $package = $profile->packages()->forceCreate([
+            'category_id' => $inactive->id, 'slug' => (string) Str::ulid(), 'title' => 'Inactive package',
+            'status' => 'published', 'price' => 100, 'deliverables' => 'Fixture package description', 'provider_managed' => true,
+        ]);
+        $url = '/api/providers/'.$profile->slug.'/portfolio';
+        $this->getJson($url)->assertOk()->assertJsonPath('data', []);
+
+        foreach ([
+            ['space_id' => $eligible->id, 'service_id' => $service->id, 'package_id' => $package->id],
+            ['space_id' => $foreign->id],
+            ['space_id' => $deleted->id],
+            [],
+        ] as $order => $links) {
+            $profile->portfolioItems()->forceCreate($links + [
+                'title' => 'Portfolio fixture', 'media_type' => 'video', 'media_reference' => self::VIMEO, 'sort_order' => $order,
+            ]);
+        }
+
+        $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 4)
+            ->assertJsonPath('data.0.listing_links', [['type' => 'spaces', 'slug' => $eligible->slug]])
+            ->assertJsonMissingPath('data.0.space_id')->assertJsonMissingPath('data.0.media_reference')
+            ->assertJsonMissingPath('data.1.listing_links')->assertJsonMissingPath('data.2.listing_links')
+            ->assertJsonMissingPath('data.3.listing_links');
+
+        $service->forceFill(['status' => 'published'])->saveOrFail();
+        $inactive->forceFill(['is_active' => true])->saveOrFail();
+        $this->getJson($url.'?per_page=1')->assertOk()->assertJsonPath('meta.last_page', 4)
+            ->assertJsonPath('data.0.listing_links', [
+                ['type' => 'spaces', 'slug' => $eligible->slug],
+                ['type' => 'services', 'slug' => $service->slug],
+                ['type' => 'packages', 'slug' => $package->slug],
+            ]);
+
+        $this->asUser($owner);
+        $this->getJson(self::PORTFOLIO)->assertOk()->assertJsonPath('meta.total', 4)
+            ->assertJsonMissingPath('data.0.listing_links')->assertJsonMissingPath('data.0.space_id');
+
+        $profile->forceFill(['provider_type' => null])->saveOrFail();
+        $owner->forceFill(['email_verified_at' => null])->saveOrFail();
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('data.0.listing_links');
+    }
+
     public function test_independent_sessions_cannot_exceed_the_live_portfolio_cap(): void
     {
         $db = DB::build(DB::connection()->getConfig());
@@ -244,17 +306,16 @@ final class ProviderPortfolioTest extends TestCase
     {
         $code = <<<'PHP'
             require 'vendor/autoload.php';
-            $app = require 'bootstrap/app.php';
-            $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-            $kernel->bootstrap();
-            $db = $app->make('db')->connection();
-            $server = $db->selectOne('SELECT CONNECTION_ID() id, VERSION() version, DATABASE() schema_name, @@port port, @@server_uuid uuid, CURRENT_USER() account, CURRENT_ROLE() active_role');
-            if (!$app->environment('testing') || $db->getDriverName() !== 'mysql' || $db->getConfig('host') !== '127.0.0.1'
-                || (int) $server->port !== 33319 || $server->schema_name !== 'marketplace_app_provider_test'
-                || $server->version !== '8.0.46' || $server->uuid !== getenv('CONCURRENCY_TEST_DB_SERVER_UUID')
-                || !str_starts_with($server->account, $db->getConfig('username').'@') || $server->active_role !== 'NONE') {
+            $test = new class('portfolioWorker') extends Tests\TestCase {};
+            try {
+                $app = $test->createApplication();
+                $db = $app->make('db')->connection();
+                $server = $db->selectOne('SELECT CONNECTION_ID() AS id', [], false);
+            } catch (RuntimeException) {
+                fwrite(STDERR, 'Portfolio worker could not verify the isolated MySQL target.'.PHP_EOL);
                 exit(2);
             }
+            $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
             $request = Illuminate\Http\Request::create('/api/provider/profile/portfolio', 'POST', [
                 'title' => 'Synthetic cap competitor', 'media_type' => 'video', 'video_url' => 'https://vimeo.com/12345678',
             ], server: ['HTTP_ACCEPT' => 'application/json']);
@@ -267,7 +328,13 @@ final class ProviderPortfolioTest extends TestCase
             echo 'RESULT='.$response->getStatusCode().PHP_EOL;
             PHP;
 
-        return new Process([PHP_BINARY, '-r', $code, '--', (string) $ownerId], base_path(), timeout: 15);
+        $target = [
+            'CONCURRENCY_TEST_DB_DATABASE' => getenv('CONCURRENCY_TEST_DB_DATABASE'),
+            'CONCURRENCY_TEST_DB_PORT' => getenv('CONCURRENCY_TEST_DB_PORT'),
+            'CONCURRENCY_TEST_DB_SERVER_UUID' => getenv('CONCURRENCY_TEST_DB_SERVER_UUID'),
+        ];
+
+        return new Process([PHP_BINARY, '-r', $code, '--', (string) $ownerId], base_path(), $target, timeout: 15);
     }
 
     private function provider(): array

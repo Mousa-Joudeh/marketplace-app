@@ -80,24 +80,11 @@ final class MarketplaceController
 
         return response()->json($catalog->providerDirectory($filters)->through(fn (ProviderProfile $provider) => [
             'slug' => $provider->slug,
-            'type' => match ($provider->provider_type) {
-                'individual' => 'creative',
-                'business' => 'company',
-                default => null,
-            },
             'display_name' => ProviderProfileSummary::publicText($provider->display_name),
             'city' => ProviderProfileSummary::publicText($provider->city),
             'tagline' => ProviderProfileSummary::publicText($provider->tagline),
-            'listing_counts' => [
-                'spaces' => (int) $provider->spaces_count,
-                'services' => (int) $provider->services_count,
-                'packages' => (int) $provider->packages_count,
-            ],
-            'rating' => [
-                'average' => $provider->rating_average === null ? null : round((float) $provider->rating_average, 2),
-                'count' => (int) $provider->rating_count,
-            ],
-            'specializations' => $provider->directorySpecializations->map(fn (Category $category) => [
+            ...PublicCatalog::providerMetrics($provider),
+            'specializations' => $provider->publicSpecializations->map(fn (Category $category) => [
                 'slug' => $category->slug,
                 'name' => PublicCatalog::localized($category, 'name', $filters['lang'] ?? null),
             ])->all(),
@@ -107,39 +94,34 @@ final class MarketplaceController
 
     public function reviews(MarketplaceListRequest $request, PublicCatalog $catalog, string $slug): JsonResponse
     {
-        $provider = $catalog->providers()->where('slug', $slug)->firstOrFail();
-        abort_unless($provider->slug === $slug, 404);
-        $filters = $request->validated();
-        $published = $catalog->providerReviews($provider);
-        $summary = (clone $published)->count();
-        $average = (clone $published)->avg('rating');
-        if (isset($filters['rating'])) {
-            $published->where('rating', $filters['rating']);
-        }
+        [$published, $distribution] = $catalog->providerReviews($slug);
 
-        return response()->json($this->publicReviewPage($published, $filters['per_page'] ?? 15) + [
-            'summary' => ['count' => $summary, 'average' => $average === null ? null : round((float) $average, 2)],
-        ]);
+        return $this->reviewResponse($published, $distribution, $request->validated());
     }
 
     public function listingReviews(MarketplaceListRequest $request, PublicCatalog $catalog, string $type, string $slug): JsonResponse
     {
         return DB::transaction(function () use ($request, $catalog, $type, $slug): JsonResponse {
-            $filters = $request->validated();
             [$published, $distribution] = $catalog->listingReviews($type, $slug);
-            $total = $weighted = 0;
-            foreach ($distribution as $bucket) {
-                $total += $bucket['count'];
-                $weighted += $bucket['rating'] * $bucket['count'];
-            }
-            if (isset($filters['rating'])) {
-                $published->where('rating', $filters['rating']);
-            }
 
-            return response()->json($this->publicReviewPage($published, $filters['per_page'] ?? 15) + [
-                'summary' => ['count' => $total, 'average' => $total === 0 ? null : round($weighted / $total, 2), 'distribution' => $distribution],
-            ]);
+            return $this->reviewResponse($published, $distribution, $request->validated());
         });
+    }
+
+    private function reviewResponse(Builder $published, array $distribution, array $filters): JsonResponse
+    {
+        $total = $weighted = 0;
+        foreach ($distribution as $bucket) {
+            $total += $bucket['count'];
+            $weighted += $bucket['rating'] * $bucket['count'];
+        }
+        if (isset($filters['rating'])) {
+            $published->where('rating', $filters['rating']);
+        }
+
+        return response()->json($this->publicReviewPage($published, $filters['per_page'] ?? 15) + [
+            'summary' => ['count' => $total, 'average' => $total === 0 ? null : round($weighted / $total, 2), 'distribution' => $distribution],
+        ]);
     }
 
     private function publicReviewPage(Builder $reviews, int $perPage): array

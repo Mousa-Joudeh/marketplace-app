@@ -28,7 +28,8 @@ final class ProviderProfileTest extends TestCase
         $this->getJson(self::PROFILE)->assertOk()->assertJsonPath('data.completion', [
             'completed' => 2, 'total' => 4, 'percent' => 50, 'missing_fields' => ['tagline', 'bio'],
         ])->assertJsonMissingPath('data.legal_name')->assertJsonMissingPath('data.public_address')
-            ->assertJsonMissingPath('data.instagram_url');
+            ->assertJsonMissingPath('data.instagram_url')->assertJsonMissingPath('data.type')
+            ->assertJsonMissingPath('data.listing_counts')->assertJsonMissingPath('data.rating');
         $this->patchJson(self::PROFILE, ['tagline' => 'Production and studio hire', 'bio' => 'A space for local creators.', 'district' => 'Abdali'])
             ->assertOk()->assertJsonPath('data.completion.percent', 100)->assertJsonPath('data.district', 'Abdali');
         $this->patchJson(self::PROFILE, ['bio' => null])->assertOk()->assertJsonPath('data.completion.percent', 75);
@@ -47,6 +48,8 @@ final class ProviderProfileTest extends TestCase
             'id' => (string) $profile->id, 'slug' => $profile->slug,
             'display_name' => 'Synthetic Studio', 'city' => 'Amman', 'district' => 'Abdali',
             'tagline' => 'Production and studio hire', 'bio' => null, 'categories' => [], 'categories_has_more' => false,
+            'type' => 'creative', 'listing_counts' => ['spaces' => 0, 'services' => 0, 'packages' => 0],
+            'rating' => ['average' => null, 'count' => 0],
         ]]);
     }
 
@@ -82,7 +85,8 @@ final class ProviderProfileTest extends TestCase
         $url = '/api/providers/'.$profile->slug;
         $this->getJson($url)->assertOk()->assertJsonCount(2, 'data.categories')
             ->assertJsonPath('data.categories.0.name', 'Alpha')->assertJsonPath('data.categories.1.name', 'Beta')
-            ->assertJsonPath('data.categories_has_more', false);
+            ->assertJsonPath('data.categories_has_more', false)
+            ->assertJsonPath('data.listing_counts', ['spaces' => 1, 'services' => 1, 'packages' => 1]);
 
         foreach (range(1, 49) as $number) {
             $this->space($profile, $this->category(sprintf('Category %02d', $number)));
@@ -98,8 +102,12 @@ final class ProviderProfileTest extends TestCase
         $this->getJson($url)->assertNotFound();
         $this->actingAs($owner, 'web')->getJson(self::PROFILE)->assertForbidden();
 
+        $this->space($profile, $this->category('Unmanaged'))->forceFill(['provider_managed' => false])->saveOrFail();
+        $this->space($profile, $this->category('Managed'))->forceFill(['provider_managed' => true])->saveOrFail();
         $profile->forceFill(['provider_type' => null])->saveOrFail();
-        $this->getJson($url)->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonStructure(['data' => ['type']])->assertJsonPath('data.type', null)
+            ->assertJsonPath('data.listing_counts.spaces', 1)->assertJsonCount(1, 'data.categories')
+            ->assertJsonPath('data.categories.0.name', 'Unmanaged');
         $profile->forceFill(['reviewed_at' => now()])->saveOrFail();
         $this->getJson($url)->assertNotFound();
         $owner->markEmailAsVerified();

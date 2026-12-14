@@ -354,9 +354,22 @@ final class PublicCatalog
         return ProviderProfile::query()->operational();
     }
 
-    public function providerReviews(ProviderProfile $provider): Builder
+    public function providerReviews(string $slug): array
     {
-        return $this->publishedProviderReviews()->whereIn('booking_id', $provider->bookings()->select('bookings.id'));
+        $buckets = [];
+        foreach (range(1, 5) as $rating) {
+            $buckets["bookings as rating_{$rating}_count"] = fn (Builder $bookings) => $this->joinPublishedProviderReviews($bookings)
+                ->where('public_reviews.rating', $rating);
+        }
+        $provider = $this->providers()->withCount($buckets)->where('slug', $slug)->firstOrFail();
+        abort_unless($provider->slug === $slug, 404);
+
+        $distribution = [];
+        foreach (range(1, 5) as $rating) {
+            $distribution[] = ['rating' => $rating, 'count' => (int) $provider->{"rating_{$rating}_count"}];
+        }
+
+        return [$this->publishedProviderReviews()->whereIn('booking_id', $provider->bookings()->select('bookings.id')), $distribution];
     }
 
     private function publishedProviderReviews(): Builder
@@ -364,17 +377,55 @@ final class PublicCatalog
         return Review::query()->where('status', 'published')->whereBetween('rating', [1, 5]);
     }
 
-    public function providerDirectory(array $filters): LengthAwarePaginator
+    private function joinPublishedProviderReviews(Builder $bookings): Builder
     {
-        $types = array_keys(self::TYPES);
-        $query = $this->providers()->select(['id', 'slug', 'provider_type', 'display_name', 'city', 'tagline'])
-            ->withCount(array_fill_keys($types, $this->applyListingEligibility(...)));
-        $reviews = fn (Builder $bookings) => $bookings->joinSub(
+        return $bookings->joinSub(
             $this->publishedProviderReviews()->select('booking_id', 'rating'),
             'public_reviews', 'public_reviews.booking_id', '=', 'bookings.id',
         );
-        $query->withAvg(['bookings as rating_average' => $reviews], 'public_reviews.rating')
+    }
+
+    private function withProviderMetrics(Builder $query): Builder
+    {
+        $reviews = $this->joinPublishedProviderReviews(...);
+
+        return $query->withCount(array_fill_keys(array_keys(self::TYPES), $this->applyListingEligibility(...)))
+            ->withAvg(['bookings as rating_average' => $reviews], 'public_reviews.rating')
             ->withCount(['bookings as rating_count' => $reviews]);
+    }
+
+    public function providerProfile(string $slug): ProviderProfile
+    {
+        $provider = $this->withProviderMetrics($this->providers())->where('slug', $slug)->firstOrFail();
+        $this->loadProviderSpecializations(new Collection([$provider]), 51);
+
+        return $provider;
+    }
+
+    public static function providerMetrics(ProviderProfile $provider): array
+    {
+        return [
+            'type' => match ($provider->provider_type) {
+                'individual' => 'creative',
+                'business' => 'company',
+                default => null,
+            },
+            'listing_counts' => [
+                'spaces' => (int) $provider->spaces_count,
+                'services' => (int) $provider->services_count,
+                'packages' => (int) $provider->packages_count,
+            ],
+            'rating' => [
+                'average' => $provider->rating_average === null ? null : round((float) $provider->rating_average, 2),
+                'count' => (int) $provider->rating_count,
+            ],
+        ];
+    }
+
+    public function providerDirectory(array $filters): LengthAwarePaginator
+    {
+        $types = array_keys(self::TYPES);
+        $query = $this->withProviderMetrics($this->providers()->select(['id', 'slug', 'provider_type', 'display_name', 'city', 'tagline']));
 
         if (isset($filters['type'])) {
             $query->where('provider_type', $filters['type'] === 'creative' ? 'individual' : 'business');
@@ -419,19 +470,19 @@ final class PublicCatalog
             default => 'display_name',
         };
         if ($sort === 'rating') {
-            $query->withExists(['bookings as has_rating' => $reviews])->orderByDesc('has_rating');
+            $query->withExists(['bookings as has_rating' => $this->joinPublishedProviderReviews(...)])->orderByDesc('has_rating');
         }
         $page = $query->orderBy($column, $direction)->orderBy('id', $direction)
             ->paginate($filters['per_page'] ?? 15)->withQueryString();
 
         $providers = $page->getCollection();
-        $this->loadDirectorySpecializations($providers);
+        $this->loadProviderSpecializations($providers, 12);
         $this->loadDirectoryPortfolio($providers);
 
         return $page;
     }
 
-    private function loadDirectorySpecializations(Collection $providers): void
+    private function loadProviderSpecializations(Collection $providers, int $limit): void
     {
         if ($providers->isEmpty()) {
             return;
@@ -442,12 +493,33 @@ final class PublicCatalog
         $pairs = $categories('spaces')->union($categories('services'))->union($categories('packages'));
         $specializations = Category::query()->joinSub($pairs, 'public_categories', 'public_categories.category_id', '=', 'categories.id')
             ->select('categories.id', 'categories.slug', 'categories.name', 'categories.translations', 'public_categories.provider_profile_id')
-            ->orderBy('categories.name')->orderBy('categories.id')->groupLimit(12, 'public_categories.provider_profile_id')
+            ->orderBy('categories.name')->orderBy('categories.id')->groupLimit($limit, 'public_categories.provider_profile_id')
             ->get()->groupBy('provider_profile_id');
 
         foreach ($providers as $provider) {
-            $provider->setRelation('directorySpecializations', $specializations->get($provider->id, collect()));
+            $provider->setRelation('publicSpecializations', $specializations->get($provider->id, collect()));
         }
+    }
+
+    public function portfolioListingLinks(ProviderProfile $provider, Collection $items): array
+    {
+        $links = [];
+        foreach (['spaces' => 'space_id', 'services' => 'service_id', 'packages' => 'package_id'] as $type => $key) {
+            $ids = $items->pluck($key)->filter()->unique();
+            if ($ids->isEmpty()) {
+                continue;
+            }
+
+            $slugs = $this->eligible($type)->where('provider_profile_id', $provider->id)->whereIn('id', $ids)->pluck('slug', 'id');
+            foreach ($items as $item) {
+                $slug = $slugs->get($item->{$key});
+                if ($slug !== null) {
+                    $links[$item->id][] = ['type' => $type, 'slug' => $slug];
+                }
+            }
+        }
+
+        return $links;
     }
 
     private function loadDirectoryPortfolio(Collection $providers): void
