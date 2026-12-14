@@ -30,6 +30,10 @@ export function catalogListing(kind, row) {
 
 export async function loadCatalog(kind, query, signal) {
 	const response = await request(listingPath(kind) + "?" + query, { signal });
+	return catalogPage(kind, response);
+}
+
+export function catalogPage(kind, response) {
 	const meta = response?.meta;
 	if (
 		!Array.isArray(response?.data) ||
@@ -38,6 +42,11 @@ export async function loadCatalog(kind, query, signal) {
 		throw new Error("Invalid catalog page");
 	}
 	return { listings: response.data.map((row) => catalogListing(kind, row)), meta };
+}
+
+export async function loadMixedCatalog(query, signal) {
+	const response = await request(root + "/listings?" + query, { signal });
+	return response?.data;
 }
 
 export async function loadCatalogDetail(kind, slug, language, signal) {

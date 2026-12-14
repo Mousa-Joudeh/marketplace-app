@@ -1,4 +1,4 @@
-import { providerPath } from "../../../config/customer-catalog.js";
+import { listingPath, providerPath } from "../../../config/customer-catalog.js";
 import { useId, useState } from "react";
 import {
 	ArrowUpRight,
@@ -163,7 +163,7 @@ function Rating({ rating, language, t }) {
 	);
 }
 
-export function CatalogCard({ kind, item, language, favorites, onPreview, t, mediaClassName }) {
+export function CatalogCard({ kind, item, language, favorites, onPreview, detailLink = false, t, mediaClassName }) {
 	const detailId = useId();
 	const [hovered, setHovered] = useState(false);
 	const [pin, setPin] = useState(null);
@@ -180,7 +180,10 @@ export function CatalogCard({ kind, item, language, favorites, onPreview, t, med
 			: categoryIcons[kind];
 	const FocusIcon = focused ? PanelTopClose : Focus;
 	const addOn = kind === "services" && item.pricing?.add_on_only === true;
-	const preview = (event) => onPreview(event, item);
+	const preview = detailLink
+		? { to: listingPath(kind, item.slug) }
+		: { type: "button", onClick: (event) => onPreview?.(event, item) };
+	const DetailsAction = detailLink ? Link : "button";
 	return (
 		<article
 			className={styles.card}
@@ -246,13 +249,12 @@ export function CatalogCard({ kind, item, language, favorites, onPreview, t, med
 					</p>
 				)}
 				<h2>
-					<button
+					<DetailsAction
 						className={styles.cardTitle}
-						type="button"
-						onClick={preview}
+						{...preview}
 					>
 						{item.title}
-					</button>
+					</DetailsAction>
 				</h2>
 				<div className={styles.coverFacts}>
 					{place && (
@@ -321,10 +323,9 @@ export function CatalogCard({ kind, item, language, favorites, onPreview, t, med
 					</ul>
 				)}
 				{addOn && <p className={styles.addOn}>{t("customerCatalog.addOn")}</p>}
-				<button
+				<DetailsAction
 					className={styles.detailsAction}
-					type="button"
-					onClick={preview}
+					{...preview}
 				>
 					{t("customerCatalog.detailsAction")}{" "}
 					<ArrowUpRight
@@ -332,7 +333,7 @@ export function CatalogCard({ kind, item, language, favorites, onPreview, t, med
 						strokeWidth={1.8}
 						aria-hidden="true"
 					/>
-				</button>
+				</DetailsAction>
 			</div>
 		</article>
 	);

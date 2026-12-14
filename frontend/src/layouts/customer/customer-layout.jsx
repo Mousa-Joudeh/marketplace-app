@@ -2,7 +2,7 @@ import "../../styles/customer-typography.css";
 import { CustomerFooter } from "./customer-footer.jsx";
 import { CustomerPublicScroll } from "./customer-public-scroll.jsx";
 import { createElement, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { matchPath, Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from "react-router";
+import { matchPath, Outlet, useLocation, useNavigation, useNavigationType } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CustomerLocaleProvider } from "../../app/providers/customer-locale-provider.jsx";
 import { CustomerSearchProvider, useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
@@ -11,7 +11,6 @@ import { CustomerMobileNavbar } from "./customer-mobile-navbar.jsx";
 import {
 	providerRoute,
 	catalogKindForPath,
-	homepageSearchPath,
 	listingKindForPath,
 	providerDirectoryKindForPath,
 } from "../../config/customer-catalog.js";
@@ -47,16 +46,7 @@ function isMobileServerViewport() {
 
 function CustomerNavigation({ theme, onToggleTheme }) {
 	const isMobile = useSyncExternalStore(subscribeToMobileNav, isMobileViewport, isMobileServerViewport);
-	const { pathname } = useLocation();
-	const navigate = useNavigate();
-	return createElement(isMobile ? CustomerMobileNavbar : CustomerDesktopNavbar, {
-		theme,
-		onToggleTheme,
-		catalogSearch:
-			catalogSurface(pathname) || providerDirectoryKindForPath(pathname)
-				? (_, entry) => navigate(homepageSearchPath(entry?.category))
-				: undefined,
-	});
+	return createElement(isMobile ? CustomerMobileNavbar : CustomerDesktopNavbar, { theme, onToggleTheme });
 }
 
 function CustomerPagePending({ screenReaderOnly = false }) {
@@ -73,12 +63,17 @@ function CustomerRouteFocus({ main, previousPath }) {
 	const navigationType = useNavigationType();
 
 	useEffect(() => {
-		const changed = previousPath.current !== pathname;
+		const previous = previousPath.current;
+		const changed = previous !== pathname;
 		const catalogTransition = catalogSurface(pathname) || catalogSurface(previousPath.current);
 		const leavingDirectory = providerDirectoryKindForPath(previousPath.current) && navigationType !== "POP";
 		previousPath.current = pathname;
 		if (changed && !hash) {
-			if (!providerDirectoryKindForPath(pathname) && (catalogTransition || leavingDirectory)) {
+			if (
+				pathname !== "/explore" &&
+				!providerDirectoryKindForPath(pathname) &&
+				(catalogTransition || leavingDirectory || previous === "/explore")
+			) {
 				window.scrollTo({ top: 0, behavior: "instant" });
 			}
 			main.current?.focus({ preventScroll: true });
@@ -129,7 +124,9 @@ function HomepageSearchHandoff() {
 
 export function CustomerLayout() {
 	const { pathname } = useLocation();
-	const isCatalog = Boolean(catalogSurface(pathname) || providerDirectoryKindForPath(pathname));
+	const isCatalog = Boolean(
+		catalogSurface(pathname) || providerDirectoryKindForPath(pathname) || pathname === "/explore",
+	);
 	const publicShell = pathname === "/" || isCatalog;
 	const [theme, setTheme] = useState(initialTheme);
 	const main = useRef(null);

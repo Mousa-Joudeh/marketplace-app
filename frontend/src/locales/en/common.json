@@ -291,6 +291,16 @@
 		"view": "Listing preview",
 		"close": "Close"
 	},
+	"customerExplore": {
+		"loading": "Loading results…",
+		"loadError": "Could not load results. Please try again.",
+		"title": "Explore All",
+		"viewResults": "View all results",
+		"viewCategory": "View all {{category}}",
+		"count_one": "{{number}} result",
+		"count_other": "{{number}} results",
+		"partial": "Some categories could not be loaded."
+	},
 	"customerSearch": {
 		"title": "Search",
 		"close": "Close search",

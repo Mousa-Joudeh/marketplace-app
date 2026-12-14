@@ -5,12 +5,17 @@ import { CustomerThemeToggle } from "../../components/customer/customer-theme-to
 import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import logo from "../../assets/brand/capture-logo-dark-merged.svg";
 import hoverLogo from "../../assets/brand/capture-logo-red-on-dark.svg";
 import { customerLoginPath } from "../../app/router/guards/require-customer.jsx";
 import { changeCustomerLanguage } from "../../lib/i18n/i18n.js";
-import { catalogKinds, catalogPaths, providerDirectoryPaths } from "../../config/customer-catalog.js";
+import {
+	catalogKinds,
+	catalogPaths,
+	homepageSearchPath,
+	providerDirectoryPaths,
+} from "../../config/customer-catalog.js";
 import styles from "./customer-desktop-navbar.module.css";
 
 const iconPaths = {
@@ -54,9 +59,10 @@ function NavbarIcon({ name }) {
 	);
 }
 
-export function CustomerDesktopNavbar({ catalogSearch, theme, onToggleTheme } = {}) {
+export function CustomerDesktopNavbar({ theme, onToggleTheme } = {}) {
+	const navigate = useNavigate();
 	const globalSearch = useCustomerSearch();
-	const openSearch = catalogSearch ?? globalSearch.openSearch;
+	const openSearch = globalSearch.openSearch;
 	const { t, i18n } = useTranslation();
 	const isArabic = i18n.resolvedLanguage === "ar";
 	const [solid, setSolid] = useState(() => typeof window !== "undefined" && window.scrollY > 40);
@@ -156,16 +162,7 @@ export function CustomerDesktopNavbar({ catalogSearch, theme, onToggleTheme } = 
 								sideOffset={8}
 							>
 								<Menu.Popup className={styles.exploreMenu}>
-									<Menu.Item
-										onClick={() =>
-											requestAnimationFrame(() =>
-												openSearch(
-													{ currentTarget: explore.current },
-													{ category: "all", query: "" },
-												),
-											)
-										}
-									>
+									<Menu.Item onClick={() => navigate(homepageSearchPath())}>
 										{t("customerMobileNavbar.exploreAll")}
 									</Menu.Item>
 									{catalogKinds.map((kind) => (

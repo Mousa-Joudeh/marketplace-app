@@ -25,11 +25,11 @@ export function directoryFilters(input) {
 	return params;
 }
 
-export async function loadProviderDirectory(type, filters, language, page, signal) {
+export async function loadProviderDirectory(type, filters, language, page, signal, pageSize = directoryPageSize) {
 	const params = directoryFilters(new URLSearchParams(filters));
 	params.set("type", type);
 	params.set("lang", language === "ar" ? "ar" : "en");
-	params.set("per_page", String(directoryPageSize));
+	params.set("per_page", String(pageSize));
 	params.set("page", String(page));
 	const result = await request("/api/marketplace/providers?" + params, { signal });
 	if (

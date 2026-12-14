@@ -1,4 +1,6 @@
+import { listingPath, providerPath } from "../../../config/customer-catalog.js";
 import { request } from "../../../services/api/client.js";
+import { loadMixedCatalog } from "../catalog/catalog-api.js";
 
 export const categories = ["all", "spaces", "services", "packages", "creatives", "companies"];
 const listings = categories.slice(1, 4);
@@ -14,13 +16,24 @@ export function searchCategory(value) {
 	return categories.includes(value) ? value : "all";
 }
 
+export function searchResultPath(type, slug) {
+	return listingPath(type, slug) ?? (providers.includes(type) ? providerPath(slug) : null);
+}
+
 function items(response) {
 	if (!Array.isArray(response?.data)) throw new Error("Unexpected marketplace result");
 	return response.data.slice(0, 5);
 }
 
+export function marketplaceSearchParams(query, language, pageSize) {
+	const params = new URLSearchParams({ per_page: String(pageSize), lang: language === "ar" ? "ar" : "en" });
+	const term = searchTerm(query);
+	if (term) params.set("search", term);
+	return params;
+}
+
 export async function searchMarketplace(query, category, language, signal) {
-	const params = new URLSearchParams({ search: query, per_page: "5", lang: language === "ar" ? "ar" : "en" });
+	const params = marketplaceSearchParams(query, language, 5);
 	const catalog = category === "all" ? listings : listings.filter((type) => type === category);
 	const people = category === "all" ? providers : providers.filter((type) => type === category);
 	const jobs = [];
@@ -29,11 +42,13 @@ export async function searchMarketplace(query, category, language, signal) {
 			keys: catalog,
 			run: async () => {
 				const suffix = category === "all" ? "" : "/" + category;
-				const response = await request("/api/marketplace/listings" + suffix + "?" + params, { signal });
+				const response = suffix
+					? await request("/api/marketplace/listings" + suffix + "?" + params, { signal })
+					: await loadMixedCatalog(params, signal);
 				return Object.fromEntries(
 					catalog.map((type) => [
 						type,
-						items(suffix ? response : response.data[type]).map((row) => ({
+						items(suffix ? response : response[type]).map((row) => ({
 							id: row.slug,
 							title: row.title,
 							subtitle: row.category?.name,

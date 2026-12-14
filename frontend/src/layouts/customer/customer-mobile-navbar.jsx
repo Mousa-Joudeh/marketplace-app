@@ -13,7 +13,7 @@ import packages from "../../assets/images/customer-mobile-navbar/packages.webp";
 import services from "../../assets/images/customer-mobile-navbar/services.webp";
 import spaces from "../../assets/images/customer-mobile-navbar/spaces.webp";
 import { changeCustomerLanguage } from "../../lib/i18n/i18n.js";
-import { catalogPaths, providerDirectoryPaths } from "../../config/customer-catalog.js";
+import { catalogPaths, homepageSearchPath, providerDirectoryPaths } from "../../config/customer-catalog.js";
 import styles from "./customer-mobile-navbar.module.css";
 
 const previews = [
@@ -72,9 +72,9 @@ function MobileLanguageButton() {
 	);
 }
 
-export function CustomerMobileNavbar({ catalogSearch, theme, onToggleTheme } = {}) {
+export function CustomerMobileNavbar({ theme, onToggleTheme } = {}) {
 	const globalSearch = useCustomerSearch();
-	const openSearch = catalogSearch ?? globalSearch.openSearch;
+	const openSearch = globalSearch.openSearch;
 	const { t } = useTranslation();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [solid, setSolid] = useState(() => typeof window !== "undefined" && window.scrollY > 40);
@@ -212,17 +212,14 @@ export function CustomerMobileNavbar({ catalogSearch, theme, onToggleTheme } = {
 								<div className={styles.secondary}>
 									<ul className={styles.links}>
 										<li className={styles.mask}>
-											<button
+											<Link
 												className={styles.reveal}
 												style={{ "--order": 5 }}
-												type="button"
-												onClick={(event) => {
-													setMenuOpen(false);
-													openSearch(event, { category: "all", query: "" });
-												}}
+												to={homepageSearchPath()}
+												onClick={() => setMenuOpen(false)}
 											>
 												{t("customerMobileNavbar.exploreAll")}
-											</button>
+											</Link>
 										</li>
 										<li className={styles.mask}>
 											<button

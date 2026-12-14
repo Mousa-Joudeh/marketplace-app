@@ -37,7 +37,7 @@ function FilterSelect({ name, label, value, options }) {
 	);
 }
 
-function DirectoryFilters({ filters, onApply, language, t, translate }) {
+export function DirectoryFilters({ filters, onApply, language, t, translate, showSearch = true }) {
 	const number = new Intl.NumberFormat(language);
 	const minimum = filters.get("min_rating") ?? "";
 	const ratings = [...new Set(["1", "2", "3", "4", "5", ...(minimum ? [minimum] : [])])].sort((a, b) => a - b);
@@ -51,23 +51,25 @@ function DirectoryFilters({ filters, onApply, language, t, translate }) {
 				onApply(directoryFilters(new FormData(event.currentTarget)));
 			}}
 		>
-			<label className={`${styles.field} ${styles.search}`}>
-				<span>{t("search")}</span>
-				<span className={styles.searchInput}>
-					<Search
-						size={18}
-						aria-hidden="true"
-					/>
-					<input
-						type="search"
-						name="search"
-						dir="auto"
-						defaultValue={filters.get("search") ?? ""}
-						placeholder={t("searchHint")}
-						maxLength={100}
-					/>
-				</span>
-			</label>
+			{showSearch && (
+				<label className={`${styles.field} ${styles.search}`}>
+					<span>{t("search")}</span>
+					<span className={styles.searchInput}>
+						<Search
+							size={18}
+							aria-hidden="true"
+						/>
+						<input
+							type="search"
+							name="search"
+							dir="auto"
+							defaultValue={filters.get("search") ?? ""}
+							placeholder={t("searchHint")}
+							maxLength={100}
+						/>
+					</span>
+				</label>
+			)}
 			<label className={styles.field}>
 				<span>{t("city")}</span>
 				<input

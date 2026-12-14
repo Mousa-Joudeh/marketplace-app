@@ -32,7 +32,8 @@ it("renders the brand and mounted links with unavailable controls disabled", asy
 	expect(nav.match(/ disabled=""/g)).toHaveLength(1);
 	expect(markup).toContain('aria-label="Switch to Arabic"');
 	expect(markup).toContain('aria-label="Switch to light mode"');
-	expect(markup).not.toMatch(/href="\/(explore|search|register)"/);
+	expect(markup).toContain('href="/explore"');
+	expect(markup).not.toMatch(/href="\/(search|register)"/);
 });
 
 it("localizes navigation and announces the English switch in Arabic", async () => {

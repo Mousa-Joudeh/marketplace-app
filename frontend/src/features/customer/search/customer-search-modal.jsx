@@ -2,7 +2,7 @@ import { CustomerButton } from "../../../components/customer/customer-button.jsx
 import { useEffect, useId, useRef, useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useTranslation } from "react-i18next";
-import { categories, searchMarketplace, searchTerm } from "./marketplace-search.js";
+import { categories, searchMarketplace, searchResultPath, searchTerm } from "./marketplace-search.js";
 import styles from "./customer-search.module.css";
 
 function useResults(query, category, language) {
@@ -153,7 +153,7 @@ function SearchPanel({ initialQuery, initialCategory, onSubmit, history, onHisto
 	}, [input]);
 	const query = searchTerm(draft);
 	const results = useResults(query, category, i18n.resolvedLanguage);
-	const rows = categories.slice(1).flatMap((type) => results.groups[type] || []);
+	const rows = categories.slice(1).flatMap((type) => (results.groups[type] || []).map((row) => ({ ...row, type })));
 	const selected = active >= 0 && active < rows.length ? id + "-" + active : undefined;
 
 	function pick(row) {
@@ -163,10 +163,15 @@ function SearchPanel({ initialQuery, initialCategory, onSubmit, history, onHisto
 		onSubmit(row.query, row.category);
 	}
 
+	function openResult(row) {
+		const path = searchResultPath(row.type, row.id);
+		if (path) onSubmit(query, category, path);
+	}
+
 	function handleKeys(event) {
 		if (event.key === "Enter" && selected) {
 			event.preventDefault();
-			pick({ query: rows[active].title, category });
+			openResult(rows[active]);
 			return;
 		}
 		if (!rows.length || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
@@ -223,7 +228,7 @@ function SearchPanel({ initialQuery, initialCategory, onSubmit, history, onHisto
 					type="submit"
 					disabled={!query}
 				>
-					{t("customerSearch.title")}
+					{t("customerExplore.viewResults")}
 				</CustomerButton>
 			</form>
 			<div
@@ -265,7 +270,7 @@ function SearchPanel({ initialQuery, initialCategory, onSubmit, history, onHisto
 							const option = event.target.closest('[role="option"]');
 							if (!option) return;
 							const index = Number(option.id.slice(id.length + 1));
-							if (rows[index]) pick({ query: rows[index].title, category });
+							if (rows[index]) openResult(rows[index]);
 						}}
 					>
 						<SearchResults

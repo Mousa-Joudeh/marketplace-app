@@ -20,6 +20,7 @@ it.each([
 	"/auth/login",
 	"/auth/reset-password",
 	"/account",
+	"/explore",
 	"/spaces",
 	"/services",
 	"/packages",
@@ -29,7 +30,7 @@ it.each([
 	expect(matchRoutes(routes, path)?.[0].route.id).toBe("customer");
 });
 
-it.each(["/admin", "/provider", "/email/verify/1/hash", "/explore", "/ai", "/account/bookings", "/unrecognized"])(
+it.each(["/admin", "/provider", "/email/verify/1/hash", "/ai", "/account/bookings", "/unrecognized"])(
 	"leaves %s outside the mounted Customer routes",
 	(path) => {
 		expect(matchRoutes(routes, path)).toBeNull();

@@ -29,8 +29,8 @@ export function catalogKindForPath(pathname) {
 	return catalogKinds.find((kind) => catalogPaths[kind] === pathname.replace(/\/$/, ""));
 }
 
-export function homepageSearchPath(category = "all") {
-	return "/?browse=" + category;
+export function homepageSearchPath() {
+	return "/explore";
 }
 
 export function isCatalogSlug(value) {

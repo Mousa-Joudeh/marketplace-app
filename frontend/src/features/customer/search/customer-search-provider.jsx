@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { homepageSearchPath } from "../../../config/customer-catalog.js";
 import { request } from "../../../services/api/client.js";
 import { CustomerSearchModal } from "./customer-search-modal.jsx";
 import { searchCategory, searchTerm } from "./marketplace-search.js";
@@ -9,6 +10,15 @@ const SearchContext = createContext({ openSearch() {}, searching: false });
 
 export function useCustomerSearch() {
 	return useContext(SearchContext);
+}
+
+async function resolveHistoryKey(signal) {
+	try {
+		const identity = await request("/api/user", { signal });
+		return identity ? await historyKey(identity) : null;
+	} catch (error) {
+		return error.status === 401 ? await historyKey(null) : null;
+	}
 }
 
 export function CustomerSearchProvider({ children }) {
@@ -22,28 +32,16 @@ export function CustomerSearchProvider({ children }) {
 	const [identityEpoch, recheckIdentity] = useState(0);
 	const [history, setHistory] = useState({ key: null, epoch: -1, rows: [] });
 	const trigger = useRef(null);
-	const pending = useRef(null);
-	const open = location.pathname === "/" && dismissed !== location.key && (session !== null || Boolean(query));
+	const open =
+		dismissed !== location.key && (session?.key === location.key || (location.pathname === "/" && Boolean(query)));
 	const historyReady = history.epoch === identityEpoch;
 
 	useEffect(() => {
 		if (!open) return;
 		const controller = new AbortController();
 		const check = async () => {
-			let key = null;
-			try {
-				const identity = await request("/api/user", { signal: controller.signal });
-				if (identity) key = await historyKey(identity);
-			} catch (error) {
-				if (error.status === 401) key = await historyKey(null);
-			}
-			if (!controller.signal.aborted) {
-				const entry = pending.current;
-				pending.current = null;
-				const rows = entry && key ? addHistory(readHistory(key), entry) : readHistory(key);
-				if (entry && key) writeHistory(key, rows);
-				setHistory({ key, epoch: identityEpoch, rows });
-			}
+			const key = await resolveHistoryKey(controller.signal);
+			if (!controller.signal.aborted) setHistory({ key, epoch: identityEpoch, rows: readHistory(key) });
 		};
 		check();
 		const verify = () => {
@@ -84,7 +82,6 @@ export function CustomerSearchProvider({ children }) {
 			query: entry ? searchTerm(entry.query) : query,
 			category: entry ? searchCategory(entry.category) : category,
 		});
-		if (entry?.query) submit(entry.query, entry.category, true);
 	}
 
 	function updateHistory(rows) {
@@ -93,23 +90,21 @@ export function CustomerSearchProvider({ children }) {
 		setHistory({ ...history, rows });
 	}
 
-	function submit(value, type, verify = false) {
+	function submit(value, type, destination) {
 		const term = searchTerm(value);
 		if (!term) return;
 		const selected = searchCategory(type);
 		const entry = { query: term, category: selected };
-		if (historyReady && !verify)
-			updateHistory(addHistory(history.key ? readHistory(history.key) : history.rows, entry));
-		else pending.current = entry;
-		params.set("q", term);
-		if (selected === "all") params.delete("type");
-		else params.set("type", selected);
-		if ("?" + params.toString() !== location.search) {
-			navigate(
-				{ pathname: location.pathname, search: params.toString(), hash: location.hash },
-				{ preventScrollReset: true },
-			);
-		}
+		if (historyReady) updateHistory(addHistory(history.key ? readHistory(history.key) : history.rows, entry));
+		else
+			void resolveHistoryKey().then((key) => {
+				if (key) writeHistory(key, addHistory(readHistory(key), entry));
+			});
+		const search = new URLSearchParams({ q: term });
+		if (selected !== "all") search.set("type", selected);
+		setSession(null);
+		dismiss(location.key);
+		navigate(destination ?? { pathname: homepageSearchPath(), search: search.toString() });
 	}
 
 	return (
@@ -121,7 +116,6 @@ export function CustomerSearchProvider({ children }) {
 				initialQuery={session?.key === location.key ? session.query : query}
 				initialCategory={session?.key === location.key ? session.category : category}
 				onClose={() => {
-					pending.current = null;
 					setSession(null);
 					dismiss(location.key);
 					recheckIdentity((value) => value + 1);

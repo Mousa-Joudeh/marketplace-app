@@ -295,6 +295,20 @@
 		"view": "معاينة",
 		"close": "إغلاق"
 	},
+	"customerExplore": {
+		"loading": "جارٍ تحميل النتائج…",
+		"loadError": "تعذّر تحميل النتائج. يرجى المحاولة مرة أخرى.",
+		"title": "استكشف الكل",
+		"viewResults": "عرض جميع النتائج",
+		"viewCategory": "عرض الكل: {{category}}",
+		"count_zero": "لا توجد نتائج",
+		"count_one": "نتيجة واحدة",
+		"count_two": "نتيجتان",
+		"count_few": "{{number}} نتائج",
+		"count_many": "{{number}} نتيجة",
+		"count_other": "{{number}} نتيجة",
+		"partial": "تعذّر تحميل بعض الفئات."
+	},
 	"customerSearch": {
 		"title": "بحث",
 		"close": "إغلاق البحث",
