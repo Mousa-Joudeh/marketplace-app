@@ -15,12 +15,19 @@ it.each(["spaces", "services", "packages"])("matches a public %s detail", (kind)
 });
 const activeCustomer = { id: 42, role: "customer", status: "active", email: "customer@example.test" };
 
-it.each(["/", "/auth/login", "/auth/reset-password", "/account", "/spaces", "/services", "/packages"])(
-	"matches %s inside the Customer scope",
-	(path) => {
-		expect(matchRoutes(routes, path)?.[0].route.id).toBe("customer");
-	},
-);
+it.each([
+	"/",
+	"/auth/login",
+	"/auth/reset-password",
+	"/account",
+	"/spaces",
+	"/services",
+	"/packages",
+	"/creatives",
+	"/companies",
+])("matches %s inside the Customer scope", (path) => {
+	expect(matchRoutes(routes, path)?.[0].route.id).toBe("customer");
+});
 
 it.each(["/admin", "/provider", "/email/verify/1/hash", "/explore", "/ai", "/account/bookings", "/unrecognized"])(
 	"leaves %s outside the mounted Customer routes",

@@ -2,13 +2,18 @@ import "../../styles/customer-typography.css";
 import { CustomerFooter } from "./customer-footer.jsx";
 import { CustomerPublicScroll } from "./customer-public-scroll.jsx";
 import { createElement, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Outlet, useLocation, useNavigate, useNavigation } from "react-router";
+import { Outlet, useLocation, useNavigate, useNavigation, useNavigationType } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CustomerLocaleProvider } from "../../app/providers/customer-locale-provider.jsx";
 import { CustomerSearchProvider, useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { CustomerDesktopNavbar } from "./customer-desktop-navbar.jsx";
 import { CustomerMobileNavbar } from "./customer-mobile-navbar.jsx";
-import { catalogKindForPath, homepageSearchPath, listingKindForPath } from "../../config/customer-catalog.js";
+import {
+	catalogKindForPath,
+	homepageSearchPath,
+	listingKindForPath,
+	providerDirectoryKindForPath,
+} from "../../config/customer-catalog.js";
 
 function catalogSurface(pathname) {
 	return catalogKindForPath(pathname) || listingKindForPath(pathname);
@@ -46,29 +51,38 @@ function CustomerNavigation({ theme, onToggleTheme }) {
 	return createElement(isMobile ? CustomerMobileNavbar : CustomerDesktopNavbar, {
 		theme,
 		onToggleTheme,
-		catalogSearch: catalogSurface(pathname)
-			? (_, entry) => navigate(homepageSearchPath(entry?.category))
-			: undefined,
+		catalogSearch:
+			catalogSurface(pathname) || providerDirectoryKindForPath(pathname)
+				? (_, entry) => navigate(homepageSearchPath(entry?.category))
+				: undefined,
 	});
 }
 
-function CustomerPagePending() {
+function CustomerPagePending({ screenReaderOnly = false }) {
 	const { t } = useTranslation();
-	return createElement("p", { role: "status" }, t("customerRoute.loading"));
+	return createElement(
+		"p",
+		{ role: "status", className: screenReaderOnly ? "sr-only" : undefined },
+		t("customerRoute.loading"),
+	);
 }
 
 function CustomerRouteFocus({ main, previousPath }) {
 	const { pathname, hash } = useLocation();
+	const navigationType = useNavigationType();
 
 	useEffect(() => {
 		const changed = previousPath.current !== pathname;
 		const catalogTransition = catalogSurface(pathname) || catalogSurface(previousPath.current);
+		const leavingDirectory = providerDirectoryKindForPath(previousPath.current) && navigationType !== "POP";
 		previousPath.current = pathname;
 		if (changed && !hash) {
-			if (catalogTransition) window.scrollTo({ top: 0, behavior: "instant" });
+			if (!providerDirectoryKindForPath(pathname) && (catalogTransition || leavingDirectory)) {
+				window.scrollTo({ top: 0, behavior: "instant" });
+			}
 			main.current?.focus({ preventScroll: true });
 		}
-	}, [hash, main, pathname, previousPath]);
+	}, [hash, main, navigationType, pathname, previousPath]);
 
 	return null;
 }
@@ -81,7 +95,11 @@ function CustomerContent({ main, previousPath }) {
 	return createElement(
 		Suspense,
 		{ fallback: createElement(CustomerPagePending) },
-		pending && navigation.location?.pathname !== pathname && createElement(CustomerPagePending),
+		pending &&
+			navigation.location?.pathname !== pathname &&
+			createElement(CustomerPagePending, {
+				screenReaderOnly: Boolean(providerDirectoryKindForPath(pathname)),
+			}),
 		createElement(Outlet),
 		!pending && createElement(CustomerRouteFocus, { main, previousPath }),
 	);
@@ -110,7 +128,7 @@ function HomepageSearchHandoff() {
 
 export function CustomerLayout() {
 	const { pathname } = useLocation();
-	const isCatalog = Boolean(catalogSurface(pathname));
+	const isCatalog = Boolean(catalogSurface(pathname) || providerDirectoryKindForPath(pathname));
 	const publicShell = pathname === "/" || isCatalog;
 	const [theme, setTheme] = useState(initialTheme);
 	const main = useRef(null);

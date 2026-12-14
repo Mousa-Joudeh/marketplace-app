@@ -2,7 +2,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
-import { useCustomerSearch } from "../../search/customer-search-provider.jsx";
+import { providerDirectoryPaths } from "../../../../config/customer-catalog.js";
 import { loadCreatives } from "../../creatives/marketplace-creatives.js";
 import { CreativeFocusStage } from "./creative-focus-stage.jsx";
 import styles from "./creatives-discovery.module.css";
@@ -21,7 +21,6 @@ function prefersReducedMotion() {
 
 export function CreativesDiscovery() {
 	const { t } = useTranslation();
-	const { openSearch } = useCustomerSearch();
 	const heading = useId();
 	const [result, setResult] = useState(null);
 	const [attempt, setAttempt] = useState(0);
@@ -57,9 +56,7 @@ export function CreativesDiscovery() {
 				<CustomerButton
 					icon={ArrowUpRight}
 					directional
-					data-customer-search-trigger
-					aria-haspopup="dialog"
-					onClick={(event) => openSearch(event, { category: "creatives", query: "" })}
+					to={providerDirectoryPaths.creatives}
 				>
 					{label("explore")}
 				</CustomerButton>

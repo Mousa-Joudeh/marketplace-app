@@ -1,0 +1,447 @@
+.directory {
+	--cta-radius: 7px;
+	max-inline-size: 91rem;
+	margin-inline: auto;
+	padding: clamp(24px, 4vw, 54px) clamp(16px, 4vw, 60px) clamp(48px, 7vw, 90px);
+	color: var(--customer-fg);
+}
+
+/* Scaling the entire main moves the last cards as the footer comes into view. */
+:global(#customer-main[data-customer-surface="catalog"][data-footer-reveal]):has(.directory):not(:focus-within) {
+	transform: none;
+	clip-path: none;
+}
+
+.hero {
+	display: flex;
+	align-items: end;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 16px 30px;
+	margin-block-end: 24px;
+}
+
+.hero h1 {
+	margin: 0;
+	font-size: clamp(1.9rem, 4.1vw, 3.35rem);
+	letter-spacing: var(--customer-tracking-display);
+}
+
+.hero p {
+	color: var(--customer-muted);
+	margin: 7px 0 0;
+	font-size: var(--customer-size-control);
+}
+
+.typeNav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px;
+	padding: 3px;
+	border-radius: 9px;
+	background: var(--customer-panel);
+}
+
+.typeNav a {
+	display: grid;
+	min-block-size: 44px;
+	place-items: center;
+	padding-inline: 13px;
+	border-radius: 6px;
+	color: var(--customer-muted);
+	font-size: var(--customer-size-control);
+	font-weight: 650;
+}
+
+.typeNav a:hover {
+	background: var(--customer-control-hover);
+	color: var(--customer-fg);
+}
+
+.typeNav [aria-current="page"] {
+	background: var(--customer-selected);
+	color: var(--customer-accent-text);
+}
+
+.filters {
+	display: grid;
+	grid-template-columns: minmax(0, 1.65fr) repeat(5, minmax(0, 1fr));
+	align-items: end;
+	gap: 10px 12px;
+	padding: clamp(12px, 1.6vw, 20px);
+	border-radius: 12px;
+	background: var(--customer-panel);
+}
+
+.field {
+	display: grid;
+	gap: 6px;
+	min-inline-size: 0;
+	font-size: var(--customer-size-control);
+	font-weight: var(--customer-weight-control);
+}
+
+.field :is(input, select) {
+	inline-size: 100%;
+	min-inline-size: 0;
+	min-block-size: 44px;
+	padding-inline: 10px;
+	border: 1px solid var(--customer-control-line);
+	border-radius: 7px;
+	background: var(--customer-control);
+	color: var(--customer-fg);
+	font-weight: 400;
+}
+
+.field input::placeholder {
+	color: var(--customer-muted);
+	opacity: 1;
+}
+
+.searchInput {
+	display: flex;
+	align-items: center;
+	padding-inline-start: 10px;
+	border: 1px solid var(--customer-control-line);
+	border-radius: 7px;
+	background: var(--customer-control);
+	color: var(--customer-muted);
+}
+
+.searchInput svg {
+	flex: none;
+}
+
+.searchInput input {
+	min-block-size: 42px;
+	border: 0;
+	background: transparent;
+	outline: 0;
+}
+
+.directory :focus-visible,
+.searchInput:focus-within {
+	outline: 2px solid var(--customer-accent-text);
+	outline-offset: 2px;
+}
+
+.searchInput input:focus-visible {
+	outline: 0;
+}
+
+.category {
+	min-inline-size: 0;
+}
+
+.filterActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	grid-column: 1 / -1;
+}
+
+.filterActions button,
+.resultEnd button {
+	--cta-height: 44px;
+	--cta-padding: 0 15px;
+}
+
+.progress {
+	margin: 18px 0 10px;
+	min-block-size: 1.5em;
+	color: var(--customer-muted);
+	font-size: var(--customer-size-control);
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: clamp(15px, 2.1vw, 30px);
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.grid > li {
+	min-inline-size: 0;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	block-size: 100%;
+}
+
+.frame,
+.skeleton > :first-child {
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: 16 / 10;
+	border-radius: 8px;
+	background: var(--customer-panel);
+}
+
+.frames {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 0fr));
+	gap: 0;
+	transition:
+		grid-template-columns 380ms cubic-bezier(0.2, 0.7, 0.3, 1),
+		gap 380ms;
+}
+
+.frame[data-images="2"] .frames {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+}
+
+.frame[data-open="true"] .frames {
+	grid-template-columns: minmax(0, 1.75fr) repeat(2, minmax(0, 1fr));
+	gap: 3px;
+}
+
+.frame[data-images="2"][data-open="true"] .frames {
+	grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.imageSlot {
+	min-inline-size: 0;
+	overflow: hidden;
+}
+
+.imageSlot img {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.noImage {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding-inline: 10px;
+	color: var(--customer-muted);
+	font-size: var(--customer-size-control);
+}
+
+.aperture,
+.indicator {
+	position: absolute;
+	inset-block-end: 9px;
+	border-radius: 5px;
+	background: #141417;
+	color: #fff;
+}
+
+.aperture {
+	display: grid;
+	inset-inline-end: 9px;
+	inline-size: 44px;
+	block-size: 44px;
+	place-items: center;
+	cursor: pointer;
+}
+
+.aperture:focus-visible {
+	outline-color: white;
+	outline-offset: -4px;
+}
+
+.aperture svg {
+	--arrow-direction: 1;
+	transform: scaleX(var(--arrow-direction));
+	transition: transform 310ms ease;
+}
+
+.aperture:dir(rtl) svg {
+	--arrow-direction: -1;
+}
+
+.frame[data-open="true"] .aperture svg {
+	transform: translateX(calc(3px * var(--arrow-direction))) scaleX(var(--arrow-direction));
+}
+
+.indicator {
+	inset-inline-start: 9px;
+	padding: 6px 9px;
+	font-size: var(--customer-size-caption);
+	opacity: 0;
+	transform: translateY(4px);
+	transition:
+		opacity 200ms ease,
+		transform 250ms ease;
+	pointer-events: none;
+}
+
+.frame[data-open="true"] .indicator {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.cardBody {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: start;
+	gap: 6px;
+	padding: 12px 2px 6px;
+	overflow-wrap: anywhere;
+}
+
+.cardMeta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	align-self: stretch;
+	gap: 4px 12px;
+	font-size: var(--customer-size-caption);
+}
+
+.providerType {
+	color: var(--customer-muted);
+	font-weight: 650;
+	letter-spacing: var(--customer-tracking-label);
+	text-transform: uppercase;
+}
+
+.card[data-provider-type="company"] .providerType {
+	color: var(--customer-accent-text);
+}
+
+.cardBody h2 {
+	margin: 0;
+	font-size: clamp(1.1rem, 1.55vw, 1.4rem);
+}
+
+.cardBody p {
+	margin: 0;
+	font-size: var(--customer-size-control);
+}
+
+.muted,
+.city,
+.tagline {
+	color: var(--customer-muted);
+}
+
+.rating,
+.city {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.rating svg {
+	color: var(--customer-accent-text);
+}
+
+.specializations,
+.counts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px 8px;
+	padding: 0;
+	margin: 2px 0 0;
+	list-style: none;
+	font-size: var(--customer-size-caption);
+}
+
+.specializations li {
+	padding: 2px 7px;
+	border-radius: 4px;
+	background: var(--customer-panel);
+}
+
+.counts {
+	gap: 5px 13px;
+	margin-block-start: auto;
+	padding-block-start: 5px;
+	color: var(--customer-muted);
+}
+
+.counts strong {
+	color: var(--customer-fg);
+}
+
+.skeleton > :not(:first-child) {
+	inline-size: 57%;
+	block-size: 11px;
+	margin-block: 12px;
+	border-radius: 5px;
+	background: var(--customer-panel);
+}
+
+.skeleton > :last-child {
+	inline-size: 35%;
+}
+
+.resultEnd {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 10px;
+	min-block-size: 44px;
+	margin-block-start: 20px;
+	color: var(--customer-muted);
+	font-size: var(--customer-size-control);
+	text-align: center;
+}
+
+.resultSentinel {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline: 0;
+	block-size: 1px;
+	pointer-events: none;
+}
+
+.resultEnd p {
+	margin: 0;
+}
+
+@media (width <= 1120px) {
+	.filters {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (width <= 1023px) {
+	.grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (width <= 639px) {
+	.filters {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.search {
+		grid-column: 1 / -1;
+	}
+	.grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (width <= 360px) {
+	.filters {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.frames,
+	.indicator,
+	.aperture svg {
+		transition: none;
+	}
+}
+
+:global(.reduce-motion) :is(.frames, .indicator, .aperture svg) {
+	transition: none;
+}

@@ -13,7 +13,7 @@ import packages from "../../assets/images/customer-mobile-navbar/packages.webp";
 import services from "../../assets/images/customer-mobile-navbar/services.webp";
 import spaces from "../../assets/images/customer-mobile-navbar/spaces.webp";
 import { changeCustomerLanguage } from "../../lib/i18n/i18n.js";
-import { catalogPaths } from "../../config/customer-catalog.js";
+import { catalogPaths, providerDirectoryPaths } from "../../config/customer-catalog.js";
 import styles from "./customer-mobile-navbar.module.css";
 
 const previews = [
@@ -192,39 +192,19 @@ export function CustomerMobileNavbar({ catalogSearch, theme, onToggleTheme } = {
 											key={section}
 											className={styles.mask}
 										>
-											{Object.hasOwn(catalogPaths, section) ? (
-												<Link
-													to={catalogPaths[section]}
-													className={styles.row + " " + styles.reveal}
-													style={{ "--order": index }}
-													aria-describedby={previewHint}
-													onPointerEnter={(event) => {
-														if (event.pointerType === "mouse") setActive(section);
-													}}
-													onFocus={() => setActive(section)}
-													onClick={() => setMenuOpen(false)}
-												>
-													{sectionLabel(section)}
-												</Link>
-											) : (
-												<button
-													type="button"
-													className={styles.row + " " + styles.reveal}
-													style={{ "--order": index }}
-													aria-describedby={previewHint}
-													aria-pressed={active === section}
-													onPointerEnter={(event) => {
-														if (event.pointerType === "mouse") setActive(section);
-													}}
-													onFocus={(event) => {
-														if (event.currentTarget.matches(":focus-visible"))
-															setActive(section);
-													}}
-													onClick={() => setActive(section)}
-												>
-													{sectionLabel(section)}
-												</button>
-											)}
+											<Link
+												to={catalogPaths[section] ?? providerDirectoryPaths[section]}
+												className={styles.row + " " + styles.reveal}
+												style={{ "--order": index }}
+												aria-describedby={previewHint}
+												onPointerEnter={(event) => {
+													if (event.pointerType === "mouse") setActive(section);
+												}}
+												onFocus={() => setActive(section)}
+												onClick={() => setMenuOpen(false)}
+											>
+												{sectionLabel(section)}
+											</Link>
 										</li>
 									))}
 								</ul>

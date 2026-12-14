@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
-import { useCustomerSearch } from "../../search/customer-search-provider.jsx";
+import { providerDirectoryPaths } from "../../../../config/customer-catalog.js";
 import { loadCompanies } from "./marketplace-companies.js";
 import { TRANSITION_MS, useCompanyPlayback } from "./use-company-playback.js";
 import styles from "./companies-discovery.module.css";
@@ -13,7 +13,6 @@ const emptyCompanies = [];
 export function CompaniesDiscovery() {
 	const { t } = useTranslation();
 	const label = (key) => t("companiesDiscovery." + key);
-	const { openSearch } = useCustomerSearch();
 	const section = useRef(null);
 	const strip = useRef(null);
 	const heading = useId();
@@ -136,9 +135,7 @@ export function CompaniesDiscovery() {
 				<CustomerButton
 					icon={ArrowUpRight}
 					directional
-					data-customer-search-trigger
-					aria-haspopup="dialog"
-					onClick={(event) => openSearch(event, { category: "companies", query: "" })}
+					to={providerDirectoryPaths.companies}
 				>
 					{label("explore")}
 				</CustomerButton>

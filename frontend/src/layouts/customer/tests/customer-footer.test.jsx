@@ -25,8 +25,8 @@ it("renders the public footer after main with only supported destinations", asyn
 	const footer = markup.match(/<footer\b[\s\S]*?<\/footer>/)?.[0] ?? "";
 	expect(footer.match(/href="\/provider\/register"/g)).toHaveLength(2);
 	expect(footer).toContain('href="/?browse=all"');
-	expect(footer).toContain('href="/?browse=creatives"');
-	expect(footer).toContain('href="/?browse=companies"');
+	expect(footer).toContain('href="/creatives"');
+	expect(footer).toContain('href="/companies"');
 	for (const path of ["/spaces", "/services", "/packages"]) expect(footer).toContain('href="' + path + '"');
 	expect(footer.match(/aria-disabled="true"/g)).toHaveLength(5);
 	expect(footer).not.toMatch(/href="(?:#|\/about|\/terms|\/privacy)/);

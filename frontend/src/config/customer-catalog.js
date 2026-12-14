@@ -1,5 +1,12 @@
 export const catalogPaths = Object.freeze({ spaces: "/spaces", services: "/services", packages: "/packages" });
 export const catalogKinds = Object.keys(catalogPaths);
+export const providerDirectoryPaths = Object.freeze({ creatives: "/creatives", companies: "/companies" });
+
+export function providerDirectoryKindForPath(pathname) {
+	return Object.keys(providerDirectoryPaths).find(
+		(kind) => providerDirectoryPaths[kind] === pathname.replace(/\/$/, ""),
+	);
+}
 
 export function listingPath(kind, slug) {
 	return catalogKinds.includes(kind) && isCatalogSlug(slug)

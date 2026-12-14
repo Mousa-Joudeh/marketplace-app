@@ -5,15 +5,13 @@ import { CustomerThemeToggle } from "../../components/customer/customer-theme-to
 import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import logo from "../../assets/brand/capture-logo-dark-merged.svg";
 import hoverLogo from "../../assets/brand/capture-logo-red-on-dark.svg";
 import { customerLoginPath } from "../../app/router/guards/require-customer.jsx";
 import { changeCustomerLanguage } from "../../lib/i18n/i18n.js";
-import { catalogKinds, catalogPaths } from "../../config/customer-catalog.js";
+import { catalogKinds, catalogPaths, providerDirectoryPaths } from "../../config/customer-catalog.js";
 import styles from "./customer-desktop-navbar.module.css";
-
-const sections = ["creatives", "companies"];
 
 const iconPaths = {
 	search: (
@@ -182,16 +180,16 @@ export function CustomerDesktopNavbar({ catalogSearch, theme, onToggleTheme } = 
 							</Menu.Positioner>
 						</Menu.Portal>
 					</Menu.Root>
-					{sections.map((section) => (
-						<button
+					{Object.entries(providerDirectoryPaths).map(([section, path]) => (
+						<NavLink
 							key={section}
-							type="button"
-							aria-disabled="true"
+							to={path}
+							end
 							onPointerEnter={markHovered}
 							onFocus={markFocused}
 						>
 							{t("customerNavbar." + section)}
-						</button>
+						</NavLink>
 					))}
 					<span
 						ref={finder}

@@ -26,12 +26,13 @@ it("renders the brand and mounted links with unavailable controls disabled", asy
 	expect(markup).toContain('href="/"');
 	expect(markup).toContain('href="/auth/login"');
 	const nav = markup.match(/<nav\b[^]*?<\/nav>/)?.[0] ?? "";
-	expect(nav.match(/aria-disabled="true"/g)).toHaveLength(2);
+	expect(nav).toContain('href="/creatives"');
+	expect(nav).toContain('href="/companies"');
 	expect(nav).toContain('aria-haspopup="menu"');
 	expect(nav.match(/ disabled=""/g)).toHaveLength(1);
 	expect(markup).toContain('aria-label="Switch to Arabic"');
 	expect(markup).toContain('aria-label="Switch to light mode"');
-	expect(markup).not.toMatch(/href="\/(explore|creatives|companies|search|register)"/);
+	expect(markup).not.toMatch(/href="\/(explore|search|register)"/);
 });
 
 it("localizes navigation and announces the English switch in Arabic", async () => {

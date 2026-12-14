@@ -83,7 +83,7 @@
 	font-weight: 500;
 }
 
-.links button {
+.links :is(button, a) {
 	padding: 9px 14px;
 }
 
