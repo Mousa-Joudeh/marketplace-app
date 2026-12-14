@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Requests\Customer\FavoriteRequest;
+use App\Http\Resources\Customer\MarketplaceListingResource;
 use App\Models\BookingDelivery;
 use App\Models\FavoriteItem;
 use App\Models\MarketplaceActivityEvent;
@@ -10,9 +11,11 @@ use App\Services\Catalog\PublicCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -32,34 +35,92 @@ final class WorkspaceController
     public function favorites(Request $request, PublicCatalog $catalog): JsonResponse
     {
         $filters = BookingController::filters($request, [
-            'type' => ['sometimes', Rule::in(array_keys(FavoriteRequest::TARGETS))],
+            'type' => ['sometimes', 'string', Rule::in(array_keys(FavoriteRequest::TARGETS))],
+            'search' => ['sometimes', 'required', 'string', 'max:120'],
+            'sort' => ['sometimes', 'string', Rule::in(['custom', 'newest', 'oldest', 'title', '-title'])],
         ]);
+        $targets = isset($filters['type'])
+            ? [$filters['type'] => FavoriteRequest::TARGETS[$filters['type']]]
+            : FavoriteRequest::TARGETS;
+        $pattern = isset($filters['search']) ? PublicCatalog::literalSearch($filters['search']) : null;
         $query = FavoriteItem::query()->whereIn('favorite_id', $request->user()->favorite()->select('id')->getQuery());
-        foreach (FavoriteRequest::TARGETS as $type => $column) {
-            if (! isset($filters['type']) || $filters['type'] === $type) {
-                $query->with([str_replace('_id', '', $column) => fn ($target) => $target
-                    ->whereIn('id', $catalog->eligible($type)->select('id'))
-                    ->select('id', 'slug', 'title')]);
+        $query->where(function (Builder $matches) use ($targets, $catalog, $pattern): void {
+            foreach ($targets as $type => $column) {
+                $matches->orWhere(function (Builder $target) use ($catalog, $column, $type, $pattern): void {
+                    $this->target($target, $column);
+                    if ($pattern !== null) {
+                        $target->whereIn($column, $catalog->eligible($type)->select('id')->whereLike('title', $pattern));
+                    }
+                });
             }
-        }
-        if (isset($filters['type'])) {
-            $this->target($query, FavoriteRequest::TARGETS[$filters['type']]);
-        } else {
-            $query->where(function (Builder $targets): void {
-                foreach (FavoriteRequest::TARGETS as $column) {
-                    $targets->orWhere(fn (Builder $target) => $this->target($target, $column));
+        });
+
+        $this->sortFavorites($query, $catalog, $targets, $filters['sort'] ?? 'custom');
+        $page = $query->paginate($filters['per_page'] ?? 20)->withQueryString();
+        $cards = $this->favoriteCards($page->getCollection(), $catalog, $targets, $request);
+
+        return BookingController::privateJson($page->through(function (FavoriteItem $item) use ($cards): array {
+            foreach (FavoriteRequest::TARGETS as $type => $column) {
+                if ($item->{$column} !== null) {
+                    return $this->favoriteData($item, $type, $cards[$type][$item->{$column}] ?? null);
                 }
-            });
+            }
+
+            throw new \LogicException('A favorite must have one target.');
+        }));
+    }
+
+    private function sortFavorites(Builder $query, PublicCatalog $catalog, array $targets, string $sort): void
+    {
+        if ($sort === 'custom') {
+            $query->orderBy('sort_order');
+        } elseif ($sort === 'title' || $sort === '-title') {
+            if ($sort === 'title') {
+                // Every eligible listing has the same status. Sort its non-null value ahead of unavailable rows.
+                $query->orderByDesc($this->favoriteListingField($catalog, $targets, 'status'));
+            }
+            $query->orderBy($this->favoriteListingField($catalog, $targets, 'title'), $sort === 'title' ? 'asc' : 'desc');
         }
 
-        return BookingController::privateJson($query->orderBy('sort_order')->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate($filters['per_page'] ?? 20)->withQueryString()
-            ->through(fn (FavoriteItem $item) => $this->favoriteData($item)));
+        $direction = $sort === 'oldest' ? 'asc' : 'desc';
+        $query->orderBy('created_at', $direction)->orderBy('id', $direction);
+    }
+
+    private function favoriteListingField(PublicCatalog $catalog, array $targets, string $field): QueryBuilder
+    {
+        $queries = [];
+        foreach ($targets as $type => $column) {
+            $queries[] = $catalog->eligible($type)->select($field)
+                ->whereColumn($type.'.id', 'favorite_items.'.$column)->toBase();
+        }
+
+        $query = array_shift($queries);
+        foreach ($queries as $listing) {
+            $query->unionAll($listing);
+        }
+
+        return $query;
+    }
+
+    private function favoriteCards(Collection $items, PublicCatalog $catalog, array $targets, Request $request): array
+    {
+        $cards = [];
+        foreach ($targets as $type => $column) {
+            $ids = $items->pluck($column)->filter()->all();
+            if ($ids !== []) {
+                $cards[$type] = $catalog->withPresentation($catalog->search($type, [])->whereKey($ids)->reorder())
+                    ->get()->mapWithKeys(fn ($listing) => [
+                        $listing->id => (new MarketplaceListingResource($listing))->resolve($request),
+                    ])->all();
+            }
+        }
+
+        return $cards;
     }
 
     public function saveFavorite(FavoriteRequest $request, PublicCatalog $catalog, string $type, string $listing): JsonResponse
     {
-        [$item, $created] = DB::transaction(function () use ($request, $catalog, $type, $listing): array {
+        [$data, $created] = DB::transaction(function () use ($request, $catalog, $type, $listing): array {
             $user = BookingController::lockCustomer($request);
             $target = $catalog->eligible($type)->sharedLock()->findOrFail($listing, ['id', 'slug', 'title']);
             $items = $user->favorite()->firstOrCreate()->items();
@@ -72,12 +133,10 @@ final class WorkspaceController
             if ($created || $item->isDirty()) {
                 $item->saveOrFail();
             }
-            $item->setRelation(str_replace('_id', '', $column), $target);
-
-            return [$item, $created];
+            return [$this->favoriteData($item, $type, $target->only(['slug', 'title'])), $created];
         }, 3);
 
-        return BookingController::privateJson(['data' => $this->favoriteData($item)], $created ? 201 : 200);
+        return BookingController::privateJson(['data' => $data], $created ? 201 : 200);
     }
 
     public function removeFavorite(Request $request, string $type, string $listing): Response
@@ -145,20 +204,12 @@ final class WorkspaceController
         return $item;
     }
 
-    private function favoriteData(FavoriteItem $item): array
+    private function favoriteData(FavoriteItem $item, string $type, ?array $listing): array
     {
-        foreach (FavoriteRequest::TARGETS as $type => $column) {
-            if ($item->{$column} !== null) {
-                $target = $item->getRelation(str_replace('_id', '', $column));
-
-                return [
-                    'type' => $type, 'listing_id' => (string) $item->{$column},
-                    'notes' => $item->notes, 'sort_order' => $item->sort_order,
-                    'available' => $target !== null, 'listing' => $target?->only(['slug', 'title']),
-                ];
-            }
-        }
-
-        throw new \LogicException('A favorite must have one target.');
+        return [
+            'type' => $type, 'listing_id' => (string) $item->{FavoriteRequest::TARGETS[$type]},
+            'notes' => $item->notes, 'sort_order' => $item->sort_order,
+            'available' => $listing !== null, 'listing' => $listing,
+        ];
     }
 }
