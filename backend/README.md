@@ -7,6 +7,16 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Capture backend tests
+
+Use XAMPP MariaDB 10.4.32 on `127.0.0.1:3306` with Laravel's `mysql` driver. The development schema is `capture`. The test runner uses `capture_test` and requires the local account `capture_test_runner@127.0.0.1`.
+
+Copy `.env.testing.example` to the ignored `.env.testing`. Set a private test password and a separate Laravel app key. The DBA must grant only `SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES` on the literal schema scope `` `capture\_test`.* ``. MariaDB treats an unescaped underscore in database grants as a wildcard. Confirm the test account has no role or other privileges, including effective privileges inherited from XAMPP's anonymous database grants.
+
+From `backend/`, run `php artisan test` without `--parallel`. PHPUnit fixes the connection target for the test process and its PHP workers. Keep the configuration uncached and supply the test password and app key via `.env.testing`. Clear any inherited `DB_PASSWORD` pointing to a different account before running the suite.
+
+The test guard checks the endpoint, MariaDB version, schema and effective account before database writes. The test account's MariaDB grants enforce the schema boundary. Feature tests create their own fixtures. User fixtures use `UserFactory`.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

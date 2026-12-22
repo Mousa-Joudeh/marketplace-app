@@ -3,7 +3,7 @@
 ## Readiness
 
 - **Backend scope:** Dashboard, registries, saved preferences, Batch Analytics, operational queues, search, previews, durable activity, audit, deterministic intelligence, and on-demand Hybrid Insights. Administrative management endpoints retain their existing contracts.
-- **Deployment:** Oracle MySQL 8.0.46 is the verified reference. The existing local development database uses MariaDB 10.4.32 on port 3306 and still needs the approved transition and migration procedure below.
+- **Database environment:** Development and testing use XAMPP MariaDB 10.4.32 at `127.0.0.1:3306` with `capture` and `capture_test`. The Oracle MySQL 8.0.46 results below are historical.
 - **Product:** Frontend wiring and browser integration tests remain outstanding. Hybrid AI was verified using controlled fakes. A live provider smoke test needs separate authorization before live activation.
 
 ## Authentication and access
@@ -88,7 +88,7 @@ Activity captures registration, suspension/reactivation, provider review, catalo
 - Add `admin_dashboard_preferences` to the ERD. `user_id` is both PK and FK to `users.id`, with delete cascade. The row contains three ordered JSON arrays, `schema_version`, and `revision`.
 - Add `marketplace_activity_events` with bigint event, actor and subject identifiers, type fields, UTC `occurred_at DATETIME(6)`, bounded JSON metadata, and a nullable unique `creation_key`. Actor and subject are logical references that remain after deletion. Index order is `(occurred_at,id)`, `(event_type,occurred_at,id)`, `(subject_type,subject_id,occurred_at,id)`, and `(actor_id,occurred_at,id)`.
 
-The current local MariaDB development database has these five pending migrations, in order:
+The original release review recorded these five pending migrations, in order:
 
 | Migration | Dependency and result |
 |---|---|
@@ -98,7 +98,7 @@ The current local MariaDB development database has these five pending migrations
 | `2026_12_02_100000_create_admin_dashboard_preferences_table` | Existing `users.id` with compatible bigint key type. Creates one preference row per admin. |
 | `2026_12_02_160000_create_marketplace_activity_events_table` | Standalone creation with logical actor and subject references. Enabled write paths depend on this table being present. |
 
-**Procedure requiring separate authorization.** Confirm the intended Oracle development schema, server version, host, port, application environment, and database identity. Take and verify a restorable backup of MariaDB. Rehearse migration on a disposable Oracle development copy with verified data transfer and migration history. Check JSON columns and comparable row counts and constraints across engines. Run `php artisan migrate:status` and inspect `migrate --pretend` for the exact approved pending paths on that copy. Review the SQL and apply only approved migrations in the verified target, in order, before switching the application connection. Verify foreign keys, indexes, migration status, authentication, preferences, and activity capture. Retain the source backup and old connection details for rollback. Account for writes during cutover. The isolated test database is distinct from the development target.
+For current testing and environment instructions, use the [backend README](../README.md#capture-backend-tests).
 
 **Deployment configuration.** Require `APP_DEBUG=false`, the correct HTTPS `APP_URL`, secure session cookies, and a reviewed Sanctum stateful-domain and CORS allowlist. Verify the database-backed Laravel cache and locks, session persistence across workers, and clock agreement for TOTP. Keep keys in environment secret management. The OpenAI key is optional for deterministic reporting. Verify the configured model and use an explicitly authorized bounded live smoke test before activating live Hybrid generation. UTC is the intended storage convention for event/report boundaries. Historical demo timestamps have not been audited.
 

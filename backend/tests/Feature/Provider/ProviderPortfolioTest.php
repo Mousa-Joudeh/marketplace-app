@@ -328,13 +328,7 @@ final class ProviderPortfolioTest extends TestCase
             echo 'RESULT='.$response->getStatusCode().PHP_EOL;
             PHP;
 
-        $target = [
-            'CONCURRENCY_TEST_DB_DATABASE' => getenv('CONCURRENCY_TEST_DB_DATABASE'),
-            'CONCURRENCY_TEST_DB_PORT' => getenv('CONCURRENCY_TEST_DB_PORT'),
-            'CONCURRENCY_TEST_DB_SERVER_UUID' => getenv('CONCURRENCY_TEST_DB_SERVER_UUID'),
-        ];
-
-        return new Process([PHP_BINARY, '-r', $code, '--', (string) $ownerId], base_path(), $target, timeout: 15);
+        return new Process([PHP_BINARY, '-r', $code, '--', (string) $ownerId], base_path(), timeout: 15);
     }
 
     private function provider(): array

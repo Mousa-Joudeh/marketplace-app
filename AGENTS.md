@@ -2,7 +2,7 @@
 
 ## Architecture and scope
 
-- `backend/` provides a Laravel 12 REST API using Eloquent and Oracle MySQL. `frontend/` uses React, Vite, Tailwind CSS, and shadcn/ui.
+- `backend/` provides a Laravel 12 REST API using Eloquent and XAMPP MariaDB 10.4.32. `frontend/` uses React, Vite, Tailwind CSS, and shadcn/ui.
 - Keep business rules in the backend. The frontend presents data, manages UI state, and consumes API contracts. It may guide users through actions, while the API enforces eligibility and authorization.
 - Inspect either side as needed. Modify only the side and files explicitly approved for the task. Treat the frontend as read-only during backend-only work.
 - Preserve existing API contracts, identifiers, and saved preferences unless the approved change requires otherwise.
@@ -30,7 +30,7 @@
 
 ## Database safety
 
-- Use Oracle MySQL 8.0.46 as the reference environment. Before any database write, verify the engine, host, port, database name, and account scope.
+- Use XAMPP MariaDB 10.4.32 at `127.0.0.1:3306`, with `capture` for development and `capture_test` for testing. Before any database write, verify the engine, host, port, database name, and account scope.
 - Use the isolated test database for authorized database-writing tests and benchmarks. Never use it as the development database.
 - Obtain separate approval before changing development data or schema, applying migrations, or changing indexes or database configuration.
 - Follow the clean migration strategy. Use a new creation migration for new tables. Amend an original creation migration only for explicitly approved, disposable schemas. Use a forward migration for deployed schemas.
@@ -40,6 +40,7 @@
 ## Testing and efficiency
 
 - Run targeted tests during development and full regression before release. Add focused coverage for changed behavior, security boundaries, and concurrency or rollback where relevant.
+- Run backend tests serially with `php artisan test` from `backend/`. Keep test configuration uncached and credentials in the ignored `backend/.env.testing`. Use only the test account restricted to `capture_test`.
 - Verify integrated APIs through their normal entry points when required. Mock external AI calls in automated tests. Live or paid requests require separate approval.
 - Clearly distinguish verified facts from assumptions. Never fabricate metrics, data, or test results.
 - Inspect only relevant files. Reuse prior findings and avoid repeating repository-wide assessments or established project requirements.

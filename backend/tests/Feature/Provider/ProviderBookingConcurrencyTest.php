@@ -9,6 +9,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
+use Tests\TestDatabaseGuard;
 
 final class ProviderBookingConcurrencyTest extends TestCase
 {
@@ -81,16 +82,16 @@ final class ProviderBookingConcurrencyTest extends TestCase
 
     private function verifyDatabase(Connection $db): void
     {
-        $server = $db->selectOne('SELECT VERSION() version, DATABASE() schema_name, @@port port, @@server_uuid uuid, CURRENT_USER() account, CURRENT_ROLE() active_role');
+        $server = TestDatabaseGuard::verify(app(), $db);
         $this->assertTrue(app()->environment('testing'));
         $this->assertSame('mysql', $db->getDriverName());
         $this->assertSame('127.0.0.1', $db->getConfig('host'));
-        $this->assertSame('marketplace_app_provider_test', $server->schema_name);
-        $this->assertSame(33319, (int) $server->port);
-        $this->assertSame('8.0.46', $server->version);
-        $this->assertSame(getenv('CONCURRENCY_TEST_DB_SERVER_UUID'), $server->uuid);
+        $this->assertSame(TestDatabaseGuard::DATABASE, $server->schema_name);
+        $this->assertSame(3306, (int) $server->port);
+        $this->assertSame(TestDatabaseGuard::VERSION, $server->version);
+        $this->assertSame(TestDatabaseGuard::ACCOUNT, $server->account);
         $this->assertStringStartsWith($db->getConfig('username').'@', $server->account);
-        $this->assertSame('NONE', $server->active_role);
+        $this->assertNull($server->active_role);
     }
 
     private function race(Connection $db, ProviderProfile $profile, array $workers): array
@@ -151,13 +152,7 @@ final class ProviderBookingConcurrencyTest extends TestCase
             $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
             $kernel->bootstrap();
             $db = $app->make('db')->connection();
-            $server = $db->selectOne('SELECT CONNECTION_ID() id, VERSION() version, DATABASE() schema_name, @@port port, @@server_uuid uuid, CURRENT_USER() account, CURRENT_ROLE() active_role');
-            if (!$app->environment('testing') || $db->getDriverName() !== 'mysql' || $db->getConfig('host') !== '127.0.0.1'
-                || (int) $server->port !== 33319 || $server->schema_name !== 'marketplace_app_provider_test'
-                || $server->version !== '8.0.46' || $server->uuid !== getenv('CONCURRENCY_TEST_DB_SERVER_UUID')
-                || !str_starts_with($server->account, $db->getConfig('username').'@') || $server->active_role !== 'NONE') {
-                exit(2);
-            }
+            $server = Tests\TestDatabaseGuard::verify($app, $db);
             [, $actorId, $uri, $fields] = $argv;
             $actor = App\Models\User::findOrFail($actorId);
             $request = Illuminate\Http\Request::create($uri, 'POST', json_decode(base64_decode($fields), true, flags: JSON_THROW_ON_ERROR),

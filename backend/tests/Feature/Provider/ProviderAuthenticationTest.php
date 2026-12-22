@@ -407,13 +407,7 @@ final class ProviderAuthenticationTest extends TestCase
             $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
             $kernel->bootstrap();
             $db = $app->make('db')->connection();
-            $server = $db->selectOne('SELECT CONNECTION_ID() id, VERSION() version, DATABASE() schema_name, @@port port, @@server_uuid uuid, CURRENT_USER() account, CURRENT_ROLE() active_role');
-            if (!$app->environment('testing') || $db->getDriverName() !== 'mysql' || $db->getConfig('host') !== '127.0.0.1'
-                || (int) $server->port !== 33319 || $server->schema_name !== 'marketplace_app_provider_test'
-                || $server->version !== '8.0.46' || $server->uuid !== getenv('CONCURRENCY_TEST_DB_SERVER_UUID')
-                || !str_starts_with($server->account, $db->getConfig('username').'@') || $server->active_role !== 'NONE') {
-                exit(2);
-            }
+            $server = Tests\TestDatabaseGuard::verify($app, $db);
             [, $email, $queue] = $argv;
             config(['queue.connections.database.queue' => $queue]);
             App\Models\User::creating(static function () use ($server): void {

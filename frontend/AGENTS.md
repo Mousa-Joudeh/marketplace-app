@@ -24,7 +24,7 @@ These instructions apply to work under `frontend/` and supplement the repository
 - Use Postman against an authorized environment and existing Laravel tests to verify newly integrated endpoints. Include success, validation, unauthenticated, forbidden, missing-record, and applicable list and mutation cases. Record pending checks when runtime verification is unavailable. A mock, proxy entry, or route declaration alone is insufficient evidence of runtime behavior.
 - Use explicit test/demo data sources. Production UI must never silently fall back to fictional data. Mock external AI calls in automated tests. Obtain separate approval for live or paid calls and keep test workflows from sending real payments or messages.
 - Keep secrets, credentials, tokens, raw exceptions, and unnecessary personal data out of client configuration, storage, reports, screenshots, logs, and Git. Verify sensitive access and state changes on the backend.
-- Follow the root database rules. Before any authorized database-writing test, verify the Oracle MySQL 8.0.46 reference environment, host, port, database name, and account scope. Use an isolated test database and owned fixtures. Development writes, migrations, schema changes, database setup, and destructive operations require the relevant separate approvals.
+- Follow the root database rules. Before any authorized database-writing test, verify the XAMPP MariaDB 10.4.32 endpoint, the `capture_test` schema, and the test account scope. Use owned fixtures. Development writes, migrations, schema changes, database setup, and destructive operations require the relevant separate approvals.
 
 ## Design review and tools
 

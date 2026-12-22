@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
+use Tests\TestDatabaseGuard;
 
 final class ProviderCatalogConcurrencyTest extends TestCase
 {
@@ -78,8 +79,8 @@ final class ProviderCatalogConcurrencyTest extends TestCase
     {
         // The parent command verifies the scope and grants before starting PHPUnit.
         $db = DB::connection();
-        $this->assertSame('marketplace_app_provider_test', $db->getDatabaseName());
-        $this->assertSame(33319, (int) $db->getConfig('port'));
+        $this->assertSame(TestDatabaseGuard::DATABASE, $db->getDatabaseName());
+        $this->assertSame(3306, (int) $db->getConfig('port'));
         [$owner, $profile] = ProviderCatalogTest::provider();
         $category = ProviderCatalogTest::category();
         $space = ProviderCatalogTest::space($profile, $category);
@@ -170,13 +171,7 @@ final class ProviderCatalogConcurrencyTest extends TestCase
             $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
             $kernel->bootstrap();
             $db = $app->make('db')->connection();
-            $server = $db->selectOne('SELECT CONNECTION_ID() id, VERSION() version, DATABASE() schema_name, @@port port, @@server_uuid uuid, CURRENT_USER() account, CURRENT_ROLE() active_role');
-            if (!$app->environment('testing') || $db->getDriverName() !== 'mysql' || $db->getConfig('host') !== '127.0.0.1'
-                || (int) $server->port !== 33319 || $server->schema_name !== 'marketplace_app_provider_test'
-                || $server->version !== '8.0.46' || $server->uuid !== getenv('CONCURRENCY_TEST_DB_SERVER_UUID')
-                || !str_starts_with($server->account, $db->getConfig('username').'@') || $server->active_role !== 'NONE') {
-                exit(2);
-            }
+            $server = Tests\TestDatabaseGuard::verify($app, $db);
             [, $operation, $actorId, $spaceId, $targetId, $directory] = $argv;
             config(['filesystems.disks.provider-catalog.root' => $directory]);
             $actor = App\Models\User::findOrFail($actorId);

@@ -53,6 +53,28 @@ final class ProviderCatalogMediaTest extends TestCase
         $this->patchJson($adminPath.'/status', ['status' => 'published'])->assertConflict();
     }
 
+    public function test_managed_space_is_public_only_between_admin_publication_and_hiding(): void
+    {
+        Storage::fake('provider-catalog');
+        [$owner, $profile] = ProviderCatalogTest::provider();
+        $space = ProviderCatalogTest::space($profile, ProviderCatalogTest::category());
+        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $publicPath = '/api/marketplace/listings/spaces/'.$space->slug;
+        $statusPath = '/api/admin/catalog/spaces/'.$space->id.'/status';
+
+        $this->asUser($owner);
+        $this->post('/api/provider/catalog/spaces/'.$space->id.'/images', [
+            'file' => $this->image(), 'is_cover' => 1,
+        ], ['Accept' => 'application/json'])->assertCreated();
+        $this->getJson($publicPath)->assertNotFound();
+
+        $this->asUser($admin);
+        $this->patchJson($statusPath, ['status' => 'published'])->assertOk();
+        $this->getJson($publicPath)->assertOk();
+        $this->patchJson($statusPath, ['status' => 'hidden', 'reason' => 'Moderation fixture'])->assertOk();
+        $this->getJson($publicPath)->assertNotFound();
+    }
+
     public function test_failed_image_write_rolls_back_demotion_and_removes_staged_bytes(): void
     {
         $disk = Storage::fake('provider-catalog');

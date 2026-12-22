@@ -36,9 +36,9 @@ Reuse Eloquent relations, scopes and the existing audit model. Keep private stor
 
 ## Verification
 
-- M5 full serial regression on Oracle MySQL 8.0.46 passed **172 tests and 3,066 assertions**, including Provider and Admin authorization, concurrency and rollback. The first attempt hit test storage permissions. Owned fixtures from that attempt were removed before the successful rerun with test storage access. GD was enabled for the test process and its workers using a temporary PHP configuration.
+- Historical M5 full serial regression on Oracle MySQL 8.0.46 passed **172 tests and 3,066 assertions**, including Provider and Admin authorization, concurrency and rollback. The first attempt hit test storage permissions. Owned fixtures from that attempt were removed before the successful rerun with test storage access. GD was enabled for the test process and its workers using a temporary PHP configuration.
 - The Postman collection run through Newman passed **13 HTTP requests and 15 assertions** on loopback. It covered guest rejection, login/logout with cookies, a missing CSRF header, an authenticated Provider profile write, booking-value settlement status, and role isolation in both directions through Provider and Admin routes.
-- From the backend directory in a fresh PowerShell session, load the private test profile with . ./storage/app/private/provider-mysql/use-test-env.ps1. Verify the effective engine, loopback host, port 33319, schema marketplace_app_provider_test, server UUID, account and schema-scoped grants before writing. Concurrency workers use distinct connections to the same approved instance. Run php vendor/bin/phpunit --do-not-cache-result after verification. Use mock AI and fake mail, clean up only owned fixtures, then close the test shell before switching to development.
+- Run the complete backend suite through the [isolated MariaDB test runner](README.md#capture-backend-tests). The parent and concurrency workers verify their connections before writing. Use mock AI and fake mail, and clean up only owned fixtures.
 
 ## Deployment and release gates
 
