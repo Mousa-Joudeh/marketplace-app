@@ -10,6 +10,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use JsonException;
 
 final class AccountSessions
@@ -43,7 +44,14 @@ final class AccountSessions
             && is_string($session['id'] ?? null), 404);
 
         abort_if($session['id'] === $current, 409, 'Use logout to end the current session.');
-        abort_unless($this->active($user)->whereKey($session['id'])->delete() === 1, 404);
+        $user->getConnection()->transaction(function () use ($user, $session): void {
+            $account = $user->newQuery()->lockForUpdate()->findOrFail($user->getKey());
+            abort_unless($account->status === 'active', 403);
+            abort_unless($this->active($account)->whereKey($session['id'])->delete() === 1, 404);
+
+            $account->setRememberToken(Str::random(60));
+            abort_unless($account->save(), 500, 'The session could not be revoked.');
+        });
     }
 
     public function revokeAll(User $user): void

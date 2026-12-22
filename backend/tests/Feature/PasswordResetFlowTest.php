@@ -12,6 +12,7 @@ use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
@@ -76,6 +77,7 @@ class PasswordResetFlowTest extends TestCase
 
     public function test_intake_outage_is_generic_even_when_queueing_fails_after_insert(): void
     {
+        Log::spy();
         $admin = $this->admin();
         Event::listen(JobQueued::class, function (JobQueued $event): void {
             if ($event->job instanceof IssuePasswordReset) {
@@ -87,6 +89,9 @@ class PasswordResetFlowTest extends TestCase
                 ->assertServiceUnavailable()->assertExactJson(['message' => 'Password recovery is temporarily unavailable.']);
         }
         $this->assertDatabaseMissing('jobs', ['queue' => $this->queueName]);
+        Log::shouldHaveReceived('warning')->twice()->with('Password reset request could not be queued.', [
+            'exception_type' => RuntimeException::class,
+        ]);
     }
 
     public function test_link_request_rejects_malformed_email(): void
@@ -133,12 +138,19 @@ class PasswordResetFlowTest extends TestCase
 
     public function test_reset_rolls_back_password_token_and_sessions_together(): void
     {
+        config(['app.debug' => true]);
+        Log::spy();
         $admin = $this->admin();
         $session = $this->sessionFor($admin);
         $token = $this->requestResetToken($admin);
         Event::listen(PasswordResetEvent::class, fn () => throw new RuntimeException('Synthetic reset failure.'));
 
-        $this->postJson('/reset-password', $this->resetPayload($admin, $token))->assertServerError();
+        $this->postJson('/reset-password', $this->resetPayload($admin, $token))
+            ->assertStatus(500)->assertExactJson(['message' => 'Password recovery is temporarily unavailable.'])
+            ->assertHeader('Cache-Control', 'no-store, private');
+        Log::shouldHaveReceived('error')->once()->with('Password reset could not be completed.', [
+            'exception_type' => RuntimeException::class,
+        ]);
         $this->assertTrue(Hash::check(self::OLD_PASSWORD, $admin->fresh()->password));
         $this->assertSame($admin->getRememberToken(), $admin->fresh()->getRememberToken());
         $this->assertDatabaseHas('sessions', ['id' => $session, 'user_id' => $admin->id]);

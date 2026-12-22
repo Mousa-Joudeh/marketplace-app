@@ -35,7 +35,7 @@ class EnsureAccountIsActive
         }
 
         $user = $request->user('web');
-        abort_if($user && in_array($user->role, ['customer', 'provider'], true) && $user->status !== 'active', 403, 'An active account is required.');
+        abort_if($user && $user->status !== 'active', 403, 'An active account is required.');
 
         if ($request->routeIs('two-factor.login.store') && $request->session()->has('login.id')) {
             return (new User)->getConnection()->transaction(function () use ($request, $next): Response {

@@ -22,12 +22,13 @@ use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorkQueueController;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Resources\CurrentUserResource;
 use App\Models\ProviderProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/user', function (Request $request) {
-    return $request->user();
+    return new CurrentUserResource($request->user());
 })->middleware(['auth:sanctum', EnsureAccountIsActive::class]);
 
 require __DIR__.'/provider.php';

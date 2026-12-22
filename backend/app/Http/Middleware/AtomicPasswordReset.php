@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Models\User;
 use Closure;
 use Illuminate\Auth\Passwords\DatabaseTokenRepository;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -59,8 +58,6 @@ final class AtomicPasswordReset
             );
         } catch (HttpResponseException $exception) {
             $response = $exception->getResponse();
-        } catch (QueryException) {
-            abort(503, 'Password recovery is temporarily unavailable.');
         }
 
         $response->headers->set('Cache-Control', 'no-store');

@@ -37,6 +37,17 @@ class CurrentAdminTest extends TestCase
         $this->actingAs($admin)->getJson('/api/admin/me')->assertForbidden();
     }
 
+    public function test_suspended_admin_cannot_use_fortify_but_can_log_out(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin, 'web');
+        $admin->forceFill(['status' => 'suspended'])->saveOrFail();
+
+        $this->postJson('/user/confirm-password', ['password' => self::PASSWORD])->assertForbidden();
+        $this->postJson('/logout')->assertNoContent();
+        $this->assertGuest('web');
+    }
+
     public function test_active_admins_can_read_their_profile(): void
     {
         $admin = (new User)->forceFill([

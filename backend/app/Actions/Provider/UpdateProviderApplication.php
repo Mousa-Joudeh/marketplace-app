@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Provider\ProviderEvidence;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateProviderApplication
@@ -20,6 +21,7 @@ final class UpdateProviderApplication
         try {
             return $owner->getConnection()->transaction(fn () => $this->update($owner, $input));
         } catch (QueryException) {
+            Log::warning('Provider application could not be saved.', ['exception_type' => QueryException::class]);
             abort(503, 'The application could not be saved.');
         }
     }

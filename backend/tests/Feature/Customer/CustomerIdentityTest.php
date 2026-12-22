@@ -3,10 +3,14 @@
 namespace Tests\Feature\Customer;
 
 use App\Models\User;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -32,6 +36,7 @@ final class CustomerIdentityTest extends TestCase
 
     public function test_verification_requires_the_link_owner_and_email_change_cannot_reuse_verification(): void
     {
+        Event::fake([Verified::class]);
         Notification::fake();
         $customer = User::factory()->unverified()->create(['status' => 'active']);
         $other = User::factory()->unverified()->create(['status' => 'active']);
@@ -48,11 +53,54 @@ final class CustomerIdentityTest extends TestCase
         $this->actingAs($customer, 'web')->getJson($url.'&extra=1')->assertForbidden();
         $this->head($url)->assertStatus(405);
         $this->getJson($url)->assertNoContent();
+        $this->getJson($url)->assertNoContent();
+        Event::assertDispatchedTimes(Verified::class, 1);
         $this->assertTrue($customer->fresh()->hasVerifiedEmail());
         $this->putJson('/user/profile-information', [
             'name' => 'Synthetic customer', 'email' => fake()->unique()->safeEmail(),
         ])->assertUnprocessable()->assertJsonValidationErrors('email');
         $this->assertSame($customer->email, $customer->fresh()->email);
+    }
+
+    public function test_current_user_has_the_existing_flat_identity_contract(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer', 'status' => 'active'])->fresh();
+        $this->actingAs($customer, 'web')->getJson('/api/user')
+            ->assertOk()->assertExactJson($customer->attributesToArray());
+    }
+
+    public function test_verification_resend_reports_mail_failure_without_account_details(): void
+    {
+        Log::spy();
+        Mail::shouldReceive('mailer')->once()->andThrow(new \RuntimeException('Synthetic private transport detail.'));
+        $customer = User::factory()->unverified()->create(['status' => 'active']);
+
+        $this->actingAs($customer, 'web')->postJson('/api/customer/email/verification-notification')
+            ->assertServiceUnavailable()->assertExactJson(['message' => 'Verification email is temporarily unavailable.']);
+        Log::shouldHaveReceived('warning')->once()->with('Customer verification email could not be sent.', [
+            'exception_type' => \RuntimeException::class,
+        ]);
+    }
+
+    public function test_database_session_payload_is_encrypted_and_can_be_read_back(): void
+    {
+        config(['session.driver' => 'database']);
+        $manager = app('session');
+        $manager->forgetDrivers();
+        $session = $manager->driver();
+        $session->start();
+        $session->put('verification_probe', 'Synthetic session marker');
+        $session->save();
+
+        $stored = DB::table('sessions')->where('id', $session->getId())->value('payload');
+        $this->assertIsString($stored);
+        $this->assertStringNotContainsString('Synthetic session marker', base64_decode($stored, true));
+
+        $manager->forgetDrivers();
+        $next = $manager->driver();
+        $next->setId($session->getId());
+        $next->start();
+        $this->assertSame('Synthetic session marker', $next->get('verification_probe'));
     }
 
     public function test_html_verification_resumes_after_login_without_forwarding_the_signed_url(): void
@@ -135,7 +183,9 @@ final class CustomerIdentityTest extends TestCase
         Auth::forgetGuards();
         $this->actingAs($customer, 'web')->withSession(['auth.password_confirmed_at' => now()->timestamp]);
         $this->deleteJson('/api/customer/sessions/'.$foreignReference)->assertNotFound();
+        $this->assertSame($customer->getRememberToken(), $customer->fresh()->getRememberToken());
         $this->deleteJson('/api/customer/sessions/'.$ownReference)->assertNoContent();
+        $this->assertNotSame($customer->getRememberToken(), $customer->fresh()->getRememberToken());
         $this->assertDatabaseHas('sessions', ['id' => $foreign]);
         $this->assertDatabaseMissing('sessions', ['id' => $own]);
     }

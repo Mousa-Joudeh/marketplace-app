@@ -1,13 +1,15 @@
 <?php
 
 use Illuminate\Database\QueryException;
-
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -58,7 +60,31 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash(['token']);
-        $exceptions->dontReportWhen(fn (Throwable $error): bool => $error instanceof QueryException && request()->routeIs('password.update'));
+        $exceptions->report(function (Throwable $error) {
+            if (request()->routeIs('password.update')) {
+                Log::error('Password reset could not be completed.', ['exception_type' => $error::class]);
+
+                return false;
+            }
+        });
+        $exceptions->render(function (Throwable $error, Request $request) {
+            if (! $request->routeIs('password.update') || $error instanceof ValidationException
+                || ($error instanceof HttpExceptionInterface && $error->getStatusCode() < 500)) {
+                return null;
+            }
+
+            $status = match (true) {
+                $error instanceof QueryException => 503,
+                $error instanceof HttpExceptionInterface => $error->getStatusCode(),
+                default => 500,
+            };
+            $message = 'Password recovery is temporarily unavailable.';
+            $headers = ['Cache-Control' => 'no-store'];
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], $status, $headers)
+                : response($message, $status, $headers);
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );

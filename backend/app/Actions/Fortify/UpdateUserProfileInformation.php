@@ -3,7 +3,6 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -51,33 +50,13 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 Password::broker(config('fortify.passwords'))->deleteToken($account);
             }
 
-            if ($emailChanged && $account instanceof MustVerifyEmail) {
-                $this->updateVerifiedUser($account, $input);
-            } else {
-                $details = ['name' => $input['name'], 'email' => $input['email']];
-                if ($account->role === 'customer' && $input['name'] !== $account->name
-                    && ($account->first_name !== null || $account->last_name !== null)) {
-                    // A legacy full-name edit does not provide reliable split-name components.
-                    $details += ['first_name' => null, 'last_name' => null];
-                }
-                abort_unless($account->forceFill($details)->save(), 500, 'The account profile could not be saved.');
+            $details = ['name' => $input['name'], 'email' => $input['email']];
+            if ($account->role === 'customer' && $input['name'] !== $account->name
+                && ($account->first_name !== null || $account->last_name !== null)) {
+                // A legacy full-name edit does not provide reliable split-name components.
+                $details += ['first_name' => null, 'last_name' => null];
             }
+            abort_unless($account->forceFill($details)->save(), 500, 'The account profile could not be saved.');
         });
-    }
-
-    /**
-     * Update the given verified user's profile information.
-     *
-     * @param  array<string, string>  $input
-     */
-    protected function updateVerifiedUser(User $user, array $input): void
-    {
-        $user->forceFill([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'email_verified_at' => null,
-        ])->save();
-
-        $user->sendEmailVerificationNotification();
     }
 }

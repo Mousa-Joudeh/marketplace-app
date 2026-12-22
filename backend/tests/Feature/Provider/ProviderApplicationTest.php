@@ -8,9 +8,11 @@ use App\Models\User;
 use App\Services\Admin\BookingCreationWindow;
 use App\Services\Admin\MarketplaceActivityQuery;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,6 +31,24 @@ final class ProviderApplicationTest extends TestCase
         parent::setUp();
         Storage::fake('provider-evidence');
         config(['logging.default' => 'null']);
+    }
+
+    public function test_application_write_failure_reports_without_exposing_query_or_input(): void
+    {
+        [$user, $profile] = $this->provider();
+        $this->asUser($user);
+        Log::spy();
+        ProviderProfile::updating(fn () => throw new QueryException(
+            'mysql', 'update synthetic_fixture set name = ?', ['synthetic-private-name'],
+            new \RuntimeException('Synthetic database failure.'),
+        ));
+
+        $this->patchJson(self::ONBOARDING, ['legal_name' => 'Synthetic individual'])
+            ->assertServiceUnavailable()->assertExactJson(['message' => 'The application could not be saved.']);
+        Log::shouldHaveReceived('warning')->once()->with('Provider application could not be saved.', [
+            'exception_type' => QueryException::class,
+        ]);
+        $this->assertNull($profile->fresh()->legal_name);
     }
 
     public function test_individual_application_freezes_and_approval_is_audited_without_disclosure(): void

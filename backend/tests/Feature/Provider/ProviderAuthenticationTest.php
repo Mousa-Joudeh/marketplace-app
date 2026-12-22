@@ -178,6 +178,12 @@ final class ProviderAuthenticationTest extends TestCase
         $this->withHeader('Origin', 'http://localhost')->getJson('/api/provider/sessions')->assertUnauthorized();
         $owner = $this->provider();
         $other = $this->provider();
+        $rememberToken = Str::random(60);
+        $owner->setRememberToken($rememberToken);
+        $owner->saveOrFail();
+        $guard = Auth::guard('web');
+        $recallerName = $guard->getRecallerName();
+        $recaller = implode('|', [$owner->id, $rememberToken, $guard->hashPasswordForCookie($owner->getAuthPassword())]);
         $this->actingAs($owner, 'web')->withSession([]);
         $current = app('session.store')->getId();
         $this->withCredentials()->withCookie(config('session.cookie'), $current);
@@ -205,11 +211,19 @@ final class ProviderAuthenticationTest extends TestCase
         Auth::forgetGuards();
         $this->actingAs($other, 'web')->deleteJson('/api/provider/sessions/'.$remoteRef)->assertNotFound();
         $this->assertDatabaseHas('sessions', ['id' => $remote]);
+        $this->assertSame($rememberToken, $owner->fresh()->getRememberToken());
         Auth::forgetGuards();
         $this->actingAs($owner, 'web')->deleteJson('/api/provider/sessions/'.$remoteRef)->assertNoContent();
         $this->deleteJson('/api/provider/sessions/'.$remoteRef)->assertNotFound();
         $this->assertDatabaseMissing('sessions', ['id' => $remote]);
         $this->assertDatabaseHas('sessions', ['id' => $foreign]);
+        $this->assertNotSame($rememberToken, $owner->fresh()->getRememberToken());
+        $this->getJson('/api/user')->assertOk()->assertJsonPath('id', $owner->id);
+
+        app('session.store')->flush();
+        Auth::forgetGuards();
+        $this->withCookie(config('session.cookie'), Str::random(40))
+            ->withCookie($recallerName, $recaller)->getJson('/api/user')->assertUnauthorized();
     }
 
     public function test_suspension_revokes_sessions_and_a_pending_mfa_challenge_even_after_reactivation(): void
