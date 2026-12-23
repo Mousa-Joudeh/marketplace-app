@@ -15,6 +15,38 @@ final class ProviderCatalogMediaTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_catalog_previews_reject_private_namespaces_and_foreign_managed_keys(): void
+    {
+        config(['filesystems.default' => 'local']);
+        $local = Storage::fake('local');
+        $managed = Storage::fake('provider-catalog');
+        [$owner, $profile] = ProviderCatalogTest::provider();
+        [, $other] = ProviderCatalogTest::provider();
+        $space = ProviderCatalogTest::space($profile, ProviderCatalogTest::category());
+        $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $foreignKey = 'provider-catalog/v1/'.$other->id.'/'.str_repeat('a', 26).'.png';
+        $upload = $this->image();
+        $bytes = $upload->get();
+        $managed->put($foreignKey, $bytes);
+
+        foreach (['legacy/cover.png', 'customer-projects/private.png', 'provider-bookings/private.png', $foreignKey] as $key) {
+            if ($key !== $foreignKey) {
+                $local->put($key, $bytes);
+            }
+            $image = $space->catalogImages()->forceCreate(['storage_key' => $key, 'sort_order' => 0, 'is_cover' => false]);
+            $adminPath = '/api/admin/catalog/spaces/'.$space->id.'/images/'.$image->id;
+            $providerPath = '/api/provider/catalog/spaces/'.$space->id.'/images/'.$image->id;
+            $status = $key === 'legacy/cover.png' ? 200 : 404;
+            $this->asUser($admin);
+            $this->get($adminPath)->assertStatus($status);
+            $this->asUser($owner);
+            $this->get($providerPath)->assertStatus($status);
+        }
+
+        $this->deleteJson($providerPath)->assertNoContent();
+        $managed->assertExists($foreignKey);
+    }
+
     public function test_legacy_readiness_admin_preview_and_last_image_removal(): void
     {
         Storage::fake('provider-catalog');

@@ -78,7 +78,8 @@ Route::middleware(['auth:sanctum', EnsureProviderAccess::class])->prefix('provid
                 Route::post('/reject', [ProviderBookingController::class, 'reject'])->name('reject');
 
                 Route::get('/messages', [ProviderBookingMessageController::class, 'index'])->name('messages.index');
-                Route::post('/messages', [ProviderBookingMessageController::class, 'store'])->name('messages.store');
+                Route::post('/messages', [ProviderBookingMessageController::class, 'store'])
+                    ->middleware('throttle:30,1,provider-booking-messages')->name('messages.store');
                 Route::patch('/messages/{message}/read', [ProviderBookingMessageController::class, 'read'])->whereNumber('message')->name('messages.read');
                 Route::get('/messages/{message}/attachment', [ProviderBookingMessageController::class, 'attachment'])->whereNumber('message')->name('messages.attachment');
 
@@ -86,7 +87,8 @@ Route::middleware(['auth:sanctum', EnsureProviderAccess::class])->prefix('provid
                 Route::get('/project-assets/{asset}/file', [ProviderProjectAssetController::class, 'download'])
                     ->whereNumber('asset')->name('project-assets.download');
                 Route::get('/deliveries', [ProviderBookingDeliveryController::class, 'index'])->name('deliveries.index');
-                Route::post('/deliveries', [ProviderBookingDeliveryController::class, 'store'])->name('deliveries.store');
+                Route::post('/deliveries', [ProviderBookingDeliveryController::class, 'store'])
+                    ->middleware('throttle:10,1,provider-booking-deliveries')->name('deliveries.store');
                 Route::get('/deliveries/{delivery}', [ProviderBookingDeliveryController::class, 'show'])->whereNumber('delivery')->name('deliveries.show');
                 Route::get('/deliveries/{delivery}/file', [ProviderBookingDeliveryController::class, 'file'])->whereNumber('delivery')->name('deliveries.file');
             });

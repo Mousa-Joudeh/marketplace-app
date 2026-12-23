@@ -113,12 +113,12 @@ class CatalogController extends Controller
     public function image(string $type, string $item, string $image): StreamedResponse
     {
         $model = self::MODELS[$type];
-        $listing = $model::query()->findOrFail($item, ['id']);
+        $listing = $model::query()->findOrFail($item, ['id', 'provider_profile_id']);
         $record = $listing->catalogImages()->findOrFail($image, ['id', 'storage_key']);
         $path = $record->storage_key;
-        $disk = Storage::disk(ProviderCatalogImages::isManagedKey($path) ? 'provider-catalog' : null);
+        $disk = Storage::disk(ProviderCatalogImages::usesManagedDisk($path, $listing->provider_profile_id) ? 'provider-catalog' : null);
 
-        abort_unless($path && $disk->fileExists($path), 404);
+        abort_unless($disk->fileExists($path), 404);
 
         $mediaType = $disk->mimeType($path);
         abort_unless(in_array($mediaType, self::PREVIEW_TYPES, true), 404);

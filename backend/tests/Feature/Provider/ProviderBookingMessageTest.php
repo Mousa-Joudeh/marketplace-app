@@ -13,6 +13,26 @@ final class ProviderBookingMessageTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_booking_write_limits_are_scoped_to_the_provider_account(): void
+    {
+        [$owner, $profile] = ProviderCatalogTest::provider();
+        [$other] = ProviderCatalogTest::provider();
+        $space = ProviderCatalogTest::space($profile, ProviderCatalogTest::category());
+        $booking = ProviderAvailabilityTest::booking($profile, 'confirmed', '2090-01-02 06:00:00', '2090-01-02 07:00:00', ['space_id' => $space->id]);
+        $base = '/api/provider/bookings/'.$booking->id;
+        $this->actingAs($owner, 'web');
+
+        foreach (['messages' => 30, 'deliveries' => 10] as $kind => $limit) {
+            for ($attempt = 0; $attempt < $limit; $attempt++) {
+                $this->postJson($base.'/'.$kind)->assertUnprocessable();
+            }
+            $this->postJson($base.'/'.$kind)->assertTooManyRequests();
+        }
+
+        Auth::forgetGuards();
+        $this->actingAs($other, 'web')->postJson($base.'/messages')->assertUnprocessable();
+    }
+
     public function test_thread_read_state_and_retry_with_private_attachment(): void
     {
         Storage::fake('local');

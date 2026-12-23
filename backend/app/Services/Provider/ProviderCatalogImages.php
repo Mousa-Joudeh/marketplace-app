@@ -24,9 +24,10 @@ final class ProviderCatalogImages
         private RecordMarketplaceActivity $activity,
     ) {}
 
-    public static function isManagedKey(string $key): bool
+    public static function isManagedKey(string $key, ?int $providerId = null): bool
     {
-        return preg_match('~\Aprovider-catalog/v1/[0-9]+/[0-9a-z]{26}\.(?:jpg|png|webp)\z~', $key) === 1;
+        return preg_match('~\Aprovider-catalog/v1/[0-9]+/[0-9a-z]{26}\.(?:jpg|png|webp)\z~', $key) === 1
+            && ($providerId === null || str_starts_with($key, self::PREFIX.$providerId.'/'));
     }
 
     public function read(User $owner, string $type, string $item, string $id): StreamedResponse
@@ -35,8 +36,7 @@ final class ProviderCatalogImages
             $listing = ProviderCatalog::find($profile, $type, $item);
             $image = $listing->catalogImages()->findOrFail($id);
             $path = $image->storage_key;
-            $managed = self::isManagedKey($path);
-            $this->authorizeLegacyPath($path, $managed);
+            $managed = self::usesManagedDisk($path, $profile->id);
             $disk = Storage::disk($managed ? 'provider-catalog' : null);
             abort_unless($disk->fileExists($path), 404);
             $mime = $disk->mimeType($path);
@@ -105,14 +105,14 @@ final class ProviderCatalogImages
                 $image->saveOrFail();
                 $this->catalog->markChanged($profile, $listing, $owner->id);
                 if ($key !== null && $previous !== null) {
-                    DB::afterCommit(fn () => $this->remove($previous));
+                    DB::afterCommit(fn () => $this->remove($previous, $profile->id));
                 }
 
                 return $image->refresh();
             });
         } catch (Throwable $exception) {
             if ($key !== null) {
-                $this->remove($key);
+                $this->remove($key, $profile->id);
             }
 
             throw $exception;
@@ -126,26 +126,28 @@ final class ProviderCatalogImages
             $image = $listing->catalogImages()->lockForUpdate()->findOrFail($id);
             abort_unless($image->delete(), 500);
             $this->catalog->markChanged($profile, $listing, $owner->id);
-            DB::afterCommit(fn () => $this->remove($image->storage_key));
+            DB::afterCommit(fn () => $this->remove($image->storage_key, $profile->id));
         });
     }
 
-    private function authorizeLegacyPath(string $path, bool $managed): void
+    public static function usesManagedDisk(string $path, int $providerId): bool
     {
-        if ($managed) {
-            return;
+        if (self::isManagedKey($path, $providerId)) {
+            return true;
         }
 
         $normalized = str_replace('\\', '/', $path);
         abort_if($path === '' || $normalized !== $path || str_starts_with($path, '/')
             || preg_match('~(?:^|/)\.\.?(?:/|$)|[\x00-\x1f:]~', $path)
-            || preg_match('~^(?:provider-evidence|provider-portfolio|provider-mysql|provider-catalog|catalog-media)/~i', $path),
+            || preg_match('~^(?:provider-evidence|provider-portfolio|provider-mysql|provider-catalog|catalog-media|provider-bookings|customer-projects|customer-reviews)/~i', $path),
             404);
+
+        return false;
     }
 
-    private function remove(string $path): void
+    private function remove(string $path, int $providerId): void
     {
-        if (! self::isManagedKey($path)) {
+        if (! self::isManagedKey($path, $providerId)) {
             return;
         }
         try {

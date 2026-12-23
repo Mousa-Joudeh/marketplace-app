@@ -30,7 +30,8 @@ final class ProviderBookingDeliveries
 
     public function create(User $owner, string $id, array $fields): BookingDelivery
     {
-        ProviderBookings::find(ProviderCatalog::profile($owner), $id);
+        $booking = ProviderBookings::find(ProviderCatalog::profile($owner), $id);
+        abort_unless($booking->status === 'confirmed', 409, 'Only confirmed bookings can receive deliveries.');
         $file = isset($fields['file']) ? $this->files->stage($fields['file'], 'file') : null;
         $created = false;
         try {
