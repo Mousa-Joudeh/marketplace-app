@@ -12,8 +12,6 @@ use Symfony\Component\HttpFoundation\InputBag;
 
 class ListWorkQueueRequest extends FormRequest
 {
-    private const MAX_PAGE = 10000;
-
     private ?CarbonImmutable $resolvedAsOf = null;
 
     protected function getInputSource(): InputBag
@@ -32,7 +30,7 @@ class ListWorkQueueRequest extends FormRequest
             ...($smart ? [
                 'search' => ['nullable', 'string', 'max:100'],
                 'sort' => ['sometimes', 'required', 'string', 'in:default,oldest,newest'],
-                'page' => ['sometimes', 'required', 'integer', 'between:1,'.self::MAX_PAGE],
+                'page' => ['sometimes', 'required', 'integer', 'between:1,'.WorkQueueQuery::MAX_PAGE],
                 'per_page' => ['sometimes', 'required', 'integer', 'between:1,50'],
                 'as_of' => ['sometimes', 'required', 'date_format:'.BookingCreationWindow::FILTER_FORMAT],
             ] : []),

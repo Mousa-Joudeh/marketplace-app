@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 
 final class WorkQueueQuery
 {
+    public const MAX_PAGE = 10000;
+
     public const PENDING_PROVIDERS = 'pending_providers';
 
     public const UPCOMING = 'upcoming_pending_bookings';
@@ -75,12 +77,14 @@ final class WorkQueueQuery
         }
 
         $direction = ($filters['sort'] ?? 'default') === 'newest' ? 'desc' : 'asc';
+        $perPage = (int) ($filters['per_page'] ?? 15);
+        $total = $search === null ? $byType[$type] : $query->toBase()->getCountForPagination();
         $items = $this->ordered($query, $type, $direction)
             ->paginate(
-                (int) ($filters['per_page'] ?? 15),
+                $perPage,
                 $this->columns($type),
                 page: (int) ($filters['page'] ?? 1),
-                total: $search === null ? $byType[$type] : null,
+                total: min($total, self::MAX_PAGE * $perPage),
             )
             ->appends(array_replace($filters, ['type' => $type, 'as_of' => $timestamp]))
             ->through(fn (Model $record): array => [
@@ -93,7 +97,7 @@ final class WorkQueueQuery
             'type' => $type,
             'as_of' => $timestamp,
             'counts' => ['by_type' => $byType, 'by_priority' => $byPriority],
-            'items' => $items,
+            'items' => array_replace($items->toArray(), ['total' => $total]),
         ];
     }
 

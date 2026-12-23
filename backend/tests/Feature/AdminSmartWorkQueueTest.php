@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Booking;
 use App\Models\ProviderProfile;
 use App\Models\User;
+use App\Services\Admin\BookingPerformanceQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -169,6 +170,25 @@ class AdminSmartWorkQueueTest extends TestCase
             ->assertJsonPath('items.total', 2)->assertJsonPath('items.data.0.id', $last->id);
         $this->smart($selection)->assertOk()->assertJsonPath('items.data.0.id', $last->id);
         $this->smart(['sort' => 'newest'] + $selection)->assertOk()->assertJsonPath('items.data.0.id', $outside->id);
+    }
+
+    public function test_navigation_stops_at_the_validated_page_limit_without_truncating_total(): void
+    {
+        $this->signIn();
+        $this->partialMock(BookingPerformanceQuery::class)
+            ->shouldReceive('snapshot')->once()->andReturn([
+                'upcoming_pending_bookings' => ['value' => 10001],
+                'past_start_pending_bookings' => ['value' => 0],
+            ]);
+
+        $items = $this->smart(['type' => 'upcoming_pending_bookings', 'per_page' => 1, 'page' => 10000])
+            ->assertOk()->assertJsonPath('items.total', 10001)->assertJsonPath('items.last_page', 10000)
+            ->assertJsonPath('items.next_page_url', null)->json('items');
+        $this->assertStringContainsString('page=10000', $items['last_page_url']);
+        $this->assertStringContainsString('page=9999', $items['prev_page_url']);
+        foreach ($items['links'] as $link) {
+            $this->assertStringNotContainsString('page=10001', $link['url'] ?? '');
+        }
     }
 
     public function test_query_counts_are_bounded_and_legacy_contract_is_unchanged(): void

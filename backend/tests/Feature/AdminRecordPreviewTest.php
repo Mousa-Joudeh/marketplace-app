@@ -45,6 +45,24 @@ class AdminRecordPreviewTest extends TestCase
             ->assertJsonPath('data.amount', '25.000');
     }
 
+    public function test_payment_list_validates_page_and_preserves_decimal_values_and_literal_filters(): void
+    {
+        [, , $booking, $payment] = $this->bookingFixtures();
+        $payment->forceFill(['amount' => '0.001', 'reference' => 'preview-%_!-payment'])->saveOrFail();
+        $this->signIn();
+        $path = '/api/admin/payments';
+        $this->getJson($path.'?page=0')->assertUnprocessable()->assertJsonValidationErrors('page');
+        $this->getJson($path.'?page[]=1')->assertUnprocessable()->assertJsonValidationErrors('page');
+
+        $filters = ['search' => '%_!', 'method' => 'stripe', 'status' => 'pending', 'transaction_type' => 'charge'];
+        $this->getJson($path.'?'.http_build_query($filters + ['page' => 1]))->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.amount', '0.001')
+            ->assertJsonPath('data.0.currency', 'JOD')->assertJsonPath('data.0.booking.reference', $booking->reference)
+            ->assertJsonMissingPath('data.0.idempotency_key')->assertJsonMissingPath('data.0.external_transaction_id');
+        $this->getJson($path.'?'.http_build_query(array_replace($filters, ['transaction_type' => 'refund'])))
+            ->assertOk()->assertJsonPath('total', 0);
+    }
+
     public function test_catalog_previews_omit_images_and_respect_soft_deleted_relationships(): void
     {
         [, $provider] = $this->bookingFixtures();
