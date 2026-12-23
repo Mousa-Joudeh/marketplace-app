@@ -23,6 +23,13 @@ export const footerColumns = [
 			{ label: "becomeProvider", to: providerRegistration },
 		],
 	},
-	{ label: "capture", items: [{ label: "about" }, { label: "howItWorks" }, { label: "help" }] },
+	{
+		label: "capture",
+		items: [
+			{ label: "about", to: "/about" },
+			{ label: "howItWorks", to: "/how-it-works" },
+			{ label: "help", to: "/help" },
+		],
+	},
 	{ label: "legal", items: [{ label: "terms" }, { label: "privacy" }] },
 ];

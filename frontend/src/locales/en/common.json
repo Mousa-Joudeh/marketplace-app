@@ -914,6 +914,17 @@
 		"declined": "Cancellation declined",
 		"privacy": "Privacy requests",
 		"page": "Page",
-		"verificationFailed": "Email verification failed. Check your account or request a new link."
+		"verificationFailed": "Email verification failed. Check your account or request a new link.",
+		"items": "Booking items",
+		"markRead": "Mark as read",
+		"feedback": "Feedback",
+		"aiHistory": "AI session history",
+		"remaining": "Remaining trial uses",
+		"aboutText": "Capture brings creative services, studios and packages together. Compare providers, save listings and plan your project before requesting a booking.",
+		"choose": "Choose a listing and an available time. Review the quote and submit your request.",
+		"payHelp": "After provider approval you have 60 minutes to pay. The first payment confirmed by the server secures the slot. Late or conflicting payments are refunded in full.",
+		"testHelp": "Demo only. Bookings are priced in JOD and Stripe test charges are shown in USD. Use test cards only.",
+		"statusHelp": "Open My bookings to refresh a payment status, message your provider, review deliveries or request cancellation.",
+		"accountHelp": "Use your account to resend verification emails, change your password or manage active sessions."
 	}
 }

@@ -28,8 +28,9 @@ it("renders the public footer after main with only supported destinations", asyn
 	expect(footer).toContain('href="/creatives"');
 	expect(footer).toContain('href="/companies"');
 	for (const path of ["/spaces", "/services", "/packages"]) expect(footer).toContain('href="' + path + '"');
-	expect(footer.match(/aria-disabled="true"/g)).toHaveLength(5);
-	expect(footer).not.toMatch(/href="(?:#|\/about|\/terms|\/privacy)/);
+	expect(footer.match(/aria-disabled="true"/g)).toHaveLength(2);
+	for (const path of ["/about", "/how-it-works", "/help"]) expect(footer).toContain('href="' + path + '"');
+	expect(footer).not.toMatch(/href="(?:#|\/terms|\/privacy)/);
 	expect(footer).toContain('alt="Capture"');
 	expect(footer).toContain("Back to top");
 });

@@ -1,4 +1,11 @@
 import { takeVerificationPath } from "../../features/auth/customer-reset-link.js";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router";
+import { useTranslation } from "react-i18next";
+import { CustomerButton as Button } from "../../components/customer/customer-button.jsx";
+import { postWithCsrf, request } from "../../services/api/client.js";
+import { readCustomerRecovery, clearCustomerRecovery } from "../../features/auth/customer-reset-link.js";
+import styles from "./account.module.css";
 async function enterAccount() {
 	if (new URLSearchParams(window.location.search).get("resume") === "email-verification") {
 		try {
@@ -10,13 +17,6 @@ async function enterAccount() {
 	}
 	window.location.replace("/account");
 }
-import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router";
-import { useTranslation } from "react-i18next";
-import { CustomerButton as Button } from "../../components/customer/customer-button.jsx";
-import { postWithCsrf, request } from "../../services/api/client.js";
-import { readCustomerRecovery, clearCustomerRecovery } from "../../features/auth/customer-reset-link.js";
-import styles from "./account.module.css";
 
 const paths = {
 	login: "/login",

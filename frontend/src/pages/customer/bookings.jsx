@@ -1,3 +1,4 @@
+import { i18n } from "../../lib/i18n/i18n.js";
 import { useState, useRef } from "react";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -20,7 +21,11 @@ function usePage(path) {
 }
 function Summary({ record, t }) {
 	const date = (value) =>
-		new Date(value).toLocaleString(undefined, { timeZone: "Asia/Amman", dateStyle: "medium", timeStyle: "short" });
+		new Date(value).toLocaleString(i18n.language, {
+			timeZone: "Asia/Amman",
+			dateStyle: "medium",
+			timeStyle: "short",
+		});
 	return (
 		<>
 			<h2>
@@ -50,13 +55,16 @@ function Records({ path, kind, t, record, reload }) {
 	const [busy, setBusy] = useState(false),
 		[failed, setFailed] = useState(false);
 	const key = useRef(null);
-	async function write(url, body, form) {
+	async function write(url, body, form, method = "POST") {
 		setBusy(true);
 		setFailed(false);
 		try {
-			await postWithCsrf(url, body, true);
+			if (method === "PATCH") {
+				await request("/sanctum/csrf-cookie");
+				await request(url, { method });
+			} else await postWithCsrf(url, body, true);
 			form?.reset();
-			key.current = null;
+			if (form) key.current = null;
 			await query.refetch();
 			reload?.();
 		} catch {
@@ -124,6 +132,14 @@ function Records({ path, kind, t, record, reload }) {
 								<Button to={"/account/bookings/" + row.id}>{t("submit")}</Button>
 							</>
 						)}
+						{kind === "items" && (
+							<>
+								<h2>{row.title_snapshot}</h2>
+								<p>
+									{row.quantity} × {row.unit_price} · {row.line_total_amount} {record.currency}
+								</p>
+							</>
+						)}
 						{kind === "payments" && (
 							<>
 								<p>
@@ -141,7 +157,16 @@ function Records({ path, kind, t, record, reload }) {
 						{kind === "messages" && (
 							<>
 								<strong>{t(row.direction)}</strong>
+								<time>{new Date(row.created_at).toLocaleString(i18n.language)}</time>
 								<p>{row.body}</p>
+								{row.direction === "incoming" && !row.read_at && (
+									<Button
+										disabled={busy}
+										onClick={() => write(path + "/" + row.id + "/read", undefined, null, "PATCH")}
+									>
+										{t("markRead")}
+									</Button>
+								)}
 								{row.attachment && (
 									<Button
 										href={path + "/" + row.id + "/attachment"}
@@ -279,6 +304,7 @@ function Detail({ path, t }) {
 			{error && <p role="alert">{t("failure")}</p>}
 			<div className={styles.actions}>
 				{[
+					"items",
 					"payments",
 					"messages",
 					...(["confirmed", "completed", "cancelled"].includes(row.status) ? ["deliveries"] : []),

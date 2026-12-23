@@ -1,3 +1,4 @@
+import { i18n } from "../../lib/i18n/i18n.js";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -73,8 +74,69 @@ function Change({ t, submit, children, label, confirm = false }) {
 		</form>
 	);
 }
+function HistoryEntry({ id, t }) {
+	const query = useAccount("ai/sessions/" + id);
+	if (!query.data) return <p>{t(query.isError ? "failure" : "loading")}</p>;
+	const row = query.data.data;
+	return (
+		<>
+			<p>{row.result_text}</p>
+			{row.status === "completed" && (
+				<Change
+					label="save"
+					t={t}
+					submit={async ({ rating, text }) => {
+						await request(root + "ai/sessions/" + id + "/feedback", {
+							method: "PATCH",
+							body: { rating: Number(rating), text },
+						});
+						await query.refetch();
+					}}
+				>
+					<label>
+						{t("rating")}
+						<input
+							type="number"
+							min="1"
+							max="5"
+							name="rating"
+							required
+							defaultValue={row.feedback?.rating}
+						/>
+					</label>
+					<label>
+						{t("feedback")}
+						<textarea
+							name="text"
+							maxLength={1000}
+							defaultValue={row.feedback?.text}
+						/>
+					</label>
+				</Change>
+			)}
+		</>
+	);
+}
+function Trial({ t }) {
+	const query = useAccount("ai/trial");
+	const trial = query.data?.data?.trial;
+	return (
+		<>
+			{trial && (
+				<p>
+					{t("remaining")} · {trial.remaining} / {trial.limit}
+				</p>
+			)}
+			<List
+				kind="ai/sessions"
+				t={t}
+			/>
+		</>
+	);
+}
 function List({ kind, t }) {
 	const [page, setPage] = useState(1);
+	const [selected, setSelected] = useState(null);
 	const query = useAccount(kind + "?page=" + page);
 	const result = query.data;
 	if (query.isError) return <p role="alert">{t("failure")}</p>;
@@ -83,16 +145,31 @@ function List({ kind, t }) {
 		<div className={styles.list}>
 			{!result.data.length && <p>{t("empty")}</p>}
 			{result.data.map((item) =>
-				kind === "activity" ? (
+				kind === "ai/sessions" ? (
+					<article key={item.id}>
+						<Button
+							aria-expanded={selected === item.id}
+							onClick={() => setSelected(selected === item.id ? null : item.id)}
+						>
+							{item.title || new Date(item.created_at).toLocaleString(i18n.language)}
+						</Button>
+						{selected === item.id && (
+							<HistoryEntry
+								id={item.id}
+								t={t}
+							/>
+						)}
+					</article>
+				) : kind === "activity" ? (
 					<article key={item.id}>
 						<Button to={"/account/bookings/" + item.booking_id}>
 							{t(events[item.type] ?? "bookings") + " #" + item.booking_id}
 						</Button>
-						<time>{new Date(item.occurred_at).toLocaleString()}</time>
+						<time>{new Date(item.occurred_at).toLocaleString(i18n.language)}</time>
 					</article>
 				) : (
 					<article key={item.reference}>
-						<time>{new Date(item.last_active_at).toLocaleString()}</time>
+						<time>{new Date(item.last_active_at).toLocaleString(i18n.language)}</time>
 						{item.is_current ? (
 							t("current")
 						) : (
@@ -307,7 +384,7 @@ export function Component() {
 								</label>
 							</Change>
 						</details>
-						{["activity", "sessions", "privacy"].map((kind) => (
+						{["activity", "sessions", "privacy", "aiHistory"].map((kind) => (
 							<details
 								key={kind}
 								open={kind === active}
@@ -318,7 +395,9 @@ export function Component() {
 							>
 								<summary>{t(kind)}</summary>
 								{active === kind &&
-									(kind === "privacy" ? (
+									(kind === "aiHistory" ? (
+										<Trial t={t} />
+									) : kind === "privacy" ? (
 										<Privacy t={t} />
 									) : (
 										<List
