@@ -46,3 +46,12 @@ export async function getQuote(item, form, { starts_at, ends_at }) {
 	if (result?.data?.pricing?.total == null) throw new Error("Invalid quote");
 	return result.data.pricing;
 }
+export async function createBooking(item, form, { starts_at, ends_at }, client_request_id) {
+	const result = await postWithCsrf(
+		"/api/customer/bookings" + resource(item),
+		{ ...selection(form), starts_at, ends_at, client_request_id },
+		true,
+	);
+	if (!/^[1-9]\d*$/.test(result?.data?.id)) throw new Error("Invalid booking");
+	return result.data.id;
+}

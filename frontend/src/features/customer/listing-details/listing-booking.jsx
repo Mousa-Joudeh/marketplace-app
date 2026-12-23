@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useNavigate } from "react-router";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CustomerButton } from "../../../components/customer/customer-button.jsx";
 import { customerLoginPath } from "../../../app/router/guards/require-customer.jsx";
-import { getAvailability, getQuote } from "./listing-details-api.js";
+import { createBooking, getAvailability, getQuote } from "./listing-details-api.js";
 import styles from "./listing-details.module.css";
 
 const zone = "Asia/Amman";
@@ -10,6 +11,14 @@ const ammanDate = new Intl.DateTimeFormat("sv-SE", { timeZone: zone });
 
 function Quote({ item, form, slot, guest, t, money }) {
 	const quote = useMutation({ mutationFn: () => getQuote(item, form, slot), retry: false, gcTime: 0 });
+	const navigate = useNavigate();
+	const key = useRef(null);
+	const booking = useMutation({
+		mutationFn: () => createBooking(item, form, slot, (key.current ??= crypto.randomUUID())),
+		retry: false,
+		gcTime: 0,
+		onSuccess: (id) => navigate("/account/bookings/" + id),
+	});
 	const price = quote.data;
 	if (guest || quote.error?.status === 401)
 		return <CustomerButton to={customerLoginPath}>{t("listing.login")}</CustomerButton>;
@@ -17,6 +26,7 @@ function Quote({ item, form, slot, guest, t, money }) {
 		<>
 			<CustomerButton
 				variant="primary"
+				disabled={booking.isPending}
 				loading={quote.isPending}
 				onClick={() => quote.mutate()}
 			>
@@ -49,6 +59,19 @@ function Quote({ item, form, slot, guest, t, money }) {
 						{t("listing.total")} <strong>{money(price.total)}</strong>
 					</p>
 					<small>{t("listing.nonbinding")}</small>
+					<CustomerButton
+						variant="primary"
+						loading={booking.isPending}
+						onClick={() => booking.mutate()}
+					>
+						{t("customerRoute.book")}
+					</CustomerButton>
+					{booking.error && (
+						<BookingError
+							error={booking.error}
+							t={t}
+						/>
+					)}
 				</div>
 			)}
 		</>

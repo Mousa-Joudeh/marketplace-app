@@ -187,6 +187,12 @@ export function CustomerAccountEntry() {
 					</>
 				)}
 				{notice && <p role="status">{t(notice)}</p>}
+				<Button
+					variant="primary"
+					to="/account/bookings"
+				>
+					{t("bookings")}
+				</Button>
 				<Button to="/favorites">{t("customerSaved.nav", { keyPrefix: "" })}</Button>
 				<Button
 					disabled={busy}
