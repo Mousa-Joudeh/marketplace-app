@@ -37,6 +37,12 @@ export const adminPages = {
 	aiOperations: page(ADMIN_HOME_PATH + "/ai-operations", "AI operations", WorkflowSquare01Icon, "ai tools sessions"),
 
 	profile: page(ADMIN_PROFILE_PATH, "Admin profile", UserIcon, "account identity"),
+	privacy: page(
+		ADMIN_HOME_PATH + "/customer-privacy",
+		"Privacy requests",
+		UserMultipleIcon,
+		"customer export deletion",
+	),
 	settings: page(ADMIN_SETTINGS_PATH, "Settings", Settings02Icon, "appearance preferences accessibility"),
 };
 
@@ -48,5 +54,5 @@ export const adminSidebarGroups = [
 	["Transactions", ["bookings", "payments"]],
 	["Community & moderation", ["reviews"]],
 	["Insights & intelligence", ["analytics", "aiInsights", "aiOperations"]],
-	["Administration", ["settings"]],
+	["Administration", ["privacy", "settings"]],
 ];

@@ -925,6 +925,10 @@
 		"payHelp": "After provider approval you have 60 minutes to pay. The first payment confirmed by the server secures the slot. Late or conflicting payments are refunded in full.",
 		"testHelp": "Demo only. Bookings are priced in JOD and Stripe test charges are shown in USD. Use test cards only.",
 		"statusHelp": "Open My bookings to refresh a payment status, message your provider, review deliveries or request cancellation.",
-		"accountHelp": "Use your account to resend verification emails, change your password or manage active sessions."
+		"accountHelp": "Use your account to resend verification emails, change your password or manage active sessions.",
+		"privacy_acknowledged": "Request acknowledged. Your account has not been deleted.",
+		"privacy_approved": "Approved",
+		"privacy_pending": "Under review",
+		"privacy_rejected": "Rejected"
 	}
 }

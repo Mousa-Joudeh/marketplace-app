@@ -89,6 +89,12 @@ const protectedRoutes = [
 						}),
 					},
 					...resourceRoutes,
+					{
+						...pageRoute("privacy"),
+						lazy: async () => ({
+							Component: (await import("../../pages/admin/customer-privacy.jsx")).Component,
+						}),
+					},
 					{ ...pageRoute("settings"), Component: SettingsPage },
 					{ path: "*", Component: NotFoundPage, handle: breadcrumb("Page not found") },
 				],

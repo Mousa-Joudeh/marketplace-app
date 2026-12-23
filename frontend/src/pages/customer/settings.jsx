@@ -202,12 +202,20 @@ function Privacy({ t }) {
 	if (query.isError) return <p role="alert">{t("failure")}</p>;
 	if (!query.data) return <p>{t("loading")}</p>;
 	return ["export", "deletion"].map((type) => {
-		const status = query.data.data[type]?.status;
+		const state = query.data.data[type];
+		const status = state?.status;
+		const available = type === "export" && status === "approved" && Date.parse(state.expires_at) > Date.now();
 		return (
 			<section key={type}>
 				<h2>{t(type)}</h2>
-				{status && <p>{status}</p>}
-				{status !== "pending" && status !== "approved" && (
+				{status && (
+					<p>
+						{status === "approved" && !available
+							? t("expiredBooking")
+							: t("privacy_" + status, { defaultValue: status })}
+					</p>
+				)}
+				{status !== "pending" && !available && status !== "acknowledged" && (
 					<Change
 						t={t}
 						label={type}
@@ -218,7 +226,7 @@ function Privacy({ t }) {
 						}}
 					/>
 				)}
-				{type === "export" && status === "approved" && (
+				{available && (
 					<Change
 						label="download"
 						confirm
