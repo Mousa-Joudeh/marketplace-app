@@ -7,6 +7,7 @@ import { request, postWithCsrf } from "../../services/api/client.js";
 import { StripePayment, Receipt } from "./stripe-payment.jsx";
 import styles from "./account.module.css";
 
+import { BookingReview } from "./booking-review.jsx";
 const root = "/api/customer/bookings";
 function usePage(path) {
 	return useQuery({
@@ -72,15 +73,30 @@ function Records({ path, kind, t, record, reload }) {
 						e.preventDefault();
 						const form = e.currentTarget;
 						const body = form.elements.body.value.trim();
-						if (body) write(path, { body, client_message_id: (key.current ??= crypto.randomUUID()) }, form);
+						const file = form.elements.attachment.files[0];
+						if (!body && !file) return;
+						const data = new FormData();
+						if (body) data.set("body", body);
+						if (file) data.set("attachment", file);
+						data.set("client_message_id", (key.current ??= crypto.randomUUID()));
+						write(path, data, form);
 					}}
 				>
 					<label>
 						{t("message")}
 						<textarea
 							name="body"
-							required
 							maxLength={4000}
+							disabled={busy}
+							onChange={() => (key.current = null)}
+						/>
+					</label>
+					<label>
+						{t("file")}
+						<input
+							type="file"
+							name="attachment"
+							accept=".pdf,.jpeg,.jpg,.png"
 							disabled={busy}
 							onChange={() => (key.current = null)}
 						/>
@@ -234,6 +250,12 @@ function Detail({ path, t }) {
 					path={path}
 					t={t}
 					deadline={row.payment_due_at}
+				/>
+			)}
+			{row.status === "completed" && (
+				<BookingReview
+					path={path + "/review"}
+					t={t}
 				/>
 			)}
 			{cancel && <p>{t("requested")}</p>}

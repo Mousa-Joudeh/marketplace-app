@@ -35,6 +35,7 @@ export async function request(path, { method = "GET", body, signal } = {}) {
 		throw new Error("Expected a same-origin API path.");
 	}
 
+	const multipart = body instanceof FormData;
 	let response;
 	try {
 		response = await client.request({
@@ -42,8 +43,8 @@ export async function request(path, { method = "GET", body, signal } = {}) {
 			method,
 			signal,
 			withXSRFToken: method.toUpperCase() === "GET" ? false : undefined,
-			headers: { "Content-Type": body === undefined ? null : "application/json" },
-			data: body === undefined ? undefined : JSON.stringify(body),
+			headers: { "Content-Type": body === undefined || multipart ? null : "application/json" },
+			data: multipart ? body : body === undefined ? undefined : JSON.stringify(body),
 		});
 	} catch (error) {
 		if (axios.isCancel(error)) throw new DOMException("The request was cancelled.", "AbortError");

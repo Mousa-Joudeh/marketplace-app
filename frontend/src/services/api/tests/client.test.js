@@ -126,3 +126,12 @@ describe("shared Laravel API client", () => {
 		expect(error).not.toHaveProperty("config");
 	});
 });
+it("passes multipart bodies without JSON encoding or a fixed boundary", async () => {
+	const body = new FormData();
+	body.set("body", "test");
+	adapter.mockResolvedValueOnce(json(201, { data: { id: 1 } }));
+	await postWithCsrf("/api/customer/bookings/1/messages", body);
+	const config = adapter.mock.calls[0][0];
+	expect(config.data).toBe(body);
+	expect(config.headers.get("Content-Type")).toBeNull();
+});

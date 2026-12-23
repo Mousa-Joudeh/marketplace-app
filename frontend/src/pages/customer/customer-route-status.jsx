@@ -193,6 +193,7 @@ export function CustomerAccountEntry() {
 				>
 					{t("bookings")}
 				</Button>
+				<Button to="/account/projects">{t("projects")}</Button>
 				<Button to="/favorites">{t("customerSaved.nav", { keyPrefix: "" })}</Button>
 				<Button
 					disabled={busy}

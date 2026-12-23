@@ -77,9 +77,10 @@ export const customerRoutes = {
 					Component: RequireCustomer,
 					children: [
 						{
-							path: "bookings/:booking?",
-							lazy: () => import("../../pages/customer/bookings.jsx"),
+							path: "projects/:project?",
+							lazy: () => import("../../pages/customer/projects.jsx"),
 						},
+						{ path: "bookings/:booking?", lazy: () => import("../../pages/customer/bookings.jsx") },
 						{
 							index: true,
 							lazy: async () => ({

@@ -18,7 +18,7 @@ export function ProjectWorkspace() {
 	const { t } = useTranslation();
 	const label = (key) => t("projectWorkspace." + key);
 	const heading = useId();
-	const unavailable = useId();
+
 	const root = useRef(null);
 	const stage = useRef(null);
 	const settings = useRef({ paused: false, focus: null });
@@ -66,18 +66,11 @@ export function ProjectWorkspace() {
 					variant="primary"
 					icon={ArrowUpRight}
 					directional
-					aria-disabled="true"
-					aria-describedby={unavailable}
+					to="/account/projects"
 					className={styles.cta}
 				>
 					{label("cta")}
 				</CustomerButton>
-				<span
-					id={unavailable}
-					className={styles.srOnly}
-				>
-					{label("unavailable")}
-				</span>
 			</header>
 			{!reduced && (
 				<button
