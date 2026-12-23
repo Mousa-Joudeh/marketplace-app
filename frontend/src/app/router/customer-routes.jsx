@@ -41,7 +41,7 @@ export const customerRoutes = {
 			ErrorBoundary: CustomerRouteError,
 			children: [
 				{ index: true, lazy: () => import("../../pages/customer/customer-home.jsx") },
-				...["/about", "/how-it-works", "/help"].map((path) => ({
+				...["/about", "/how-it-works", "/help", "/terms", "/privacy"].map((path) => ({
 					path,
 					lazy: () => import("../../pages/customer/customer-info.jsx"),
 				})),

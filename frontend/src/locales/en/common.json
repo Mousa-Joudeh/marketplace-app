@@ -929,6 +929,12 @@
 		"privacy_acknowledged": "Request acknowledged. Your account has not been deleted.",
 		"privacy_approved": "Approved",
 		"privacy_pending": "Under review",
-		"privacy_rejected": "Rejected"
+		"privacy_rejected": "Rejected",
+		"demoNotice": "Demo draft only. This text has not been legally approved for commercial use.",
+		"demoUse": "Use Capture to try bookings, messages and deliveries. Do not rely on demo bookings for real appointments or services.",
+		"demoContent": "Use a test account and files you have permission to share. Keep personal documents and confidential materials out of the demo.",
+		"demoData": "Account and session information enables sign-in. The demo stores favorites, projects, bookings, messages and files so you can return to your work.",
+		"demoSharing": "Your provider can see booking messages, attachments and project files you share with them. Opening checkout loads Stripe’s test form for test card details.",
+		"demoChoices": "In account settings you can manage email preferences and sessions, request a data export or ask to delete your account. Acknowledgement does not automatically delete your account."
 	}
 }

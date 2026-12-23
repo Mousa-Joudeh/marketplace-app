@@ -4,6 +4,8 @@ import { CustomerButton } from "../../components/customer/customer-button.jsx";
 import styles from "./account.module.css";
 
 const pages = {
+	"/terms": ["terms", "demoNotice", "demoUse", "testHelp", "demoContent"],
+	"/privacy": ["privacy", "demoNotice", "demoData", "demoSharing", "demoChoices"],
 	"/about": ["about", "aboutText"],
 	"/how-it-works": ["howItWorks", "choose", "payHelp", "testHelp", "statusHelp"],
 	"/help": ["help", "accountHelp", "statusHelp", "testHelp"],

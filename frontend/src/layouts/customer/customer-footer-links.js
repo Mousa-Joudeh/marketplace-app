@@ -31,5 +31,11 @@ export const footerColumns = [
 			{ label: "help", to: "/help" },
 		],
 	},
-	{ label: "legal", items: [{ label: "terms" }, { label: "privacy" }] },
+	{
+		label: "legal",
+		items: [
+			{ label: "terms", to: "/terms" },
+			{ label: "privacy", to: "/privacy" },
+		],
+	},
 ];

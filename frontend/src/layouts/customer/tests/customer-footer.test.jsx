@@ -28,9 +28,10 @@ it("renders the public footer after main with only supported destinations", asyn
 	expect(footer).toContain('href="/creatives"');
 	expect(footer).toContain('href="/companies"');
 	for (const path of ["/spaces", "/services", "/packages"]) expect(footer).toContain('href="' + path + '"');
-	expect(footer.match(/aria-disabled="true"/g)).toHaveLength(2);
-	for (const path of ["/about", "/how-it-works", "/help"]) expect(footer).toContain('href="' + path + '"');
-	expect(footer).not.toMatch(/href="(?:#|\/terms|\/privacy)/);
+	expect(footer).not.toContain('aria-disabled="true"');
+	for (const path of ["/about", "/how-it-works", "/help", "/terms", "/privacy"])
+		expect(footer).toContain('href="' + path + '"');
+	expect(footer).not.toContain('href="#"');
 	expect(footer).toContain('alt="Capture"');
 	expect(footer).toContain("Back to top");
 });
@@ -39,4 +40,9 @@ it("localizes the footer and keeps it out of Customer authentication pages", asy
 	await changeCustomerLanguage("ar");
 	expect(await renderRoute("/")).toContain("عمّان، الأردن");
 	expect(await renderRoute("/auth/login")).not.toContain("<footer");
+});
+it.each(["/terms", "/privacy"])("labels %s as a demo draft in both languages", async (path) => {
+	expect(await renderRoute(path)).toContain("Demo draft only");
+	await changeCustomerLanguage("ar");
+	expect(await renderRoute(path)).toContain("لم تُعتمد قانونياً للإطلاق التجاري");
 });

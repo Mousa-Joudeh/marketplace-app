@@ -143,7 +143,7 @@ export function CustomerLayout() {
 		catalogSurface(pathname) ||
 		providerDirectoryKindForPath(pathname) ||
 		pathname === "/explore" ||
-		["/favorites", "/about", "/how-it-works", "/help"].includes(pathname),
+		["/favorites", "/about", "/how-it-works", "/help", "/terms", "/privacy"].includes(pathname),
 	);
 	const publicShell = pathname === "/" || isCatalog;
 	useEffect(() => {
