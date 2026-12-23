@@ -7,14 +7,12 @@ import { useTranslation } from "react-i18next";
 import logo from "../../assets/brand/capture-logo-dark-merged.svg";
 import kineticLogo from "../../assets/brand/capture-footer-kinetic.svg?raw";
 import { CustomerButton } from "../../components/customer/customer-button.jsx";
-import { useCustomerSearch } from "../../features/customer/search/customer-search-provider.jsx";
 import { footerColumns, providerRegistration } from "./customer-footer-links.js";
 import styles from "./customer-footer.module.css";
 
 export function CustomerFooter() {
 	const { t } = useTranslation();
 	const label = (key) => t("customerFooter." + key);
-	const { openSearch } = useCustomerSearch();
 	const lenis = useLenis();
 	const reduced = useReducedMotion();
 	const footer = useRef(null);
@@ -179,34 +177,12 @@ export function CustomerFooter() {
 						<ul>
 							{column.items.map((item) => (
 								<li key={item.label}>
-									{item.category ? (
-										<button
-											type="button"
-											className={styles.link}
-											data-customer-search-trigger
-											aria-haspopup="dialog"
-											onClick={(event) =>
-												openSearch(event, { category: item.category, query: "" })
-											}
-										>
-											{label(item.label)}
-										</button>
-									) : item.to ? (
-										<Link
-											className={styles.link}
-											to={item.to}
-										>
-											{label(item.label)}
-										</Link>
-									) : (
-										<span
-											className={styles.unavailable}
-											aria-disabled="true"
-										>
-											{label(item.label)}
-											<span className={styles.srOnly}> — {label("unavailable")}</span>
-										</span>
-									)}
+									<Link
+										className={styles.link}
+										to={item.to}
+									>
+										{label(item.label)}
+									</Link>
 								</li>
 							))}
 						</ul>

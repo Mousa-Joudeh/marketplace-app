@@ -62,8 +62,7 @@
 	padding: 0;
 	list-style: none;
 }
-.link,
-.unavailable {
+.link {
 	display: inline-flex;
 	align-items: center;
 	gap: 7px;
@@ -71,9 +70,6 @@
 	font: inherit;
 	font-size: 14px;
 	text-align: start;
-}
-.unavailable {
-	color: #b0aca7;
 }
 .link,
 .footerButton {
@@ -236,15 +232,6 @@
 .bottom .link {
 	font-size: inherit;
 }
-.srOnly {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	margin: -1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
 @media (prefers-reduced-motion: reduce) {
 	.footer .brand[data-kinetic] .wordmark img {
 		opacity: 1;
@@ -270,9 +257,7 @@
 	border-block-start: 1px solid var(--customer-line);
 }
 
-:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"]))
-	.footer
-	:is(.bottom small, .unavailable) {
+:global(body:has(#customer-main[data-customer-theme="light"][data-customer-surface="catalog"])) .footer .bottom small {
 	color: var(--customer-muted);
 }
 

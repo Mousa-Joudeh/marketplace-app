@@ -558,7 +558,6 @@
 		"legal": "Legal",
 		"terms": "Terms of Service",
 		"privacy": "Privacy Policy",
-		"unavailable": "This page is not yet available.",
 		"location": "Amman, Jordan",
 		"copyright": "© {{year}} Capture",
 		"backToTop": "Back to top"
@@ -568,7 +567,6 @@
 		"title": "Your whole shoot, in one place.",
 		"subtitle": "Plan smarter. Create together. Deliver better.",
 		"cta": "Start a project",
-		"unavailable": "Project Workspace is not yet available.",
 		"pause": "Pause the creative orbit",
 		"play": "Play the creative orbit",
 		"brief": "Project brief",
