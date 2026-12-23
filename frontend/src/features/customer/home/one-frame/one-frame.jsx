@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { useNearby } from "../use-nearby.js";
 import { oneFrameScene, oneFrameStage } from "./one-frame-scene.js";
 import styles from "./one-frame.module.css";
 
@@ -23,23 +24,11 @@ function reducedMotion() {
 export function OneFrame() {
 	const { t } = useTranslation();
 	const section = useRef(null);
-	const [nearby, setNearby] = useState(() => typeof IntersectionObserver === "undefined");
+	const nearby = useNearby(section);
 	const [index, setIndex] = useState(0);
 	const reduced = useSyncExternalStore(subscribe, reducedMotion, () => false);
 	const stage = oneFrameScene.stages[reduced ? 0 : index];
 	const [left, top, width, height] = stage.region;
-
-	useEffect(() => {
-		if (nearby) return;
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				if (entry.isIntersecting) setNearby(true);
-			},
-			{ rootMargin: "600px 0px" },
-		);
-		observer.observe(section.current);
-		return () => observer.disconnect();
-	}, [nearby]);
 
 	useEffect(() => {
 		if (reduced) return;

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { useNearby } from "../use-nearby.js";
 import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
 import { loadReviews } from "./marketplace-reviews.js";
 import { ReviewDome } from "./review-dome.jsx";
@@ -21,10 +22,12 @@ export function ReviewsDiscovery() {
 	const section = useRef(null);
 	const [result, setResult] = useState(null);
 	const [attempt, setAttempt] = useState(0);
+	const nearby = useNearby(section);
 	const [selected, setSelected] = useState(null);
 	const reduced = useSyncExternalStore(subscribeMotion, () => window.matchMedia(motionQuery).matches);
 
 	useEffect(() => {
+		if (!nearby) return;
 		const controller = new AbortController();
 		loadReviews(controller.signal).then(
 			(items) => {
@@ -35,7 +38,7 @@ export function ReviewsDiscovery() {
 			},
 		);
 		return () => controller.abort();
-	}, [attempt]);
+	}, [nearby, attempt]);
 
 	useEffect(() => {
 		const node = section.current;

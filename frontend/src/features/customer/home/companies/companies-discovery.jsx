@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useNearby } from "../use-nearby.js";
 import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
 import { providerDirectoryPaths } from "../../../../config/customer-catalog.js";
 import { loadCompanies } from "./marketplace-companies.js";
@@ -21,6 +22,7 @@ export function CompaniesDiscovery() {
 	const preloaded = useRef(new Map());
 	const [state, setState] = useState(null);
 	const [attempt, setAttempt] = useState(0);
+	const nearby = useNearby(section);
 	const [broken, setBroken] = useState({});
 	const companies = state?.items ?? emptyCompanies;
 	const playback = useCompanyPlayback(section, companies.length);
@@ -39,6 +41,7 @@ export function CompaniesDiscovery() {
 		));
 
 	useEffect(() => {
+		if (!nearby) return;
 		const controller = new AbortController();
 		loadCompanies(controller.signal).then(
 			(items) => {
@@ -49,7 +52,7 @@ export function CompaniesDiscovery() {
 			},
 		);
 		return () => controller.abort();
-	}, [attempt]);
+	}, [nearby, attempt]);
 
 	useEffect(() => {
 		const node = section.current;

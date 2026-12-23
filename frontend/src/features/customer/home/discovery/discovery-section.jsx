@@ -2,7 +2,8 @@ import { DiscoveryCard } from "./discovery-card.jsx";
 import { DiscoveryGallery } from "./discovery-gallery.jsx";
 import { DiscoveryDetails, DiscoveryPreview } from "./discovery-preview.jsx";
 import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNearby } from "../use-nearby.js";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { catalogPaths } from "../../../../config/customer-catalog.js";
@@ -26,6 +27,8 @@ export function DiscoverySection({
 	const language = i18n.resolvedLanguage;
 	const [state, setState] = useState(null);
 	const [attempt, setAttempt] = useState(0);
+	const section = useRef(null);
+	const nearby = useNearby(section);
 	const [preview, setPreview] = useState(null);
 	const current = state?.language === language && state.attempt === attempt ? state : null;
 	const listing = current?.listing;
@@ -53,6 +56,7 @@ export function DiscoverySection({
 	const fieldsFor = (fields, item) => fields(item, t, language);
 
 	useEffect(() => {
+		if (!nearby) return;
 		const controller = new AbortController();
 		loadListings(language, controller.signal).then(
 			(listing) => {
@@ -63,7 +67,7 @@ export function DiscoverySection({
 			},
 		);
 		return () => controller.abort();
-	}, [language, attempt, loadListings]);
+	}, [nearby, language, attempt, loadListings]);
 
 	function openPreview(event, item) {
 		setPreview({ item, trigger: event.currentTarget });
@@ -71,6 +75,7 @@ export function DiscoverySection({
 
 	return (
 		<section
+			ref={section}
 			className={styles.section}
 			aria-labelledby={"discovery-" + category + "-title"}
 		>

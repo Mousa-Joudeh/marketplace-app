@@ -1,4 +1,5 @@
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useNearby } from "../use-nearby.js";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CustomerButton } from "../../../../components/customer/customer-button.jsx";
@@ -24,10 +25,13 @@ export function CreativesDiscovery() {
 	const heading = useId();
 	const [result, setResult] = useState(null);
 	const [attempt, setAttempt] = useState(0);
+	const section = useRef(null);
+	const nearby = useNearby(section);
 	const mediaReduced = useSyncExternalStore(subscribeToMotion, prefersReducedMotion);
 	const label = (key) => t("creativesDiscovery." + key);
 
 	useEffect(() => {
+		if (!nearby) return;
 		const controller = new AbortController();
 		loadCreatives(controller.signal).then(
 			(items) => {
@@ -38,12 +42,13 @@ export function CreativesDiscovery() {
 			},
 		);
 		return () => controller.abort();
-	}, [attempt]);
+	}, [nearby, attempt]);
 
 	const ready = result?.attempt === attempt;
 	const items = ready ? result.items : null;
 	return (
 		<section
+			ref={section}
 			id="creative-focus"
 			className={styles.section}
 			aria-labelledby={heading}
