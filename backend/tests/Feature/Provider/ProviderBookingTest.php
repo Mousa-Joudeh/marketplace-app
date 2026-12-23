@@ -62,7 +62,7 @@ final class ProviderBookingTest extends TestCase
         $package->items()->forceCreate(['equipment_id' => $equipment->id, 'quantity' => 2, 'is_optional' => true]);
         $profile->availabilities()->create(['kind' => 'weekly_open', 'day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '11:00']);
         ProviderAvailabilityTest::booking($profile, 'confirmed', '2090-01-02 06:00:00', '2090-01-02 07:00:00', ['equipment_id' => $equipment->id])
-            ->items()->firstOrFail()->update(['quantity' => 2]);
+            ->items()->firstOrFail()->update(['quantity' => 3]);
         $booking = ProviderAvailabilityTest::booking($profile, 'pending', '2090-01-02 06:00:00', '2090-01-02 07:00:00', ['package_id' => $package->id]);
         $root = $booking->items()->firstOrFail();
         $root->forceFill(['pricing_unit_snapshot' => 'fixed'])->saveOrFail();
@@ -71,7 +71,7 @@ final class ProviderBookingTest extends TestCase
             'unit_price' => 0, 'line_total_amount' => 0, 'pricing_unit_snapshot' => 'fixed',
         ];
         $booking->items()->forceCreate($fields + ['space_id' => $space->id, 'quantity' => 1]);
-        $gear = $booking->items()->forceCreate($fields + ['equipment_id' => $equipment->id, 'quantity' => 2]);
+        $gear = $booking->items()->forceCreate($fields + ['equipment_id' => $equipment->id, 'quantity' => 1]);
         $uri = '/api/provider/bookings/'.$booking->id.'/accept';
 
         $this->actingAs($owner, 'web')->postJson($uri)->assertConflict();
@@ -83,6 +83,41 @@ final class ProviderBookingTest extends TestCase
         $this->assertDatabaseMissing('marketplace_activity_events', ['event_type' => 'provider.booking.accepted', 'subject_id' => $booking->id]);
         $gear->update(['starts_at' => null]);
         $this->postJson($uri)->assertOk()->assertJsonPath('data.delivery_due_at', '2090-01-04T07:00:00.000000Z');
+        $this->assertSame(1, $gear->fresh()->quantity);
+        $this->assertSame('10.000', $booking->fresh()->total_amount);
+    }
+
+    public function test_confirmation_rejects_repeated_exclusive_space_without_recording_reservations(): void
+    {
+        [$owner, $profile] = ProviderCatalogTest::provider();
+        $category = ProviderCatalogTest::category();
+        $space = ProviderCatalogTest::space($profile, $category);
+        $package = $profile->packages()->forceCreate([
+            'category_id' => $category->id, 'title' => 'Package', 'slug' => $space->slug, 'price' => 20,
+            'deliverables' => 'Studio', 'session_duration_minutes' => 60, 'status' => 'draft',
+        ]);
+        foreach ([false, true] as $optional) {
+            $package->items()->forceCreate(['space_id' => $space->id, 'quantity' => 1, 'is_optional' => $optional]);
+        }
+        $profile->availabilities()->create(['kind' => 'weekly_open', 'day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '11:00']);
+        $booking = ProviderAvailabilityTest::booking($profile, 'pending', '2090-01-02 06:00:00', '2090-01-02 07:00:00', ['package_id' => $package->id]);
+        $root = $booking->items()->firstOrFail();
+        $root->forceFill(['pricing_unit_snapshot' => 'fixed'])->saveOrFail();
+        $child = [
+            'parent_booking_item_id' => $root->id, 'item_role' => 'component', 'title_snapshot' => 'Studio',
+            'space_id' => $space->id, 'quantity' => 1, 'unit_price' => 0, 'line_total_amount' => 0,
+            'pricing_unit_snapshot' => 'fixed',
+        ];
+        $booking->items()->forceCreate($child);
+        $repeated = $booking->items()->forceCreate($child);
+
+        $this->actingAs($owner, 'web')->postJson('/api/provider/bookings/'.$booking->id.'/accept')->assertConflict();
+        $this->assertSame('pending', $booking->fresh()->status);
+        $this->assertNull($root->fresh()->details_snapshot);
+        $this->assertDatabaseMissing('marketplace_activity_events', ['event_type' => 'provider.booking.accepted', 'subject_id' => $booking->id]);
+
+        $repeated->delete();
+        $this->postJson('/api/provider/bookings/'.$booking->id.'/accept')->assertOk();
     }
 
     public function test_remote_service_slots_reserve_required_and_optional_equipment(): void

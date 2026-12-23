@@ -233,9 +233,10 @@ final class ProviderScheduling
         abort_unless($item->quantity > 0 && ($resource instanceof Equipment || $item->quantity === 1),
             409, 'An item has an invalid quantity.');
         $children = $groups->get($item->id, collect())->values();
-        $take = function (string $key, int $quantity, ?int $minutes) use ($children, $start, $end): ?BookingItem {
+        $take = function (string $key, int $quantity, ?int $minutes, bool $allowLowerQuantity = false) use ($children, $start, $end): ?BookingItem {
             $finish = $minutes === null ? $end : $start->addMinutes($minutes);
-            $matching = $children->filter(fn (BookingItem $child) => $this->itemKey($child) === $key && $child->quantity === $quantity);
+            $matching = $children->filter(fn (BookingItem $child) => $this->itemKey($child) === $key
+                && ($allowLowerQuantity ? $child->quantity > 0 && $child->quantity <= $quantity : $child->quantity === $quantity));
             $index = $matching->search(fn (BookingItem $child) => $child->ends_at?->equalTo($finish) === true);
             if ($index === false) {
                 $index = $matching->search(fn (BookingItem $child) => $child->ends_at === null);
@@ -265,7 +266,7 @@ final class ProviderScheduling
             $key = $resource instanceof Package ? $this->itemKey($link, component: true) : 'equipment:'.$link->equipment_id;
             abort_if($key === null, 409, 'A catalog component has incompatible resource references.');
             $componentDuration = $link->duration_minutes ?? $duration;
-            $child = $take($key, $link->quantity, $componentDuration);
+            $child = $take($key, $link->quantity, $componentDuration, $link->is_optional && $link->equipment_id !== null);
             if ($link->is_optional && $child === null) {
                 continue;
             }
@@ -495,6 +496,7 @@ final class ProviderScheduling
         $finish = $intervals[count($intervals) - 1][1];
         $now = CarbonImmutable::now('UTC');
         $equipment = [];
+        $exclusive = [];
 
         foreach ($graph as [$resource, $duration, $quantity]) {
             $key = $this->resourceKey($resource);
@@ -513,6 +515,11 @@ final class ProviderScheduling
 
                 continue;
             }
+
+            if (isset($exclusive[$key])) {
+                return false;
+            }
+            $exclusive[$key] = true;
 
             $minutes = array_sum(array_map(fn ($window) => $window[1]->diffInRealMinutes($window[0], true), $windows));
             if (! $this->durationFits($resource, (int) $minutes)) {
