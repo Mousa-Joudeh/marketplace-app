@@ -24,7 +24,13 @@ export function ProviderBookingDecision({ booking, refresh, onDenied }) {
 				? providerBookings.accept(booking.id)
 				: providerBookings.reject(booking.id, reason.trim()),
 		onSuccess: async (next) => {
-			setNotice(action === "accept" ? "Booking accepted." : "Booking rejected.");
+			setNotice(
+				action === "accept"
+					? booking.reference?.startsWith("req-")
+						? "Pre-approved. Awaiting customer payment."
+						: "Booking accepted."
+					: "Booking rejected.",
+			);
 			setAction(null);
 			await refresh(next, action === "accept");
 		},
@@ -49,7 +55,13 @@ export function ProviderBookingDecision({ booking, refresh, onDenied }) {
 					>
 						Reject
 					</Button>
-					<Button onClick={() => confirm("accept")}>Accept</Button>
+					{booking.payment_due_at ? (
+						<span>Payment deadline: {new Date(booking.payment_due_at).toLocaleString()}</span>
+					) : (
+						<Button onClick={() => confirm("accept")}>
+							{booking.reference?.startsWith("req-") ? "Pre-approve" : "Accept"}
+						</Button>
+					)}
 				</div>
 			)}
 			{notice && (
@@ -73,7 +85,9 @@ export function ProviderBookingDecision({ booking, refresh, onDenied }) {
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{action === "accept"
-								? "The server will check scheduling and capacity before confirming."
+								? booking.reference?.startsWith("req-")
+									? "The customer has 60 minutes to pay. The slot is secured only after the server confirms payment."
+									: "The server will check scheduling and capacity before confirming."
 								: "This closes the pending booking request."}
 						</AlertDialogDescription>
 						{action === "reject" && (

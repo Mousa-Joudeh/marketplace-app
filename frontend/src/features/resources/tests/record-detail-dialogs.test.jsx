@@ -13,7 +13,7 @@ vi.mock("@/components/ui/alert-dialog", () => ({}));
 vi.mock("@/store/notifications", () => ({}));
 vi.mock("../../../services/api/client", () => ({}));
 
-import { categoryDismissal, runDialogSubmission } from "../record-detail-actions";
+import { actionsFor, categoryDismissal, runDialogSubmission } from "../record-detail-actions";
 
 describe("Admin record dialog guards", () => {
 	it.each([
@@ -44,4 +44,14 @@ describe("Admin record dialog guards", () => {
 		await expect(runDialogSubmission(lock, submit)).resolves.toBe("deleted");
 		expect(submit).toHaveBeenCalledTimes(2);
 	});
+});
+it("ties both cancellation decisions to the pending request", () => {
+	const row = { status: "confirmed", cancellation_request: { state: "pending", id: "req1", requested_at: "legacy" } };
+	const actions = actionsFor("bookings", row);
+	row.cancellation_request.id = "req2";
+	expect(actions.map((a) => [a.decision, a.requestId, a.reason])).toEqual([
+		["approve", "req1", true],
+		["reject", "req1", true],
+	]);
+	expect(actionsFor("bookings", { ...row, status: "cancelled" })).toEqual([]);
 });

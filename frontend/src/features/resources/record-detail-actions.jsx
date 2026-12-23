@@ -364,7 +364,15 @@ function CategoryNavigationGuard({ dirty, pending, allow, resetForm }) {
 	);
 }
 
-function actionsFor(kind, row) {
+export function actionsFor(kind, row) {
+	if (kind === "bookings" && row.status === "confirmed" && row.cancellation_request?.state === "pending") {
+		const requestId = row.cancellation_request.id ?? row.cancellation_request.requested_at;
+		if (!requestId) return [];
+		return [
+			{ label: "Approve cancellation", decision: "approve", variant: "destructive" },
+			{ label: "Reject cancellation", decision: "reject" },
+		].map((item) => ({ ...item, action: "cancellation", reason: true, requestId }));
+	}
 	if (kind === "providers" && row.approval_status === "pending")
 		return [
 			{ label: "Approve provider", action: "approval", status: "approved", reason: true, variant: "default" },
@@ -405,18 +413,25 @@ function RecordActions({ kind, row, application, onReviewConflict }) {
 			try {
 				await mutation.mutateAsync({
 					id: row.id,
-					method: "PATCH",
+					method: action.action === "cancellation" ? "POST" : "PATCH",
 					action: action.action,
 					body:
-						action.action === "approval"
-							? reviewDecisionBody(action.status, reason, action.revision)
-							: { status: action.status, ...(reason ? { reason } : {}) },
+						action.action === "cancellation"
+							? { reason, decision: action.decision, request_id: action.requestId }
+							: action.action === "approval"
+								? reviewDecisionBody(action.status, reason, action.revision)
+								: { status: action.status, ...(reason ? { reason } : {}) },
 				});
 				setAction(null);
 			} catch (error) {
 				if (action.action === "approval" && (error.status === 409 || error.errors?.application_revision)) {
 					setAction(null);
 					onReviewConflict();
+					return;
+				}
+				if (action.action === "cancellation" && error.status === 409) {
+					setAction(null);
+					await client.invalidateQueries({ queryKey: ["record", "bookings"] });
 					return;
 				}
 				if (kind === "reviews" && error.status === 409) {
@@ -456,6 +471,9 @@ function RecordActions({ kind, row, application, onReviewConflict }) {
 						<DialogTitle>{action.label}</DialogTitle>
 						<DialogDescription>
 							{recordTitle(row)}
+							{action.decision === "approve"
+								? " · This cancels the booking and queues a full refund for an eligible payment."
+								: ""}
 							{action.revision > 0 ? ` · Application revision ${action.revision}` : ""}
 						</DialogDescription>
 						<form
@@ -751,6 +769,7 @@ export function RecordContextActions({ kind, row, adminId }) {
 		);
 	return (
 		<RecordActions
+			key={kind + ":" + row.id}
 			kind={kind}
 			row={row}
 		/>
