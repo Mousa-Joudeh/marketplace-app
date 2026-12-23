@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers\Customer;
 
-use App\Models\Booking;
 use App\Models\BookingMessage;
-use App\Models\ProviderProfile;
 use App\Services\Provider\ProviderBookingFiles;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +16,7 @@ final class BookingMessageController
     {
         $filters = BookingController::filters($request);
         $record = BookingController::owned($request, $booking);
-        $messages = $this->participants($record)->orderBy('created_at')->orderBy('id')
+        $messages = $record->participantMessages()->orderBy('created_at')->orderBy('id')
             ->paginate($filters['per_page'] ?? 25)->withQueryString()
             ->through(fn (BookingMessage $message) => $this->data($message, $request));
 
@@ -44,7 +41,7 @@ final class BookingMessageController
                 $record = BookingController::owned($request, $booking, true);
                 $clientId = strtolower($fields['client_message_id']);
                 $replyId = isset($fields['reply_to_message_id'])
-                    ? $this->participants($record)->findOrFail($fields['reply_to_message_id'], ['booking_messages.id'])->id
+                    ? $record->participantMessages()->findOrFail($fields['reply_to_message_id'], ['booking_messages.id'])->id
                     : null;
                 $body = $fields['body'] ?? null;
                 $existing = $record->messages()->where('sender_id', $customer->id)
@@ -87,7 +84,7 @@ final class BookingMessageController
         $read = DB::transaction(function () use ($request, $booking, $message): BookingMessage {
             $customer = BookingController::lockCustomer($request);
             $record = BookingController::owned($request, $booking, true);
-            $incoming = $this->participants($record)->lockForUpdate()->findOrFail($message);
+            $incoming = $record->participantMessages()->lockForUpdate()->findOrFail($message);
             abort_if((string) $incoming->sender_id === (string) $customer->id, 409, 'Only received messages can be marked as read.');
             if ($incoming->read_at === null) {
                 $incoming->forceFill(['read_at' => now('UTC')])->saveOrFail();
@@ -104,20 +101,11 @@ final class BookingMessageController
         return DB::transaction(function () use ($request, $files, $booking, $message): StreamedResponse {
             BookingController::lockCustomer($request);
             $record = BookingController::owned($request, $booking, true);
-            $attachment = $this->participants($record)->findOrFail($message);
+            $attachment = $record->participantMessages()->findOrFail($message);
             $response = $files->download($attachment->attachment_storage_key, $attachment->attachment_original_name);
             BookingController::auditDownload('customer.booking_message.attachment_accessed', $attachment, $request);
 
             return $response;
-        });
-    }
-
-    private function participants(Booking $booking): HasMany
-    {
-        $provider = ProviderProfile::withTrashed()->whereKey($booking->provider_profile_id)->select('user_id');
-
-        return $booking->messages()->where(function ($messages) use ($booking, $provider): void {
-            $messages->where('sender_id', $booking->customer_id)->orWhereIn('sender_id', $provider);
         });
     }
 

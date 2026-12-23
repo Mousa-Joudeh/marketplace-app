@@ -81,6 +81,15 @@ class Booking extends Model
         return $this->hasMany(BookingMessage::class);
     }
 
+    public function participantMessages(): HasMany
+    {
+        $provider = ProviderProfile::withTrashed()->whereKey($this->provider_profile_id)->select('user_id');
+
+        return $this->messages()->where(function ($messages) use ($provider): void {
+            $messages->where('sender_id', $this->customer_id)->orWhereIn('sender_id', $provider);
+        });
+    }
+
     public function deliveries(): HasMany
     {
         return $this->hasMany(BookingDelivery::class);

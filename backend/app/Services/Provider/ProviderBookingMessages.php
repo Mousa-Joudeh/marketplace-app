@@ -19,7 +19,7 @@ final class ProviderBookingMessages
     public function thread(User $owner, string $id, array $filters): LengthAwarePaginator
     {
         return ProviderBookings::find(ProviderCatalog::profile($owner), $id)
-            ->messages()->orderBy('created_at')->orderBy('id')
+            ->participantMessages()->orderBy('created_at')->orderBy('id')
             ->paginate($filters['per_page'] ?? 25)->appends($filters);
     }
 
@@ -33,7 +33,7 @@ final class ProviderBookingMessages
                 $booking = ProviderBookings::find($profile, $id, lock: true);
                 $clientId = strtolower($fields['client_message_id']);
                 $replyId = isset($fields['reply_to_message_id'])
-                    ? $booking->messages()->findOrFail($fields['reply_to_message_id'])->id
+                    ? $booking->participantMessages()->findOrFail($fields['reply_to_message_id'])->id
                     : null;
                 $body = $fields['body'] ?? null;
                 $existing = $booking->messages()->where('sender_id', $owner->id)->where('client_message_id', $clientId)->first();
@@ -47,6 +47,8 @@ final class ProviderBookingMessages
 
                     return [$existing, false];
                 }
+
+                abort_unless(in_array($booking->status, ['pending', 'confirmed'], true), 409, 'This booking is closed to new messages.');
 
                 return [$booking->messages()->forceCreate([
                     'sender_id' => $owner->id,
@@ -72,7 +74,7 @@ final class ProviderBookingMessages
     {
         return ProviderCatalog::transaction($owner, function (ProviderProfile $profile) use ($id, $messageId): BookingMessage {
             $booking = ProviderBookings::find($profile, $id, lock: true);
-            $message = $booking->messages()->lockForUpdate()->findOrFail($messageId);
+            $message = $booking->participantMessages()->lockForUpdate()->findOrFail($messageId);
             abort_unless((string) $message->sender_id === (string) $booking->customer_id, 409, 'Only customer messages can be marked read.');
             if ($message->read_at === null) {
                 $message->forceFill(['read_at' => CarbonImmutable::now('UTC')])->saveOrFail();
@@ -85,7 +87,7 @@ final class ProviderBookingMessages
     public function attachment(User $owner, string $id, string $messageId): StreamedResponse
     {
         return ProviderCatalog::transaction($owner, function (ProviderProfile $profile) use ($owner, $id, $messageId): StreamedResponse {
-            $message = ProviderBookings::find($profile, $id)->messages()->findOrFail($messageId);
+            $message = ProviderBookings::find($profile, $id)->participantMessages()->findOrFail($messageId);
             $response = $this->files->download($message->attachment_storage_key, $message->attachment_original_name);
             $this->activity->record('booking_message.attachment_accessed', $message, $owner->id);
 

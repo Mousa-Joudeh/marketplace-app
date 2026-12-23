@@ -44,6 +44,9 @@ final class ProviderBookingMessageTest extends TestCase
         $incoming = $booking->messages()->forceCreate([
             'sender_id' => $booking->customer_id, 'client_message_id' => (string) Str::uuid(), 'body' => 'Hello',
         ]);
+        $invalid = $booking->messages()->forceCreate([
+            'sender_id' => $foreign->id, 'client_message_id' => (string) Str::uuid(), 'body' => 'Unrelated sender',
+        ]);
         $uri = '/api/provider/bookings/'.$booking->id.'/messages';
         $this->actingAs($owner, 'web');
         $readUri = $uri.'/'.$incoming->id.'/read';
@@ -58,6 +61,11 @@ final class ProviderBookingMessageTest extends TestCase
             'attachment' => UploadedFile::fake()->createWithContent('brief.pdf', $content),
         ], ['Accept' => 'application/json']);
         $data = $send($pdf)->assertCreated()->assertJsonMissingPath('data.attachment_storage_key')->json('data');
+        $invalid->update(['attachment_storage_key' => $booking->messages()->findOrFail($data['id'])->attachment_storage_key]);
+        $this->getJson($uri.'/'.$invalid->id.'/attachment')->assertNotFound();
+        $this->postJson($uri, [
+            'client_message_id' => (string) Str::uuid(), 'body' => 'Reply', 'reply_to_message_id' => $invalid->id,
+        ])->assertNotFound();
         $send($pdf)->assertOk()->assertJsonPath('data.id', $data['id']);
         $send($pdf.' altered')->assertConflict();
         $this->assertCount(1, Storage::disk('local')->allFiles('provider-bookings'));
@@ -67,6 +75,10 @@ final class ProviderBookingMessageTest extends TestCase
         ]);
         $this->patchJson($uri.'/'.$data['id'].'/read')->assertConflict();
         $this->getJson($uri.'?per_page=1')->assertOk()->assertJsonPath('meta.total', 2);
+        $booking->forceFill(['status' => 'completed'])->saveOrFail();
+        $send($pdf)->assertOk()->assertJsonPath('data.id', $data['id']);
+        $this->postJson($uri, ['client_message_id' => (string) Str::uuid(), 'body' => 'New message'])->assertConflict();
+        $this->assertCount(1, Storage::disk('local')->allFiles('provider-bookings'));
         Auth::forgetGuards();
         $this->actingAs($foreign, 'web')->getJson($data['attachment']['download_path'])->assertNotFound();
     }

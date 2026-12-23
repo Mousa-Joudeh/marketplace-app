@@ -2,6 +2,7 @@
 
 namespace App\Services\Provider;
 
+use App\Models\Booking;
 use App\Models\BookingDelivery;
 use App\Models\ProviderProfile;
 use App\Models\User;
@@ -31,13 +32,13 @@ final class ProviderBookingDeliveries
     public function create(User $owner, string $id, array $fields): BookingDelivery
     {
         $booking = ProviderBookings::find(ProviderCatalog::profile($owner), $id);
-        abort_unless($booking->status === 'confirmed', 409, 'Only confirmed bookings can receive deliveries.');
+        $this->assertAcceptsDelivery($booking);
         $file = isset($fields['file']) ? $this->files->stage($fields['file'], 'file') : null;
         $created = false;
         try {
             $delivery = ProviderCatalog::transaction($owner, function (ProviderProfile $profile) use ($owner, $id, $fields, $file): BookingDelivery {
                 $booking = ProviderBookings::find($profile, $id, lock: true);
-                abort_unless($booking->status === 'confirmed', 409, 'Only confirmed bookings can receive deliveries.');
+                $this->assertAcceptsDelivery($booking);
                 $previous = isset($fields['previous_delivery_id'])
                     ? $booking->deliveries()->findOrFail($fields['previous_delivery_id'])
                     : null;
@@ -46,8 +47,8 @@ final class ProviderBookingDeliveries
                     ? $booking->items()->findOrFail($fields['booking_item_id'])->id
                     : $previous?->booking_item_id;
                 if ($previous === null) {
-                    abort_if($booking->deliveries()->where('booking_item_id', $itemId)
-                        ->whereNotNull('review_state')->exists(), 409, 'A reviewed delivery requires a version reference.');
+                    abort_if($booking->deliveries()->where('booking_item_id', $itemId)->exists(),
+                        409, 'An existing delivery requires a version reference.');
                 }
                 if ($previous !== null) {
                     abort_if($previous->booking_item_id !== $itemId || $previous->nextDeliveries()->exists()
@@ -81,6 +82,13 @@ final class ProviderBookingDeliveries
                 $this->files->discard($file['key']);
             }
         }
+    }
+
+    private function assertAcceptsDelivery(Booking $booking): void
+    {
+        abort_unless($booking->status === 'confirmed', 409, 'Only confirmed bookings can receive deliveries.');
+        abort_if(($booking->cancellation_request['state'] ?? null) === 'pending', 409,
+            'A delivery cannot be submitted while cancellation is pending.');
     }
 
     public function download(User $owner, string $id, string $deliveryId): StreamedResponse
