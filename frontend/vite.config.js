@@ -8,6 +8,7 @@ const backendRoutes = [
 	"/api",
 	"/sanctum",
 	"/login",
+	"/register",
 	"/logout",
 	"/two-factor-challenge",
 	"/forgot-password",

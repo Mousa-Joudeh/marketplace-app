@@ -261,8 +261,7 @@ export function CustomerDesktopNavbar({ theme, onToggleTheme } = {}) {
 						icon={ArrowRight}
 						directional
 						className={styles.signup}
-						type="button"
-						disabled
+						to="/auth/login?signup=1"
 					>
 						{t("customerNavbar.signup")}
 					</CustomerButton>

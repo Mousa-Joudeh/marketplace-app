@@ -1,6 +1,6 @@
 import { matchRoutes } from "react-router";
 import { expect, it, vi } from "vitest";
-import { customerResetPath, scrubCustomerResetUrl } from "../customer-reset-link.js";
+import { readCustomerRecovery, customerResetPath, scrubCustomerResetUrl } from "../customer-reset-link.js";
 
 const recoveryRoutes = [{ path: customerResetPath }, { path: "/reset-password" }];
 
@@ -62,3 +62,13 @@ it.each(["/auth/%reset-password#token=example", "/auth/reset-password/%E0%A4?tok
 		}
 	},
 );
+it("keeps a single fragment in memory and clears it on a new entry", () => {
+	const history = { replaceState: vi.fn() };
+	for (const suffix of ["", "&token=b"]) {
+		scrubCustomerResetUrl(
+			new URL("https://capture.test/auth/reset-password#email=a%40b.test&token=a" + suffix),
+			history,
+		);
+		expect(readCustomerRecovery()).toEqual(suffix ? undefined : { email: "a@b.test", token: "a" });
+	}
+});

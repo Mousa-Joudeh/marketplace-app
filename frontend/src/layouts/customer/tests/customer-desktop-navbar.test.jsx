@@ -29,7 +29,7 @@ it("renders the brand and mounted links with unavailable controls disabled", asy
 	expect(nav).toContain('href="/creatives"');
 	expect(nav).toContain('href="/companies"');
 	expect(nav).toContain('aria-haspopup="menu"');
-	expect(nav.match(/ disabled=""/g)).toHaveLength(1);
+	expect(nav).toContain('href="/auth/login?signup=1"');
 	expect(markup).toContain('aria-label="Switch to Arabic"');
 	expect(markup).toContain('aria-label="Switch to light mode"');
 	expect(markup).toContain('href="/explore"');

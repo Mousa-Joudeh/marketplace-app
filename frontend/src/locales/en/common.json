@@ -177,7 +177,10 @@
 		}
 	},
 	"customerCatalog": {
-		"theme": { "light": "Switch to light mode", "dark": "Switch to dark mode" },
+		"theme": {
+			"light": "Switch to light mode",
+			"dark": "Switch to dark mode"
+		},
 		"focusLabel": "FOCUS",
 		"cardDetails": "Details",
 		"openFocus": "Show details and images for {{title}}",
@@ -599,13 +602,22 @@
 		"packages": "View package"
 	},
 	"providerDirectory": {
-		"title": { "creatives": "Independent Creatives", "companies": "Creative Companies" },
+		"title": {
+			"creatives": "Independent Creatives",
+			"companies": "Creative Companies"
+		},
 		"intro": {
 			"creatives": "Explore portfolios from independent creative professionals.",
 			"companies": "Explore portfolios from creative studios, agencies, and production teams."
 		},
-		"tab": { "creatives": "Creatives", "companies": "Companies" },
-		"type": { "creative": "Independent creative", "company": "Creative company" },
+		"tab": {
+			"creatives": "Creatives",
+			"companies": "Companies"
+		},
+		"type": {
+			"creative": "Independent creative",
+			"company": "Creative company"
+		},
 		"providerType": "Provider type",
 		"filterLabel": "Search and filter providers",
 		"search": "Search",
@@ -615,7 +627,11 @@
 		"category": "Category",
 		"listingType": "Listing type",
 		"anyListing": "All listing types",
-		"listing": { "spaces": "Spaces", "services": "Services", "packages": "Packages" },
+		"listing": {
+			"spaces": "Spaces",
+			"services": "Services",
+			"packages": "Packages"
+		},
 		"minimumRating": "Minimum rating",
 		"anyRating": "Any rating",
 		"ratingAndUp": "{{number}} and up",
@@ -788,14 +804,28 @@
 		"loading": "Loading page…",
 		"error": "This page could not be loaded.",
 		"login": "Customer sign-in",
-		"loginUnavailable": "Customer sign-in is not available yet.",
 		"reset": "Reset your password",
-		"resetUnavailable": "Customer password recovery is not available yet.",
 		"account": "Customer account",
-		"accountUnavailable": "Customer account features are not available yet.",
 		"checkingSession": "Checking your session…",
 		"accessDenied": "An active Customer account is required.",
 		"sessionUnavailable": "We could not verify your session.",
-		"retry": "Retry"
+		"retry": "Retry",
+		"signup": "Create an account",
+		"name": "Full name",
+		"email": "Email",
+		"password": "Password",
+		"password_confirmation": "Confirm password",
+		"forgot": "Send a reset link",
+		"sent": "Check your email for the next step.",
+		"logout": "Sign out",
+		"verify": "Resend verification email",
+		"code": "Authenticator code",
+		"recovery_code": "Recovery code",
+		"invalid": "Check your details and try again.",
+		"bookings": "My bookings",
+		"back": "Explore",
+		"expired": "Open a valid reset link or request a new one.",
+		"submit": "Continue",
+		"updated": "Password changed. Sign in again."
 	}
 }

@@ -1,0 +1,71 @@
+.shell {
+	color: var(--customer-fg);
+	max-width: 62rem;
+	margin: auto;
+	padding: clamp(1rem, 6vw, 5rem) 1rem;
+	overflow-wrap: anywhere;
+	--cta-radius: 10px;
+}
+.panel,
+.shell form,
+.shell label,
+.list {
+	display: grid;
+	gap: 1rem;
+	min-width: 0;
+}
+.panel {
+	max-width: 32rem;
+	margin: auto;
+	background: var(--customer-panel);
+	border: 1px solid var(--customer-line);
+	border-radius: 20px;
+	padding: clamp(1rem, 4vw, 2.5rem);
+}
+.shell h1 {
+	font-size: clamp(1.9rem, 5vw, 3rem);
+	line-height: 1.12;
+	font-weight: 650;
+}
+.shell label {
+	gap: 0.35rem;
+}
+.shell input,
+.shell textarea,
+.shell select {
+	padding: 0.8rem;
+	border: 1px solid var(--customer-line);
+	border-radius: 10px;
+	background: var(--customer-panel);
+	color: inherit;
+	min-width: 0;
+	width: 100%;
+}
+.shell :focus-visible {
+	outline: 2px solid var(--customer-accent);
+	outline-offset: 3px;
+}
+.actions {
+	display: flex;
+	gap: 0.65rem;
+	flex-wrap: wrap;
+	align-items: center;
+}
+.shell a:first-child:not([class]) {
+	font-weight: 750;
+	font-size: 1.3rem;
+	letter-spacing: -0.03em;
+}
+.list {
+	margin-block: 1.5rem;
+}
+.list article {
+	padding: 1rem 0;
+	border-block-end: 1px solid var(--customer-line);
+	display: grid;
+	gap: 0.7rem;
+}
+.shell h2 {
+	font-size: 1.35rem;
+	font-weight: 600;
+}

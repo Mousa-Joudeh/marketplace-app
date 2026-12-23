@@ -266,12 +266,7 @@ export function CustomerMobileNavbar({ theme, onToggleTheme } = {}) {
 
 							<div className={styles.footer}>
 								<CustomerButton to={customerLoginPath}>{t("customerNavbar.login")}</CustomerButton>
-								<CustomerButton
-									type="button"
-									disabled
-								>
-									{t("customerNavbar.signup")}
-								</CustomerButton>
+								<CustomerButton to="/auth/login?signup=1">{t("customerNavbar.signup")}</CustomerButton>
 							</div>
 						</div>
 					</div>
