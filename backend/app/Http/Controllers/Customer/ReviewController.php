@@ -60,7 +60,13 @@ final class ReviewController
             });
         } catch (Throwable $error) {
             if ($stored !== []) {
-                $disk->delete($stored);
+                try {
+                    if (! $disk->delete($stored)) {
+                        error_log('Unable to clean up a staged review attachment.');
+                    }
+                } catch (Throwable) {
+                    error_log('Unable to clean up a staged review attachment.');
+                }
             }
 
             throw $error;

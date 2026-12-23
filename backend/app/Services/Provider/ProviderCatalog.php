@@ -157,6 +157,13 @@ final class ProviderCatalog
             abort_if($this->dependents($profile, $listing)->isNotEmpty(), 409, 'Remove live catalog dependencies before archiving.');
             $this->scheduling->protectArchive($profile, $listing);
             abort_unless($listing->delete(), 500);
+            if (! $listing instanceof Equipment) {
+                $target = match ($type) {
+                    'spaces' => 'space_id', 'services' => 'service_id', 'packages' => 'package_id',
+                };
+                $profile->availabilities()->where($target, $listing->id)->where('is_active', true)
+                    ->update(['is_active' => false]);
+            }
             $this->activity->recordProviderOperation('catalog.archived', $listing, $owner->id);
         });
     }

@@ -157,6 +157,10 @@ final class ProviderCatalogImages
         } catch (Throwable) {
             // The catalog transaction has its own outcome.
         }
-        Log::warning('Could not remove a managed Provider catalog image.');
+        try {
+            Log::warning('Could not remove a managed Provider catalog image.');
+        } catch (Throwable) {
+            error_log('Could not report managed Provider catalog image cleanup failure.');
+        }
     }
 }

@@ -315,7 +315,8 @@ final class PublicMarketplaceTest extends TestCase
         $withImages = $this->getJson($url.'&image_limit=10')->assertOk()->json('data');
         $this->assertCount(2, $withImages);
         foreach ($withImages as $index => $row) {
-            $this->assertLessThanOrEqual(1, count($default[$index]['images']));
+            $this->assertCount(1, $default[$index]['images']);
+            $this->assertSame('Image 3', $default[$index]['images'][0]['caption']);
             $this->assertCount(10, $row['images']);
             $this->assertSame('Image 3', $row['images'][0]['caption']);
             $this->assertSame('Image 0', $row['images'][1]['caption']);

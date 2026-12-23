@@ -27,6 +27,9 @@ final class ProviderBookingTest extends TestCase
             ->assertOk()->assertJsonPath('meta.total', 1);
         $this->getJson('/api/provider/bookings?search=%25')->assertOk()->assertJsonPath('meta.total', 0);
         $this->getJson($uri)->assertOk()->assertJsonPath('data.items.0.title_snapshot', 'Synthetic');
+        $booking->forceFill(['participant_count' => 5])->saveOrFail();
+        $this->postJson($uri.'/accept')->assertConflict();
+        $booking->forceFill(['participant_count' => 4])->saveOrFail();
         $this->postJson($uri.'/accept')->assertOk()->assertJsonPath('data.status', 'confirmed')
             ->assertJsonPath('data.items.0.unit_price', '10.000');
         $this->postJson($uri.'/accept')->assertConflict();

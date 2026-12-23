@@ -204,12 +204,18 @@ final class ProviderCatalogTest extends TestCase
     {
         [$owner, $profile] = self::provider();
         $space = self::space($profile, self::category());
+        $rule = $profile->availabilities()->forceCreate(['kind' => 'weekly_open', 'space_id' => $space->id,
+            'day_of_week' => 1, 'start_time' => '09:00', 'end_time' => '10:00']);
+        $general = $profile->availabilities()->forceCreate(['kind' => 'weekly_open',
+            'day_of_week' => 2, 'start_time' => '09:00', 'end_time' => '10:00']);
         $booking = ProviderAvailabilityTest::booking($profile, 'confirmed', '2090-01-02 06:00:00', '2090-01-02 07:00:00', ['space_id' => $space->id]);
         $this->actingAs($owner, 'web');
         $this->deleteJson('/api/provider/spaces/'.$space->id)->assertConflict();
         $booking->forceFill(['status' => 'completed'])->saveOrFail();
         $this->deleteJson('/api/provider/spaces/'.$space->id)->assertNoContent();
         $this->assertSoftDeleted($space);
+        $this->assertFalse($rule->fresh()->is_active);
+        $this->assertTrue($general->fresh()->is_active);
         $this->assertSame($space->id, $booking->items()->firstOrFail()->space_id);
     }
 

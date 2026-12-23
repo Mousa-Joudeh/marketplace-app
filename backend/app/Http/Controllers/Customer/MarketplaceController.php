@@ -22,12 +22,10 @@ final class MarketplaceController
     {
         $filters = $request->validated();
         $page = function (string $kind) use ($catalog, $filters, $type) {
-            $page = $catalog->withPresentation($catalog->search($kind, $filters), defaultImages: ! isset($filters['image_limit']))
+            $page = $catalog->withPresentation($catalog->search($kind, $filters))
                 ->paginate($filters['per_page'] ?? ($type ? 15 : 6))
                 ->withPath(route('marketplace.listings', ['type' => $kind]))->withQueryString();
-            if (isset($filters['image_limit'])) {
-                $catalog->loadListImages($page->getCollection(), (int) $filters['image_limit']);
-            }
+            $catalog->loadListImages($page->getCollection(), (int) ($filters['image_limit'] ?? 1));
 
             return $page;
         };

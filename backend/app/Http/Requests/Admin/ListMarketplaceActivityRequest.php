@@ -26,11 +26,12 @@ class ListMarketplaceActivityRequest extends FormRequest
         $id = ['string', 'regex:/^[1-9][0-9]{0,19}$/D'];
         $date = 'date_format:Y-m-d\TH:i:s\Z,'.self::UTC_FORMAT;
         $types = $this->routeIs('admin.audit-log') ? MarketplaceActivityEvent::auditedTypes() : array_keys(MarketplaceActivityEvent::TYPES);
+        $definitions = array_intersect_key(MarketplaceActivityEvent::TYPES + MarketplaceActivityEvent::CUSTOMER_AUDIT_TYPES, array_flip($types));
 
         return [
             'type' => ['sometimes', 'required', 'string', Rule::in($types)],
-            'category' => ['sometimes', 'required', 'string', 'in:accounts,providers,catalog,reviews'],
-            'subject_type' => ['required_with:subject_id', 'string', 'in:users,providers,categories,spaces,services,packages,reviews'],
+            'category' => ['sometimes', 'required', 'string', Rule::in(array_unique(array_column($definitions, 0)))],
+            'subject_type' => ['required_with:subject_id', 'string', Rule::in(array_unique(array_merge(...array_column($definitions, 1))))],
             'subject_id' => ['required_with:subject_type', ...$id],
             ...($this->routeIs('admin.audit-log') ? ['actor_id' => ['sometimes', 'required', ...$id]] : []),
             'search' => ['sometimes', 'required', ...$id],

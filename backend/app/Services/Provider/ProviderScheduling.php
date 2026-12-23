@@ -170,6 +170,14 @@ final class ProviderScheduling
 
         $graph = $this->selectedGraph($profile, $root, $rootItem, $groups, $start, $end);
         abort_unless(count($graph) === $items->count(), 409, 'The booking has incompatible item snapshots.');
+        foreach ($graph as [$resource]) {
+            $limit = match (true) {
+                $resource instanceof Space => $resource->capacity,
+                $resource instanceof Package => $resource->max_participants,
+                default => null,
+            };
+            abort_if($limit !== null && $booking->participant_count > $limit, 409, 'The group exceeds a resource capacity.');
+        }
         $day = $start->startOfDay();
         $rules = $this->boundRules($profile->availabilities()->where('is_active', true), $day, $day->addDay())->get();
         $hours = $this->resourceHours($graph, $rules, $day);

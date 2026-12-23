@@ -71,9 +71,11 @@ final class ProjectAssetController
         } catch (Throwable $error) {
             if ($key !== null) {
                 try {
-                    $disk->delete($key);
+                    if (! $disk->delete($key)) {
+                        error_log('Unable to clean up a staged project asset.');
+                    }
                 } catch (Throwable) {
-                    report(new RuntimeException('Unable to clean up a staged project asset.'));
+                    error_log('Unable to clean up a staged project asset.');
                 }
             }
 

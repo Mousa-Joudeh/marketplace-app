@@ -295,16 +295,12 @@ final class PublicCatalog
         }
     }
 
-    public function withPresentation(Builder $query, bool $detail = false, bool $defaultImages = true, bool $components = true): Builder
+    public function withPresentation(Builder $query, bool $detail = false, bool $components = true): Builder
     {
         $query->with([
             'category:id,name,slug,translations',
             'providerProfile:id,slug,display_name',
         ]);
-        if ($defaultImages) {
-            $query->with(['catalogImages' => fn ($images) => $images
-                ->orderByDesc('is_cover')->orderBy('sort_order')->orderBy('id')->limit($detail ? 24 : 1)]);
-        }
         if ($components && $query->getModel() instanceof Package) {
             foreach (self::PACKAGE_COMPONENTS as $component => $table) {
                 $query->withCount(['items as included_'.$table.'_count' => fn (Builder $items) => $this
@@ -339,6 +335,7 @@ final class PublicCatalog
         }
         $listing = $this->withPresentation($query, detail: true, components: $publicDetails)->where('slug', $slug)->firstOrFail();
         abort_unless($listing->slug === $slug, 404);
+        $this->loadListImages($listing->newCollection([$listing]), 24);
         if ($publicDetails) {
             $listing->setRelation('publicComponents', $this->publicComponents($listing)->orderBy('sort_order')->orderBy('id')->limit(50)->get());
             if ($listing instanceof Service && $listing->space_id !== null) {

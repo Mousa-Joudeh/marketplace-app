@@ -33,6 +33,8 @@ final class CustomerPrivacyController
             'decision' => ['required', Rule::in($type === 'export' ? ['approved', 'rejected'] : ['acknowledged', 'rejected'])],
         ]);
         $state = DB::transaction(function () use ($request, $customer, $type, $decision): array {
+            abort_unless(User::query()->whereKey($request->user()->id)->where('role', 'admin')
+                ->where('status', 'active')->sharedLock()->first(['id']), 403);
             $account = User::query()->where('role', 'customer')->lockForUpdate()->findOrFail($customer);
             $states = $account->privacy_requests ?? [];
             $current = $states[$type] ?? [];

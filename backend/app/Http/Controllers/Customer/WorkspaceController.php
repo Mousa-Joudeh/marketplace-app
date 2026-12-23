@@ -108,8 +108,9 @@ final class WorkspaceController
         foreach ($targets as $type => $column) {
             $ids = $items->pluck($column)->filter()->all();
             if ($ids !== []) {
-                $cards[$type] = $catalog->withPresentation($catalog->search($type, [])->whereKey($ids)->reorder())
-                    ->get()->mapWithKeys(fn ($listing) => [
+                $listings = $catalog->withPresentation($catalog->search($type, [])->whereKey($ids)->reorder())->get();
+                $catalog->loadListImages($listings, 1);
+                $cards[$type] = $listings->mapWithKeys(fn ($listing) => [
                         $listing->id => (new MarketplaceListingResource($listing))->resolve($request),
                     ])->all();
             }
