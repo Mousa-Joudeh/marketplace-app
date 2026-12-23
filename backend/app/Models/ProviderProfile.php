@@ -216,9 +216,4 @@ class ProviderProfile extends Model
     {
         return $this->hasMany(Booking::class);
     }
-
-    public function pageVisits(): HasMany
-    {
-        return $this->hasMany(PageVisit::class);
-    }
 }

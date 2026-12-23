@@ -87,41 +87,6 @@ class User extends Authenticatable
         return $this->hasMany(Booking::class, 'customer_id');
     }
 
-    public function createdBookings(): HasMany
-    {
-        return $this->hasMany(Booking::class, 'created_by');
-    }
-
-    public function updatedBookings(): HasMany
-    {
-        return $this->hasMany(Booking::class, 'updated_by');
-    }
-
-    public function cancelledBookings(): HasMany
-    {
-        return $this->hasMany(Booking::class, 'cancelled_by_user_id');
-    }
-
-    public function sentBookingMessages(): HasMany
-    {
-        return $this->hasMany(BookingMessage::class, 'sender_id');
-    }
-
-    public function submittedBookingDeliveries(): HasMany
-    {
-        return $this->hasMany(BookingDelivery::class, 'delivered_by_user_id');
-    }
-
-    public function confirmedPayments(): HasMany
-    {
-        return $this->hasMany(Payment::class, 'confirmed_by_user_id');
-    }
-
-    public function moderatedReviews(): HasMany
-    {
-        return $this->hasMany(Review::class, 'moderated_by_user_id');
-    }
-
     public function aiSubscriptions(): HasMany
     {
         return $this->hasMany(AiSubscription::class);
@@ -135,10 +100,5 @@ class User extends Authenticatable
     public function favorite(): HasOne
     {
         return $this->hasOne(Favorite::class);
-    }
-
-    public function pageVisits(): HasMany
-    {
-        return $this->hasMany(PageVisit::class);
     }
 }

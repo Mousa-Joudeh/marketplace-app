@@ -83,9 +83,4 @@ class Package extends Model
     {
         return $this->hasMany(FavoriteItem::class);
     }
-
-    public function pageVisits(): HasMany
-    {
-        return $this->hasMany(PageVisit::class);
-    }
 }

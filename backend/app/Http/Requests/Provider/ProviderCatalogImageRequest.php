@@ -12,7 +12,7 @@ final class ProviderCatalogImageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => [$this->isMethod('PATCH') ? 'sometimes' : 'required', 'required', File::types(['jpeg', 'png', 'webp'])->max(ProviderImageStorage::MAX_KIB)],
+            'file' => [...($this->isMethod('PATCH') ? ['sometimes'] : []), 'required', File::types(['jpeg', 'png', 'webp'])->max(ProviderImageStorage::MAX_KIB)],
             'sort_order' => ['sometimes', 'required', 'integer', 'between:0,10000'],
             'is_cover' => ['sometimes', 'required', 'boolean'],
             'alt_text' => ['nullable', 'string', 'max:255'],
