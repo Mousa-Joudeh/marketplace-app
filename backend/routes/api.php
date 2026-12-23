@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\SearchController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WorkQueueController;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Controllers\Customer\StripePaymentController;
 use App\Http\Resources\CurrentUserResource;
 use App\Models\ProviderProfile;
 use Illuminate\Http\Request;
@@ -33,6 +34,8 @@ Route::get('/user', function (Request $request) {
 
 require __DIR__.'/provider.php';
 require __DIR__.'/customer.php';
+Route::post('/stripe/test-webhook', [StripePaymentController::class, 'webhook'])
+    ->name('stripe.test-webhook');
 
 Route::prefix('admin')->middleware(['auth:sanctum', EnsureAccountIsActive::class, 'can:access-admin'])->group(function () {
     Route::get('/activity', MarketplaceActivityController::class)->name('admin.activity');

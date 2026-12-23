@@ -12,6 +12,7 @@ use App\Http\Controllers\Customer\MarketplaceController;
 use App\Http\Controllers\Customer\ProjectAssetController;
 use App\Http\Controllers\Customer\ProjectController;
 use App\Http\Controllers\Customer\ReviewController;
+use App\Http\Controllers\Customer\StripePaymentController;
 use App\Http\Controllers\Customer\TrialAiController;
 use App\Http\Controllers\Customer\VerificationController;
 use App\Http\Controllers\Customer\WorkspaceController;
@@ -81,6 +82,9 @@ Route::prefix('customer')->name('customer.')
         });
 
         Route::prefix('bookings')->name('bookings.')->group(function (): void {
+            Route::post('{type}/{slug}', [BookingQuoteController::class, 'store'])
+                ->whereIn('type', array_keys(PublicCatalog::TYPES))->where('slug', '[^/]{1,255}')
+                ->middleware('throttle:15,1,customer-booking')->name('store');
             Route::get('/', [BookingController::class, 'index'])->name('index');
             Route::prefix('{booking}')->where(['booking' => '[0-9]+'])->group(function (): void {
                 Route::get('/', [BookingController::class, 'show'])->name('show');
@@ -95,6 +99,10 @@ Route::prefix('customer')->name('customer.')
                     ->where('image', '[0-9a-z]{26}')->name('review.media');
                 Route::get('items', [BookingController::class, 'items'])->name('items');
                 Route::get('payments', [BookingController::class, 'payments'])->name('payments');
+                Route::post('payments/stripe', [StripePaymentController::class, 'store'])
+                    ->middleware('throttle:10,1,customer-stripe')->name('payments.stripe');
+                Route::get('payments/{payment}/stripe', [StripePaymentController::class, 'show'])
+                    ->whereNumber('payment')->middleware('throttle:30,1,customer-stripe-receipt')->name('payments.stripe.show');
                 Route::get('messages', [BookingMessageController::class, 'index'])->name('messages.index');
                 Route::post('messages', [BookingMessageController::class, 'store'])->middleware('throttle:30,1')->name('messages.store');
                 Route::patch('messages/{message}/read', [BookingMessageController::class, 'markRead'])->whereNumber('message')->name('messages.read');

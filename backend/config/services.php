@@ -7,6 +7,11 @@ return [
         'model' => env('OPENAI_MODEL', 'gpt-4.1-mini'),
     ],
 
+    'stripe' => [
+        'test_key' => env('STRIPE_TEST_SECRET'),
+        'webhook_secret' => env('STRIPE_TEST_WEBHOOK_SECRET'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

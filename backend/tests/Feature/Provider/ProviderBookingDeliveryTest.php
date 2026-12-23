@@ -57,7 +57,8 @@ final class ProviderBookingDeliveryTest extends TestCase
             'file' => UploadedFile::fake()->createWithContent('final.pdf', "%PDF-1.4\nSynthetic result"),
         ], ['Accept' => 'application/json']);
 
-        $this->actingAs($customer, 'web')->postJson('/api/customer/bookings/'.$booking->id.'/cancellation-request')->assertOk();
+        $requestId = $this->actingAs($customer, 'web')->postJson('/api/customer/bookings/'.$booking->id.'/cancellation-request')
+            ->assertOk()->json('data.cancellation_request.id');
         Auth::forgetGuards();
         $this->actingAs($provider, 'web');
         $submit()->assertConflict();
@@ -67,7 +68,7 @@ final class ProviderBookingDeliveryTest extends TestCase
         Auth::forgetGuards();
         $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
         $this->actingAs($admin, 'web')->postJson('/api/admin/bookings/'.$booking->id.'/cancellation', [
-            'decision' => 'reject', 'reason' => 'Synthetic decision',
+            'decision' => 'reject', 'reason' => 'Synthetic decision', 'request_id' => $requestId,
         ])->assertOk();
         Auth::forgetGuards();
         $this->actingAs($provider, 'web');

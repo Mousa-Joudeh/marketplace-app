@@ -14,6 +14,7 @@ final class BookingQuoteRequest extends FormRequest
         return AvailabilityRequest::selectionRules() + [
             'starts_at' => $instant,
             'ends_at' => [...$instant, 'after:starts_at'],
+            ...($this->routeIs('customer.bookings.store') ? ['client_request_id' => ['required', 'uuid']] : []),
         ];
     }
 

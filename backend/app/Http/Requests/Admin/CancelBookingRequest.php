@@ -12,6 +12,7 @@ final class CancelBookingRequest extends FormRequest
         return [
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'reason' => ['required', 'string', 'max:1000'],
+            'request_id' => ['sometimes', 'required', 'string', 'max:35'],
         ];
     }
 }

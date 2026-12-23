@@ -66,9 +66,14 @@ final class ProviderBookings
             $now = CarbonImmutable::now('UTC');
 
             if ($accept) {
+                abort_unless($booking->payment_due_at === null, 409, 'The booking already has a payment window.');
                 $items = $booking->items()->orderBy('id')->limit(251)->lockForUpdate()->get();
                 $this->scheduling->confirm($profile, $booking, $items);
-                $booking->forceFill(['status' => 'confirmed', 'confirmed_at' => $now]);
+                if (str_starts_with($booking->reference, 'req-')) {
+                    $booking->forceFill(['payment_due_at' => $now->addMinutes(60)]);
+                } else {
+                    $booking->forceFill(['status' => 'confirmed', 'confirmed_at' => $now]);
+                }
             } else {
                 $booking->forceFill(['status' => 'rejected', 'rejected_at' => $now, 'rejection_reason' => $reason]);
             }

@@ -4,14 +4,17 @@ namespace App\Actions\Booking;
 
 use App\Models\Booking;
 use App\Models\MarketplaceActivityEvent;
+use App\Models\Payment;
 use App\Models\User;
 use App\Services\Provider\ProviderScheduling;
+use App\Services\StripeBookingPayments;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use LogicException;
 
 final class TransitionBooking
 {
-    public function __construct(private ProviderScheduling $scheduling) {}
+    public function __construct(private ProviderScheduling $scheduling, private StripeBookingPayments $payments) {}
 
     public function customer(User $actor, string $id, string $action): Booking
     {
@@ -37,17 +40,24 @@ final class TransitionBooking
         }, 3);
     }
 
-    public function decideCancellation(User $actor, string $id, bool $approve, string $reason): Booking
+    public function decideCancellation(User $actor, string $id, bool $approve, string $reason, ?string $requestId): Booking
     {
-        return DB::transaction(function () use ($actor, $id, $approve, $reason): Booking {
+        return DB::transaction(function () use ($actor, $id, $approve, $reason, $requestId): Booking {
             abort_unless(User::query()->whereKey($actor->id)->where('role', 'admin')->where('status', 'active')->sharedLock()->first(['id']), 403);
             $booking = Booking::query()->lockForUpdate()->findOrFail($id);
             abort_unless($booking->status === 'confirmed', 409, 'Only confirmed bookings can be cancelled here.');
             $request = $booking->cancellation_request ?? [];
+            $pending = ($request['state'] ?? null) === 'pending';
+            $expected = $request['id'] ?? $request['requested_at'] ?? null;
+            abort_if($pending ? $requestId === null || $requestId !== $expected : $requestId !== null,
+                409, 'The cancellation request has changed.');
             if (! $approve) {
-                abort_unless(($request['state'] ?? null) === 'pending', 409, 'There is no pending cancellation request.');
+                abort_unless($pending, 409, 'There is no pending cancellation request.');
             } else {
-                $this->assertConfirmedCancellationAllowed($booking);
+                $charge = $this->assertConfirmedCancellationAllowed($booking);
+                if ($charge !== null) {
+                    $this->payments->queueRefund($charge, 'admin_approved_cancellation');
+                }
                 $this->cancel($booking, $actor->id, $reason);
             }
             $booking->forceFill([
@@ -59,7 +69,7 @@ final class TransitionBooking
             ]);
             $booking->saveOrFail();
             self::audit($approve ? 'admin.booking.cancelled' : 'admin.booking.cancellation_rejected',
-                $booking, $actor->id, ['after' => $booking->status]);
+                $booking, $actor->id, ['after' => $booking->status, 'request_id' => $expected, 'reason' => $reason]);
 
             return $booking;
         }, 3);
@@ -79,15 +89,26 @@ final class TransitionBooking
     {
         $this->assertConfirmedCancellationAllowed($booking);
         if (($booking->cancellation_request['state'] ?? null) !== 'pending') {
-            $booking->cancellation_request = ['state' => 'pending', 'requested_at' => now('UTC')->toISOString(), 'source' => 'customer'];
+            $booking->cancellation_request = ['id' => (string) Str::ulid(), 'state' => 'pending',
+                'requested_at' => now('UTC')->toISOString(), 'source' => 'customer'];
         }
     }
 
-    private function assertConfirmedCancellationAllowed(Booking $booking): void
+    private function assertConfirmedCancellationAllowed(Booking $booking): ?Payment
     {
-        abort_unless($booking->status === 'confirmed' && $booking->starts_at?->isFuture()
-            && ! $booking->payments()->exists() && ! $booking->deliveries()->exists(),
-            409, 'Only an upcoming confirmed booking without payment or delivery records is eligible.');
+        abort_unless($booking->status === 'confirmed' && $booking->starts_at?->isFuture() && ! $booking->deliveries()->exists(),
+            409, 'Only an upcoming confirmed booking without deliveries is eligible.');
+        $payments = $booking->payments()->limit(2)->lockForUpdate()->get();
+        if ($payments->isEmpty()) {
+            return null;
+        }
+        $charge = $payments->first();
+        abort_unless($payments->count() === 1 && $charge->method === 'stripe' && $charge->transaction_type === 'charge'
+            && $charge->status === 'paid' && $charge->amount === $booking->total_amount && $charge->paid_at !== null
+            && $charge->idempotency_key === 'capture-charge-'.$booking->id
+            && $charge->external_transaction_id !== null, 409, 'This payment requires manual review.');
+
+        return $charge;
     }
 
     private function cancel(Booking $booking, int $actor, string $reason): void

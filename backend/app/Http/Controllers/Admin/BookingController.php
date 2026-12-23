@@ -28,7 +28,7 @@ class BookingController extends Controller
     public function cancellation(CancelBookingRequest $request, TransitionBooking $action, string $booking): JsonResponse
     {
         $record = $action->decideCancellation($request->user(), $booking,
-            $request->validated('decision') === 'approve', $request->validated('reason'));
+            $request->validated('decision') === 'approve', $request->validated('reason'), $request->validated('request_id'));
 
         return response()->json(['data' => $this->projectCancellation($record)->only(['id', 'status', 'cancelled_at', 'cancellation_request'])]);
     }
@@ -127,7 +127,7 @@ class BookingController extends Controller
     {
         if ($booking->cancellation_request !== null) {
             $booking->cancellation_request = Arr::only($booking->cancellation_request, [
-                'state', 'source', 'requested_at', 'decided_at',
+                'id', 'state', 'source', 'requested_at', 'decided_at',
             ]);
         }
 
