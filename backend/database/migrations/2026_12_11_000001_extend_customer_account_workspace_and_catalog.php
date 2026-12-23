@@ -52,7 +52,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE favorite_items DROP CHECK favorite_one_target');
+        DB::statement('ALTER TABLE favorite_items DROP CONSTRAINT favorite_one_target');
         Schema::table('ai_sessions', fn (Blueprint $table) => $table->dropForeign('ai_project_owner'));
         Schema::table('bookings', fn (Blueprint $table) => $table->dropForeign('booking_project_owner'));
         Schema::table('projects', function (Blueprint $table): void {

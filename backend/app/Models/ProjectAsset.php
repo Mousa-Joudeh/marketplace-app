@@ -18,7 +18,6 @@ class ProjectAsset extends Model
         'description',
         'mime_type',
         'size_bytes',
-        'preview_storage_key',
     ];
 
     protected function casts(): array

@@ -351,7 +351,6 @@ final class PublicMarketplaceTest extends TestCase
             ['space_id' => $public->id], ['space_id' => $hidden->id], ['space_id' => $deleted->id],
             ['space_id' => $foreign->id], ['service_id' => $draft->id], ['service_id' => $optional->id, 'is_optional' => true],
             ['equipment_id' => $lamp->id, 'quantity' => 2], ['equipment_id' => $camera->id],
-            ['space_id' => $public->id, 'equipment_id' => $lamp->id],
         ] as $target) {
             $package->items()->forceCreate($target + ['quantity' => 1, 'is_optional' => false, 'notes' => 'Internal component note']);
         }

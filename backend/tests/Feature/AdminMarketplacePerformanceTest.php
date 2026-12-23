@@ -62,9 +62,9 @@ class AdminMarketplacePerformanceTest extends TestCase
     {
         $this->signIn();
         $original = DB::selectOne('SELECT @@session.time_zone AS timezone')->timezone;
+        $this->assertSame('+00:00', $original);
 
         try {
-            DB::statement('SET SESSION time_zone = ?', ['+00:00']);
             $before = User::factory()->create(['created_at' => '2021-10-28 20:59:59']);
             $first = User::factory()->create(['created_at' => '2021-10-28 21:00:00']);
             $second = User::factory()->create(['created_at' => '2021-10-28 22:00:00']);

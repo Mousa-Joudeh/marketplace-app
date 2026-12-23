@@ -15,7 +15,6 @@ class ProviderPortfolioItem extends Model
         'media_reference',
         'description',
         'media_type',
-        'thumbnail_path',
         'sort_order',
         'is_featured',
     ];

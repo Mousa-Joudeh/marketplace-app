@@ -190,6 +190,14 @@ final class ProviderCatalogTest extends TestCase
             ['type' => 'spaces', 'id' => $foreign->id, 'quantity' => 1, 'is_optional' => false],
         ]])->assertNotFound();
         $this->assertSame(2, $profile->packages()->findOrFail($package)->items()->count());
+
+        $component = ['type' => 'equipment', 'id' => $equipment, 'quantity' => 1];
+        $required = $component + ['is_optional' => false];
+        $itemsPath = '/api/provider/packages/'.$package.'/items';
+        $this->putJson($itemsPath, ['items' => [$required, $required]])
+            ->assertUnprocessable()->assertJsonValidationErrors('items.1.id');
+        $this->putJson($itemsPath, ['items' => [$required, $component + ['is_optional' => true]]])
+            ->assertOk()->assertJsonCount(2, 'data');
     }
 
     public function test_archival_retains_booking_references(): void

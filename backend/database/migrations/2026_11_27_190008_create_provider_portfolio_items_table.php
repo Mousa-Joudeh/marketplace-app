@@ -15,7 +15,6 @@ return new class extends Migration
             $table->string('media_reference');
             $table->text('description')->nullable();
             $table->enum('media_type', ['image', 'video']);
-            $table->string('thumbnail_path', 512)->nullable();
             $table->integer('sort_order')->default(0);
             $table->boolean('is_featured')->default(false);
             $table->foreignId('space_id')->nullable()->constrained('spaces');

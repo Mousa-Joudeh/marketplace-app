@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -23,7 +24,12 @@ return new class extends Migration
             $table->enum('addon_pricing_unit', ['per_booking', 'per_hour'])->nullable();
             $table->dateTime('created_at');
             $table->dateTime('updated_at');
+            $table->unique(['package_id', 'space_id', 'is_optional'], 'package_items_unique_space');
+            $table->unique(['package_id', 'service_id', 'is_optional'], 'package_items_unique_service');
+            $table->unique(['package_id', 'equipment_id', 'is_optional'], 'package_items_unique_equipment');
         });
+        DB::statement('ALTER TABLE package_items ADD CONSTRAINT package_items_one_target CHECK
+            (((space_id IS NOT NULL) + (service_id IS NOT NULL) + (equipment_id IS NOT NULL)) = 1)');
     }
 
     public function down(): void

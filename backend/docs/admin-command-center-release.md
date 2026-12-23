@@ -15,7 +15,7 @@ Use the existing Fortify web session and Sanctum. In the SPA, send cookies and t
 3. For enrollment, use Fortify password confirmation, `POST /user/two-factor-authentication`, and `POST /user/confirmed-two-factor-authentication`. QR and recovery-code routes are dedicated Fortify setup routes and require the authenticated user's password confirmation. Keep setup material out of logs, telemetry, and general profile caches.
 4. `POST /logout` ends the session. On `401` clear frontend session state. On `403` show access denied. Normal login returns `two_factor: false`. Invalid challenges return `422`, and the two-factor limiter returns `429` when the limit is reached.
 
-Admin routes require an authenticated, active account with role `admin`. Generic account and administrative responses omit the MFA secret, recovery codes, password hash, and remember token. **Passkeys are disabled.** Reactivation requires separate verification of the user-model contract, WebAuthn relying-party configuration, enrollment, login, and active-account enforcement.
+Admin routes require an authenticated, active account with role `admin`. Generic account and administrative responses omit the MFA secret, recovery codes, password hash, and remember token. Passkey routes are absent from Capture.
 
 ## Dashboard, registry, and metrics
 
@@ -93,7 +93,7 @@ The original release review recorded these five pending migrations, in order:
 | Migration | Dependency and result |
 |---|---|
 | `2026_11_27_185535_add_two_factor_columns_to_users_table` | Existing `users` schema. Adds Fortify MFA columns. |
-| `2026_11_27_185536_create_passkeys_table` | Existing `users.id` and configured passkey user model. Creates the historical schema for migration parity. It does not enable Passkeys. |
+| `2026_11_27_185536_create_passkeys_table` (since removed) | Historical Passkeys schema, unused by Capture. |
 | `2026_11_27_195104_create_personal_access_tokens_table` | Existing Sanctum installation and compatible polymorphic identity columns. Creates token storage. |
 | `2026_12_02_100000_create_admin_dashboard_preferences_table` | Existing `users.id` with compatible bigint key type. Creates one preference row per admin. |
 | `2026_12_02_160000_create_marketplace_activity_events_table` | Standalone creation with logical actor and subject references. Enabled write paths depend on this table being present. |

@@ -154,7 +154,6 @@ final class ProviderPortfolioTest extends TestCase
         [$owner, $profile] = $this->provider();
         $image = $profile->portfolioItems()->create([
             'title' => 'Private contact legacy@example.test', 'media_type' => 'image', 'media_reference' => '../legacy/private.png',
-            'thumbnail_path' => '../legacy/private-thumb.png',
         ]);
         $video = $profile->portfolioItems()->create([
             'title' => 'Safe older video', 'media_type' => 'video', 'media_reference' => 'https://player.vimeo.com/video/12345678',

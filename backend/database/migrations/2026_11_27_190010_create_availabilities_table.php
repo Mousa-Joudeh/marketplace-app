@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -27,6 +28,8 @@ return new class extends Migration
             $table->dateTime('created_at');
             $table->dateTime('updated_at');
         });
+        DB::statement('ALTER TABLE availabilities ADD CONSTRAINT availabilities_at_most_one_target CHECK
+            (((space_id IS NOT NULL) + (service_id IS NOT NULL) + (package_id IS NOT NULL)) <= 1)');
     }
 
     public function down(): void

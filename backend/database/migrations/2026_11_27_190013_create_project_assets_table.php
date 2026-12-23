@@ -19,7 +19,6 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->string('mime_type', 127)->nullable();
             $table->bigInteger('size_bytes')->nullable();
-            $table->string('preview_storage_key', 512)->nullable();
             $table->dateTime('shared_at')->nullable();
             $table->dateTime('created_at');
             $table->dateTime('updated_at');
