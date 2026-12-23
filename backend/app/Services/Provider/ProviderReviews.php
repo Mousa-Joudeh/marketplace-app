@@ -30,12 +30,13 @@ final class ProviderReviews
     public function summary(Builder $reviews): array
     {
         $population = (clone $reviews)->whereBetween('rating', [1, 5]);
-        $counts = [];
-        for ($rating = 1; $rating <= 5; $rating++) {
-            $counts[$rating] = (clone $population)->where('rating', $rating)->count();
+        $counts = array_fill(1, 5, 0);
+        $totals = (clone $population)->reorder()->select('rating')
+            ->selectRaw('COUNT(*) AS total')->groupBy('rating')->toBase()->pluck('total', 'rating');
+        foreach ($totals as $rating => $total) {
+            $counts[$rating] = (int) $total;
         }
-
-        $average = (clone $population)->avg('rating');
+        $average = $population->avg('rating');
 
         return [
             'count' => array_sum($counts),

@@ -23,10 +23,23 @@ function reducedMotion() {
 export function OneFrame() {
 	const { t } = useTranslation();
 	const section = useRef(null);
+	const [nearby, setNearby] = useState(() => typeof IntersectionObserver === "undefined");
 	const [index, setIndex] = useState(0);
 	const reduced = useSyncExternalStore(subscribe, reducedMotion, () => false);
 	const stage = oneFrameScene.stages[reduced ? 0 : index];
 	const [left, top, width, height] = stage.region;
+
+	useEffect(() => {
+		if (nearby) return;
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (entry.isIntersecting) setNearby(true);
+			},
+			{ rootMargin: "600px 0px" },
+		);
+		observer.observe(section.current);
+		return () => observer.disconnect();
+	}, [nearby]);
 
 	useEffect(() => {
 		if (reduced) return;
@@ -86,7 +99,7 @@ export function OneFrame() {
 				</div>
 				<figure className={styles.plate}>
 					<img
-						src={oneFrameScene.image}
+						src={nearby ? oneFrameScene.image : undefined}
 						alt={t("oneFrame.imageAlt")}
 						width="1440"
 						height="1080"

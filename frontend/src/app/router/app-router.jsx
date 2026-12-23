@@ -1,7 +1,5 @@
 import { PageHeading } from "@/components/layout/page-heading";
 import { createBrowserRouter, Link } from "react-router";
-import { SettingsPage } from "@/pages/admin/settings-page";
-import { AdminLayout } from "@/layouts/admin/admin-layout";
 import { adminPages, categoryCreatePath } from "@/config/admin-navigation";
 import {
 	ADMIN_FORGOT_PASSWORD_PATH,
@@ -10,13 +8,7 @@ import {
 	ADMIN_RESET_PASSWORD_PATH,
 	ADMIN_SIGN_IN_PATH,
 } from "@/config/admin-routes";
-import { ForgotPasswordPage } from "@/pages/admin/auth/forgot-password-page";
-import { MfaPage } from "@/pages/admin/auth/mfa-page";
-import { ResetPasswordPage } from "@/pages/admin/auth/reset-password-page";
-import { SignInPage } from "@/pages/admin/auth/sign-in-page";
-import { RequireAdmin } from "./guards/require-admin";
 import { resolveAdminDestination, resolveAdminReturnUrl } from "./admin-return-url";
-import { WorkQueuePage } from "@/features/dashboard/operations";
 import { resources } from "@/features/resources/resources";
 import { customerRoutes } from "./customer-routes.jsx";
 import { providerRoutes } from "./provider-routes.jsx";
@@ -56,12 +48,15 @@ async function reports(operations) {
 
 const protectedRoutes = [
 	{
-		Component: RequireAdmin,
+		lazy: async () => ({ Component: (await import("./guards/require-admin")).RequireAdmin }),
 		HydrateFallback: AdminRoutePending,
 		children: [
 			{
 				path: adminPages.overview.path,
-				Component: AdminShellRoute,
+				lazy: async () => {
+					const { AdminLayout } = await import("@/layouts/admin/admin-layout");
+					return { Component: () => <AdminLayout resolveSearchPath={resolveSearchPath} /> };
+				},
 				children: [
 					{
 						index: true,
@@ -71,7 +66,12 @@ const protectedRoutes = [
 							return { Component: () => <OverviewPage resolveDestination={resolveSearchPath} /> };
 						},
 					},
-					{ ...pageRoute("workQueue"), Component: WorkQueuePage },
+					{
+						...pageRoute("workQueue"),
+						lazy: async () => ({
+							Component: (await import("@/features/dashboard/operations")).WorkQueuePage,
+						}),
+					},
 
 					{ ...pageRoute("analytics"), lazy: () => reports(false) },
 					{ ...pageRoute("aiOperations"), lazy: () => reports(true) },
@@ -95,7 +95,10 @@ const protectedRoutes = [
 							Component: (await import("../../pages/admin/customer-privacy.jsx")).Component,
 						}),
 					},
-					{ ...pageRoute("settings"), Component: SettingsPage },
+					{
+						...pageRoute("settings"),
+						lazy: async () => ({ Component: (await import("@/pages/admin/settings-page")).SettingsPage }),
+					},
 					{ path: "*", Component: NotFoundPage, handle: breadcrumb("Page not found") },
 				],
 			},
@@ -111,24 +114,30 @@ function resolveSearchPath(path) {
 	return resolveAdminDestination(path, protectedRoutes);
 }
 
-function AdminShellRoute() {
-	return <AdminLayout resolveSearchPath={resolveSearchPath} />;
-}
-
-function AdminSignInRoute() {
-	return <SignInPage resolveReturnUrl={resolveReturnUrl} />;
-}
-
-function AdminMfaRoute() {
-	return <MfaPage resolveReturnUrl={resolveReturnUrl} />;
-}
-
 export const router = createBrowserRouter([
 	customerRoutes,
-	{ path: ADMIN_RESET_PASSWORD_PATH, Component: ResetPasswordPage },
-	{ path: ADMIN_SIGN_IN_PATH, Component: AdminSignInRoute },
-	{ path: ADMIN_MFA_PATH, Component: AdminMfaRoute },
-	{ path: ADMIN_FORGOT_PASSWORD_PATH, Component: ForgotPasswordPage },
+	{
+		path: ADMIN_RESET_PASSWORD_PATH,
+		lazy: async () => ({ Component: (await import("@/pages/admin/auth/reset-password-page")).ResetPasswordPage }),
+	},
+	{
+		path: ADMIN_SIGN_IN_PATH,
+		lazy: async () => {
+			const { SignInPage } = await import("@/pages/admin/auth/sign-in-page");
+			return { Component: () => <SignInPage resolveReturnUrl={resolveReturnUrl} /> };
+		},
+	},
+	{
+		path: ADMIN_MFA_PATH,
+		lazy: async () => {
+			const { MfaPage } = await import("@/pages/admin/auth/mfa-page");
+			return { Component: () => <MfaPage resolveReturnUrl={resolveReturnUrl} /> };
+		},
+	},
+	{
+		path: ADMIN_FORGOT_PASSWORD_PATH,
+		lazy: async () => ({ Component: (await import("@/pages/admin/auth/forgot-password-page")).ForgotPasswordPage }),
+	},
 	...providerRoutes,
 	...protectedRoutes,
 	{

@@ -87,11 +87,12 @@ final class ProviderAnalytics
             return ['period' => $period, 'points' => $this->reviewSummary($profile, $period, $results)['distribution']];
         }
         if ($id === 'booking_status') {
-            $bookings = $this->bookingsCreated($profile, $period);
+            $counts = $this->bookingsCreated($profile, $period)->select('status')
+                ->selectRaw('COUNT(*) AS total')->groupBy('status')->toBase()->pluck('total', 'status');
 
             return ['period' => $period, 'points' => array_map(fn (string $status): array => [
                 'status' => $status,
-                'count' => (clone $bookings)->where('status', $status)->count(),
+                'count' => (int) ($counts[$status] ?? 0),
             ], ProviderDashboardRegistry::STATUSES)];
         }
 
