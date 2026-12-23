@@ -1,3 +1,15 @@
+import { takeVerificationPath } from "../../features/auth/customer-reset-link.js";
+async function enterAccount() {
+	if (new URLSearchParams(window.location.search).get("resume") === "email-verification") {
+		try {
+			await request(takeVerificationPath());
+		} catch {
+			window.location.replace("/account?verification=failed");
+			return;
+		}
+	}
+	window.location.replace("/account");
+}
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -46,7 +58,7 @@ function Auth({ initial }) {
 				clearCustomerRecovery();
 				change("login", "updated");
 			} else if (result?.two_factor) change("code");
-			else window.location.replace("/account");
+			else void enterAccount();
 		} catch (error) {
 			setNotice(error.status === 422 ? "invalid" : "sessionUnavailable");
 		} finally {
@@ -130,7 +142,7 @@ export function CustomerLoginEntry() {
 		request("/api/user", { signal: controller.signal })
 			.then((user) => {
 				if (!controller.signal.aborted && user?.role === "customer" && user.status === "active")
-					window.location.replace("/account");
+					void enterAccount();
 			})
 			.catch(() => {});
 		return () => controller.abort();
@@ -142,6 +154,7 @@ export function CustomerResetEntry() {
 }
 
 export function CustomerAccountEntry() {
+	const [params] = useSearchParams();
 	const { t } = useTranslation(undefined, { keyPrefix: "customerRoute" });
 	const [user, setUser] = useState(null),
 		[notice, setNotice] = useState(""),
@@ -172,6 +185,7 @@ export function CustomerAccountEntry() {
 			<div className={styles.panel}>
 				<a href="/">Capture</a>
 				<h1>{t("account")}</h1>
+				{params.get("verification") === "failed" && <p role="alert">{t("verificationFailed")}</p>}
 				{user && (
 					<>
 						<strong>{user.name}</strong>
@@ -194,6 +208,7 @@ export function CustomerAccountEntry() {
 					{t("bookings")}
 				</Button>
 				<Button to="/account/projects">{t("projects")}</Button>
+				<Button to="/account/settings">{t("settings")}</Button>
 				<Button to="/favorites">{t("customerSaved.nav", { keyPrefix: "" })}</Button>
 				<Button
 					disabled={busy}

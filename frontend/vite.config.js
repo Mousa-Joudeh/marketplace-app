@@ -14,6 +14,7 @@ const backendRoutes = [
 	"/forgot-password",
 	"/reset-password",
 	"/email/verify",
+	"/customer/email/verify",
 	"/email/verification-notification",
 	"/user/profile-information",
 	"/user/password",

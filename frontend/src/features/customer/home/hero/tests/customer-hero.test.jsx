@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterEach, expect, it } from "vitest";
@@ -11,7 +12,7 @@ afterEach(() => changeCustomerLanguage("en"));
 async function renderHero() {
 	await i18nReady;
 	const stream = await renderToReadableStream(
-		createElement(CustomerLocaleProvider, null, createElement(CustomerHero)),
+		createElement(CustomerLocaleProvider, null, createElement(MemoryRouter, null, createElement(CustomerHero))),
 	);
 	await stream.allReady;
 	return new Response(stream).text();
@@ -27,7 +28,7 @@ it("renders the original Product headline and complete Search dock above the str
 	expect(markup.indexOf('aria-label="Resource category: All"')).toBeLessThan(
 		markup.indexOf('aria-label="Choose a project type"'),
 	);
-	expect(markup).toMatch(/aria-disabled="true"[^>]*>[^]*Plan a Creative Project/);
+	expect(markup).toMatch(/href="\/account\/projects"[^>]*>[^]*Plan a Creative Project/);
 	expect(markup).toContain("<form");
 	expect(markup).not.toContain('aria-label="Pause autoplay"');
 	expect(markup).toContain('aria-label="Scene 1 of 5"');

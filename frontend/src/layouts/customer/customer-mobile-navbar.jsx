@@ -72,7 +72,7 @@ function MobileLanguageButton() {
 	);
 }
 
-export function CustomerMobileNavbar({ theme, onToggleTheme } = {}) {
+export function CustomerMobileNavbar({ theme, onToggleTheme, signedIn } = {}) {
 	const globalSearch = useCustomerSearch();
 	const openSearch = globalSearch.openSearch;
 	const { t } = useTranslation();
@@ -265,8 +265,12 @@ export function CustomerMobileNavbar({ theme, onToggleTheme } = {}) {
 							</div>
 
 							<div className={styles.footer}>
-								<CustomerButton to={customerLoginPath}>{t("customerNavbar.login")}</CustomerButton>
-								<CustomerButton to="/auth/login?signup=1">{t("customerNavbar.signup")}</CustomerButton>
+								<CustomerButton to={signedIn ? "/account" : customerLoginPath}>
+									{t(signedIn ? "customerRoute.account" : "customerNavbar.login")}
+								</CustomerButton>
+								<CustomerButton to={signedIn ? "/account/bookings" : "/auth/login?signup=1"}>
+									{t(signedIn ? "customerRoute.bookings" : "customerNavbar.signup")}
+								</CustomerButton>
 							</div>
 						</div>
 					</div>

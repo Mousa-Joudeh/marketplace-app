@@ -46,9 +46,9 @@ function isMobileServerViewport() {
 	return false;
 }
 
-function CustomerNavigation({ theme, onToggleTheme }) {
+function CustomerNavigation({ theme, onToggleTheme, signedIn }) {
 	const isMobile = useSyncExternalStore(subscribeToMobileNav, isMobileViewport, isMobileServerViewport);
-	return createElement(isMobile ? CustomerMobileNavbar : CustomerDesktopNavbar, { theme, onToggleTheme });
+	return createElement(isMobile ? CustomerMobileNavbar : CustomerDesktopNavbar, { theme, onToggleTheme, signedIn });
 }
 
 function CustomerPagePending({ screenReaderOnly = false }) {
@@ -125,14 +125,16 @@ function HomepageSearchHandoff() {
 	return null;
 }
 
-function CustomerFavoriteSession() {
-	const { refetch } = useFavoriteCustomer();
+function CustomerFavoriteSession({ publicShell, theme, onToggleTheme }) {
+	const { refetch, data, isError } = useFavoriteCustomer();
 	useEffect(() => {
 		const verify = () => void refetch({ cancelRefetch: false });
 		window.addEventListener("focus", verify);
 		return () => window.removeEventListener("focus", verify);
 	}, [refetch]);
-	return null;
+	return publicShell
+		? createElement(CustomerNavigation, { theme, onToggleTheme, signedIn: !isError && Number.isSafeInteger(data) })
+		: null;
 }
 
 export function CustomerLayout() {
@@ -144,6 +146,9 @@ export function CustomerLayout() {
 		pathname === "/favorites",
 	);
 	const publicShell = pathname === "/" || isCatalog;
+	useEffect(() => {
+		if (!publicShell) document.title = "Capture";
+	}, [publicShell]);
 	const queryClient = useContext(QueryClientContext);
 	const [theme, setTheme] = useState(initialTheme);
 	const main = useRef(null);
@@ -165,10 +170,10 @@ export function CustomerLayout() {
 		createElement(
 			CustomerSearchProvider,
 			{ key: pathname },
-			queryClient && createElement(CustomerFavoriteSession),
+			queryClient && createElement(CustomerFavoriteSession, { publicShell, theme, onToggleTheme: toggleTheme }),
 			createElement(HomepageSearchHandoff),
 			pathname === "/" && createElement(CustomerPublicScroll),
-			publicShell && createElement(CustomerNavigation, { theme, onToggleTheme: toggleTheme }),
+			!queryClient && publicShell && createElement(CustomerNavigation, { theme, onToggleTheme: toggleTheme }),
 			createElement(
 				"main",
 				{

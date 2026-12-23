@@ -41,3 +41,15 @@ export function scrubCustomerResetUrl(location, history) {
 		history.replaceState(null, "", customerResetPath);
 	}
 }
+let verification;
+export function captureCustomerVerification({ pathname, search }, history) {
+	verification = undefined;
+	if (!/^\/customer\/email\/verify\/\d+\/[a-f0-9]{40}$/.test(pathname)) return;
+	history.replaceState(null, "", "/auth/login?resume=email-verification");
+	if (/^\?expires=\d+&signature=[a-f0-9]{64}$/.test(search)) verification = pathname + search;
+}
+export function takeVerificationPath() {
+	const path = verification;
+	verification = undefined;
+	return path ?? "/api/customer/email/verification-resume";
+}

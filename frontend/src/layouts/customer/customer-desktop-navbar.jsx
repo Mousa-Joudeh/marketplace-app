@@ -59,7 +59,7 @@ function NavbarIcon({ name }) {
 	);
 }
 
-export function CustomerDesktopNavbar({ theme, onToggleTheme } = {}) {
+export function CustomerDesktopNavbar({ theme, onToggleTheme, signedIn } = {}) {
 	const navigate = useNavigate();
 	const globalSearch = useCustomerSearch();
 	const openSearch = globalSearch.openSearch;
@@ -252,18 +252,18 @@ export function CustomerDesktopNavbar({ theme, onToggleTheme } = {}) {
 					</button>
 					<CustomerButton
 						className={styles.login}
-						to={customerLoginPath}
+						to={signedIn ? "/account" : customerLoginPath}
 					>
-						{t("customerNavbar.login")}
+						{t(signedIn ? "customerRoute.account" : "customerNavbar.login")}
 					</CustomerButton>
 					<CustomerButton
 						variant="primary"
 						icon={ArrowRight}
 						directional
 						className={styles.signup}
-						to="/auth/login?signup=1"
+						to={signedIn ? "/account/bookings" : "/auth/login?signup=1"}
 					>
-						{t("customerNavbar.signup")}
+						{t(signedIn ? "customerRoute.bookings" : "customerNavbar.signup")}
 					</CustomerButton>
 				</div>
 			</nav>

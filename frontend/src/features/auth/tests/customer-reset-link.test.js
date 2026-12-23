@@ -1,3 +1,4 @@
+import { captureCustomerVerification, takeVerificationPath } from "../customer-reset-link.js";
 import { matchRoutes } from "react-router";
 import { expect, it, vi } from "vitest";
 import { readCustomerRecovery, customerResetPath, scrubCustomerResetUrl } from "../customer-reset-link.js";
@@ -71,4 +72,12 @@ it("keeps a single fragment in memory and clears it on a new entry", () => {
 		);
 		expect(readCustomerRecovery()).toEqual(suffix ? undefined : { email: "a@b.test", token: "a" });
 	}
+});
+it("consumes a signed customer verification link once and removes it from history", () => {
+	const path = "/customer/email/verify/12/" + "a".repeat(40) + "?expires=1234&signature=" + "b".repeat(64);
+	const history = { replaceState: vi.fn() };
+	captureCustomerVerification(new URL(path, "https://capture.test"), history);
+	expect(history.replaceState).toHaveBeenCalledWith(null, "", "/auth/login?resume=email-verification");
+	expect(takeVerificationPath()).toBe(path);
+	expect(takeVerificationPath()).toBe("/api/customer/email/verification-resume");
 });

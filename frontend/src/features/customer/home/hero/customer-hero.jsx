@@ -412,9 +412,8 @@ export function CustomerHero() {
 						icon={ArrowRight}
 						directional
 						iconFrame
-						type="button"
+						to="/account/projects"
 						className={styles.plan}
-						aria-disabled="true"
 					>
 						{t("customerHero.plan")}
 					</CustomerButton>

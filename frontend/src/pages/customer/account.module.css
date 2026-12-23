@@ -69,3 +69,23 @@
 	font-size: 1.35rem;
 	font-weight: 600;
 }
+.shell input[type="checkbox"] {
+	width: 1.2rem;
+	height: 1.2rem;
+	accent-color: var(--customer-accent);
+}
+.shell summary {
+	cursor: pointer;
+	padding-block: 0.8rem;
+	font-weight: 600;
+}
+.shell details {
+	border-bottom: 1px solid var(--customer-line);
+	padding-block: 0.6rem;
+}
+.shell details form {
+	padding-block: 0.7rem;
+}
+.shell textarea {
+	min-height: 6rem;
+}
