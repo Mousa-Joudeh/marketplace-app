@@ -21,6 +21,7 @@ it.each([
 	"/auth/reset-password",
 	"/account",
 	"/explore",
+	"/favorites",
 	"/spaces",
 	"/services",
 	"/packages",

@@ -1,7 +1,9 @@
 import "../../styles/customer-typography.css";
+import { QueryClientContext } from "@tanstack/react-query";
+import { useFavoriteCustomer } from "../../features/customer/catalog/use-catalog-favorites.js";
 import { CustomerFooter } from "./customer-footer.jsx";
 import { CustomerPublicScroll } from "./customer-public-scroll.jsx";
-import { createElement, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createElement, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { matchPath, Outlet, useLocation, useNavigation, useNavigationType } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CustomerLocaleProvider } from "../../app/providers/customer-locale-provider.jsx";
@@ -71,8 +73,9 @@ function CustomerRouteFocus({ main, previousPath }) {
 		if (changed && !hash) {
 			if (
 				pathname !== "/explore" &&
+				pathname !== "/favorites" &&
 				!providerDirectoryKindForPath(pathname) &&
-				(catalogTransition || leavingDirectory || previous === "/explore")
+				(catalogTransition || leavingDirectory || previous === "/explore" || previous === "/favorites")
 			) {
 				window.scrollTo({ top: 0, behavior: "instant" });
 			}
@@ -122,12 +125,26 @@ function HomepageSearchHandoff() {
 	return null;
 }
 
+function CustomerFavoriteSession() {
+	const { refetch } = useFavoriteCustomer();
+	useEffect(() => {
+		const verify = () => void refetch({ cancelRefetch: false });
+		window.addEventListener("focus", verify);
+		return () => window.removeEventListener("focus", verify);
+	}, [refetch]);
+	return null;
+}
+
 export function CustomerLayout() {
 	const { pathname } = useLocation();
 	const isCatalog = Boolean(
-		catalogSurface(pathname) || providerDirectoryKindForPath(pathname) || pathname === "/explore",
+		catalogSurface(pathname) ||
+		providerDirectoryKindForPath(pathname) ||
+		pathname === "/explore" ||
+		pathname === "/favorites",
 	);
 	const publicShell = pathname === "/" || isCatalog;
+	const queryClient = useContext(QueryClientContext);
 	const [theme, setTheme] = useState(initialTheme);
 	const main = useRef(null);
 	const previousPath = useRef(pathname);
@@ -148,6 +165,7 @@ export function CustomerLayout() {
 		createElement(
 			CustomerSearchProvider,
 			{ key: pathname },
+			queryClient && createElement(CustomerFavoriteSession),
 			createElement(HomepageSearchHandoff),
 			pathname === "/" && createElement(CustomerPublicScroll),
 			publicShell && createElement(CustomerNavigation, { theme, onToggleTheme: toggleTheme }),

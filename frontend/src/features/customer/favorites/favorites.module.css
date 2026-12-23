@@ -1,0 +1,287 @@
+.saved {
+	--red: var(--customer-accent);
+	--cta-radius: 10px;
+	max-inline-size: 86rem;
+	margin-inline: auto;
+	padding: clamp(20px, 3vw, 40px) clamp(16px, 4vw, 54px) clamp(36px, 5vw, 60px);
+	color: var(--customer-fg);
+}
+
+:global(#customer-main[data-customer-surface="catalog"][data-footer-reveal]):has(.saved):not(:focus-within) {
+	transform: none;
+	clip-path: none;
+}
+
+.saved h1 {
+	margin: 0 0 20px;
+	font-size: clamp(2.05rem, 5vw, 4rem);
+	line-height: 1.12;
+}
+
+.search {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	max-inline-size: 44rem;
+	padding-inline: 14px;
+	border: 1px solid var(--customer-line);
+	border-radius: 10px;
+	background: var(--customer-panel);
+}
+
+.search input {
+	inline-size: 100%;
+	min-inline-size: 0;
+	min-block-size: 46px;
+	color: inherit;
+}
+
+.tabs,
+.options,
+.actions,
+.views,
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.tabs {
+	margin-block: 14px;
+}
+
+.tabs a,
+.textButton,
+.views button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-block-size: 40px;
+	padding-inline: 10px;
+	border-radius: 8px;
+}
+
+.textButton {
+	font-weight: 600;
+}
+
+.tabs a:hover,
+.tabs a[aria-current],
+.views button[aria-pressed="true"],
+.textButton:hover {
+	background: var(--customer-panel);
+}
+
+.tabs a[aria-current],
+.views button[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 1px var(--customer-line);
+}
+
+.options {
+	justify-content: space-between;
+	margin-block-end: 12px;
+}
+
+.sort {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: var(--customer-size-control);
+}
+
+.sort select {
+	min-block-size: 40px;
+	padding-inline: 8px;
+	border: 1px solid var(--customer-line);
+	border-radius: 8px;
+	color: var(--customer-fg);
+	background: var(--customer-panel);
+}
+
+.grid,
+.list {
+	display: grid;
+	gap: clamp(10px, 1.7vw, 22px);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.grid {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.item {
+	min-inline-size: 0;
+}
+
+.list .item {
+	display: grid;
+	grid-template-columns: clamp(100px, 15vw, 168px) minmax(0, 1fr) minmax(120px, 28%);
+	align-items: start;
+	gap: 12px 18px;
+	padding: 10px;
+	border-radius: 16px;
+	background: var(--customer-panel);
+}
+
+.item[data-available="false"] {
+	padding: 14px;
+	border-radius: 16px;
+	background: var(--customer-panel);
+}
+
+.list .item[data-available="false"] {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.item .cardMedia.cardMedia,
+.thumbnail {
+	border-radius: 16px;
+}
+
+.thumbnail {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	background: var(--customer-surface);
+	color: var(--customer-muted);
+}
+
+.thumbnail img {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.listBody,
+.itemActions,
+.unavailable {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.listBody h2,
+.unavailable h2 {
+	margin: 2px 0 5px;
+	font-size: clamp(1.12rem, 2vw, 1.45rem);
+}
+
+.listBody p,
+.itemActions p,
+.unavailable p,
+.muted {
+	margin: 0;
+}
+
+.muted,
+.state,
+.facts {
+	color: var(--customer-muted);
+}
+
+.facts {
+	column-gap: 14px;
+	margin: 7px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--customer-size-control);
+}
+
+.facts li {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.grid .itemActions {
+	padding-block-start: 6px;
+}
+
+.notes {
+	white-space: pre-wrap;
+	font-size: var(--customer-size-control);
+}
+
+.state {
+	margin-block: 12px;
+}
+
+.state p {
+	margin-block-end: 8px;
+}
+
+.noteBackdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	background: rgb(0 0 0 / 55%);
+}
+
+.noteDialog {
+	position: fixed;
+	z-index: 91;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	translate: -50% -50%;
+	inline-size: min(430px, calc(100vw - 24px));
+	max-block-size: calc(100dvh - 24px);
+	overflow: auto;
+	padding: 18px;
+	border: 1px solid var(--customer-line);
+	border-radius: 16px;
+	background: var(--customer-panel);
+	color: var(--customer-fg);
+}
+
+.noteDialog:dir(rtl) {
+	translate: 50% -50%;
+}
+
+.noteDialog h2 {
+	margin: 0 0 10px;
+}
+
+.noteDialog textarea {
+	display: block;
+	inline-size: 100%;
+	min-block-size: 5rem;
+	margin-block: 6px;
+	padding: 8px;
+	border: 1px solid var(--customer-line);
+	border-radius: 8px;
+	color: inherit;
+	background: var(--customer-surface);
+	resize: vertical;
+}
+
+.noteDialog p {
+	margin: 0 0 8px;
+	font-size: var(--customer-size-control);
+}
+
+.saved :is(a, button, input, select):focus-visible,
+.noteDialog :is(button, textarea):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+@media (max-width: 1000px) {
+	.grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 600px) {
+	.grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.list .item {
+		grid-template-columns: 90px minmax(0, 1fr);
+	}
+	.list .itemActions {
+		grid-column: 1 / -1;
+	}
+}

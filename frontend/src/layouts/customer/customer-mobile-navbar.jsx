@@ -222,9 +222,19 @@ export function CustomerMobileNavbar({ theme, onToggleTheme } = {}) {
 											</Link>
 										</li>
 										<li className={styles.mask}>
-											<button
+											<Link
+												to="/favorites"
 												className={styles.reveal}
 												style={{ "--order": 6 }}
+												onClick={() => setMenuOpen(false)}
+											>
+												{t("customerSaved.nav")}
+											</Link>
+										</li>
+										<li className={styles.mask}>
+											<button
+												className={styles.reveal}
+												style={{ "--order": 7 }}
 												type="button"
 												onClick={(event) => {
 													setMenuOpen(false);

@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Heart } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { CustomerButton } from "../../components/customer/customer-button.jsx";
 import { CustomerThemeToggle } from "../../components/customer/customer-theme-toggle.jsx";
@@ -195,6 +195,17 @@ export function CustomerDesktopNavbar({ theme, onToggleTheme } = {}) {
 					/>
 				</div>
 				<div className={styles.tools}>
+					<Link
+						to="/favorites"
+						className={styles.control}
+						aria-label={t("customerSaved.nav")}
+						title={t("customerSaved.nav")}
+					>
+						<Heart
+							size={19}
+							aria-hidden="true"
+						/>
+					</Link>
 					{onToggleTheme && (
 						<CustomerThemeToggle
 							theme={theme}

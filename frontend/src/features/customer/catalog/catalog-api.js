@@ -82,7 +82,7 @@ export async function loadCatalogCustomer(signal) {
 export async function loadCatalogFavorites(kind, customer, signal) {
 	if (!catalogKinds.includes(kind)) throw new Error("Invalid favorite type");
 	const ids = new Set();
-	for (let page = 1; page <= 3; page++) {
+	for (let page = 1; page <= 1000; page++) {
 		const result = await request(
 			"/api/customer/favorites?" + new URLSearchParams({ type: kind, per_page: "50", page: String(page) }),
 			{ signal },
@@ -92,16 +92,31 @@ export async function loadCatalogFavorites(kind, customer, signal) {
 			if (entry.type === kind && id(entry.listing_id)) ids.add(String(entry.listing_id));
 		}
 		if (!result.next_page_url) {
-			if ((await loadCatalogCustomer(signal)) !== customer) throw new Error("Customer session changed");
+			await verifyCatalogCustomer(customer, signal);
 			return ids;
 		}
 	}
 	throw new Error("Favorite status could not be verified");
 }
 
-export async function changeCatalogFavorite(kind, listing, saved, customer) {
+export async function verifyCatalogCustomer(customer, signal) {
+	if ((await loadCatalogCustomer(signal)) !== customer) {
+		const error = new Error("Customer session changed");
+		error.name = "FavoriteSessionChanged";
+		throw error;
+	}
+}
+
+export async function changeCatalogFavorite(kind, listing, saved, customer, notes) {
 	if (!catalogKinds.includes(kind) || !id(listing)) throw new Error("Invalid favorite");
 	await request("/sanctum/csrf-cookie");
-	if ((await loadCatalogCustomer()) !== customer) throw new Error("Customer session changed");
-	await request("/api/customer/favorites/" + kind + "/" + listing, { method: saved ? "DELETE" : "PUT" });
+	await verifyCatalogCustomer(customer);
+	const options = { method: saved ? "DELETE" : "PUT" };
+	if (notes !== undefined) {
+		if (saved || (notes !== null && (typeof notes !== "string" || Array.from(notes).length > 1000))) {
+			throw new Error("Invalid favorite notes");
+		}
+		options.body = { notes };
+	}
+	return request("/api/customer/favorites/" + kind + "/" + listing, options);
 }
